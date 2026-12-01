@@ -358,6 +358,8 @@ class AttendanceHistoryView extends StatelessWidget {
   }
 }
 
+/// Итог по статусам — цветные плашки, как значки в списке. Раньше четыре
+/// подписи стояли в одну строку и на телефоне слипались (отзыв, 2026-12-01).
 class _StatsBanner extends StatelessWidget {
   const _StatsBanner({required this.list});
 
@@ -369,26 +371,68 @@ class _StatsBanner extends StatelessWidget {
     for (final a in list) {
       counts[a.status] = (counts[a.status] ?? 0) + 1;
     }
-    return Container(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          for (final s in AttendanceStatus.values)
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${counts[s] ?? 0}',
-                  style: Theme.of(context).textTheme.titleMedium,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // На телефоне — сетка 2×2, на широком экране — один ряд.
+          final perRow = constraints.maxWidth < 480 ? 2 : 4;
+          const gap = 8.0;
+          final width = (constraints.maxWidth - gap * (perRow - 1)) / perRow;
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final s in AttendanceStatus.values)
+                SizedBox(
+                  width: width,
+                  child: _StatTile(status: s, count: counts[s] ?? 0),
                 ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({required this.status, required this.count});
+
+  final AttendanceStatus status;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _statusColor(status);
+    final theme = Theme.of(context);
+    final countStyle = theme.textTheme.titleLarge?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(_statusIcon(status), color: color, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$count', style: countStyle),
                 Text(
-                  s.label(context.l10n),
-                  style: Theme.of(context).textTheme.labelSmall,
+                  status.label(context.l10n),
+                  style: theme.textTheme.labelSmall,
+                  maxLines: 2,
                 ),
               ],
             ),
+          ),
         ],
       ),
     );
