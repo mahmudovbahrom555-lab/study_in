@@ -80,10 +80,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.verify,
         builder: (_, state) {
-          // Без аргументов (перезагрузка страницы) — на ввод телефона.
-          final args = state.extra;
-          if (args is! VerifyArgs) return const PhonePage();
-          return VerifyPage(phone: args.phone, sent: args.sent);
+          // Экран кода пересобирается при каждой смене входа (refresh), и
+          // extra тогда может прийти пустым. Подменять его другим экраном
+          // нельзя: пропадёт переход после входа (так было в #23 — после
+          // кода из Telegram приложение оставалось на «Sign in»). Тот же тип
+          // виджета сохраняет State с уже полученными phone и sent.
+          final args = state.extra as VerifyArgs?;
+          return VerifyPage(
+            phone: args?.phone ?? '',
+            sent: args?.sent ?? VerifyPage.noResult,
+          );
         },
       ),
       GoRoute(

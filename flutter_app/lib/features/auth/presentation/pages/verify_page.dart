@@ -22,12 +22,17 @@ class VerifyPage extends ConsumerStatefulWidget {
   final String phone;
   final SendCodeResult sent;
 
+  /// Пустой результат для пересборки маршрута без extra (State его не берёт).
+  static const noResult = SendCodeResult(channel: 'sms', delivered: true);
+
   @override
   ConsumerState<VerifyPage> createState() => _VerifyPageState();
 }
 
 class _VerifyPageState extends ConsumerState<VerifyPage> {
   String _code = '';
+  // Запоминаем при первой сборке: при пересборке маршрута extra бывает пустым.
+  late final String _phone = widget.phone;
   late SendCodeResult _sent = widget.sent;
 
   Future<void> _openBot() async {
@@ -39,7 +44,7 @@ class _VerifyPageState extends ConsumerState<VerifyPage> {
   Future<void> _resend() async {
     final messenger = ScaffoldMessenger.of(context);
     final resent = context.l10n.codeResent;
-    final sent = await ref.read(authProvider.notifier).sendCode(widget.phone);
+    final sent = await ref.read(authProvider.notifier).sendCode(_phone);
     if (!mounted || sent == null) return;
     setState(() => _sent = sent);
     messenger.showSnackBar(SnackBar(content: Text(resent)));
@@ -50,7 +55,7 @@ class _VerifyPageState extends ConsumerState<VerifyPage> {
 
     final isNewUser = await ref
         .read(authProvider.notifier)
-        .verify(widget.phone, _code);
+        .verify(_phone, _code);
     if (!mounted) return;
 
     final error = ref.read(authProvider).error;
@@ -88,8 +93,8 @@ class _VerifyPageState extends ConsumerState<VerifyPage> {
               const SizedBox(height: 8),
               Text(
                 _sent.viaTelegram
-                    ? context.l10n.telegramSentTo(widget.phone)
-                    : context.l10n.smsSentTo(widget.phone),
+                    ? context.l10n.telegramSentTo(_phone)
+                    : context.l10n.smsSentTo(_phone),
                 style: Theme.of(
                   context,
                 ).textTheme.bodyMedium?.copyWith(color: Colors.grey),

@@ -8,7 +8,11 @@
 			roll_keep 10
 			roll_keep_for 720h
 		}
-		format json
+		# Секрет вебхука Telegram приходит в заголовке — в журнал не пишем.
+		format filter {
+			request>headers>X-Telegram-Bot-Api-Secret-Token delete
+			wrap json
+		}
 	}
 }
 
