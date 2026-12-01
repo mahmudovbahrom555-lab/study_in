@@ -21,6 +21,11 @@
 		reverse_proxy seaweedfs:9000
 	}
 
+	# Метрики Prometheus — только изнутри (docker-сеть), не из интернета.
+	handle /metrics {
+		respond 404
+	}
+
 	handle {
 		reverse_proxy api:8080
 	}
