@@ -6,6 +6,7 @@ package config
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -37,6 +38,8 @@ type TelegramConfig struct {
 	BotUsername   string // TELEGRAM_BOT_USERNAME — без @, для ссылки t.me/<бот>
 	WebhookURL    string // TELEGRAM_WEBHOOK_URL — https://<api>/api/v1/telegram/webhook
 	WebhookSecret string // TELEGRAM_WEBHOOK_SECRET — случайная строка, генерируется на сервере
+	// TELEGRAM_ADMIN_CHAT_IDS — чаты владельцев через запятую: сюда бот шлёт жалобы.
+	AdminChatIDs []int64
 }
 
 // GoogleConfig — вход через Google. Пустой ClientID — вход выключен.
@@ -250,6 +253,7 @@ func Load() (*Config, error) {
 			BotUsername:   v.GetString("TELEGRAM_BOT_USERNAME"),
 			WebhookURL:    v.GetString("TELEGRAM_WEBHOOK_URL"),
 			WebhookSecret: v.GetString("TELEGRAM_WEBHOOK_SECRET"),
+			AdminChatIDs:  parseChatIDs(v.GetString("TELEGRAM_ADMIN_CHAT_IDS")),
 		},
 	}
 
@@ -294,4 +298,15 @@ func (c *Config) validate() error {
 		return fmt.Errorf("SMS_DEV_CODE is allowed only with SMS_PROVIDER=mock outside production")
 	}
 	return nil
+}
+
+// parseChatIDs разбирает «123,-456» в список; нечисловые части пропускает.
+func parseChatIDs(s string) []int64 {
+	var out []int64
+	for _, part := range strings.Split(s, ",") {
+		if id, err := strconv.ParseInt(strings.TrimSpace(part), 10, 64); err == nil {
+			out = append(out, id)
+		}
+	}
+	return out
 }

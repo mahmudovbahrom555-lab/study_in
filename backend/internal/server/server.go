@@ -27,6 +27,7 @@ import (
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/attendance"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/auth"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/chat"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/complaints"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/feed"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/files"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/grades"
@@ -137,9 +138,13 @@ func (s *Server) setupRouter() {
 
 	// Telegram-бот: коды входа бесплатно, вместо SMS.
 	var tgHandler *tgbot.Handler
+	// Жалобы сохраняются всегда; сообщение владельцам — если настроен бот.
+	var complaintNotifier complaints.AdminNotifier
 	if tc := s.cfg.Telegram; tc.BotToken != "" && tc.WebhookSecret != "" {
 		bot := telegraminfra.NewBot(tc.BotToken)
-		tgService := tgbot.NewService(postgres.NewTelegramRepository(s.db), bot, activeCodes{authRepo})
+		tgService := tgbot.NewService(postgres.NewTelegramRepository(s.db), bot, activeCodes{authRepo}).
+			WithAdmins(tc.AdminChatIDs)
+		complaintNotifier = tgService
 		authService.WithTelegram(tgService, "https://t.me/"+tc.BotUsername)
 		tgHandler = tgbot.NewHandler(tgService, tc.WebhookSecret)
 		if tc.WebhookURL != "" {
@@ -152,6 +157,8 @@ func (s *Server) setupRouter() {
 	} else {
 		s.log.Warn("TELEGRAM_BOT_TOKEN/TELEGRAM_WEBHOOK_SECRET not set: Telegram sign-in disabled")
 	}
+	complaintHandler := complaints.NewHandler(
+		complaints.NewService(postgres.NewComplaintRepository(s.db), complaintNotifier))
 
 	// Чат класса (docs/design/CHAT.md). Рассылка через WebSocket — следующей частью.
 	s.chatSvc = chat.NewService(postgres.NewChatRepository(s.db), rateLimiter)
@@ -292,6 +299,7 @@ func (s *Server) setupRouter() {
 			accountHandler.RegisterRoutes(r)
 			chatHandler.RegisterRoutes(r)
 			groupHandler.RegisterRoutes(r)
+			complaintHandler.RegisterRoutes(r)
 			feedHandler.RegisterRoutes(r)
 			filesHandler.RegisterRoutes(r)
 			assignHandler.RegisterRoutes(r)
