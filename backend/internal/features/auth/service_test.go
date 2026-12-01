@@ -419,6 +419,20 @@ func TestSendCode_TelegramDisabled(t *testing.T) {
 	assert.Equal(t, "TELEGRAM_UNAVAILABLE", domErr.Code)
 }
 
+func TestVerify_BlockedAccountCannotSignIn(t *testing.T) {
+	repo, smsMock := newMockRepo(), &mockSMS{}
+	svc := buildService(repo, smsMock, allowLimiter{})
+	ctx := context.Background()
+	phone := "+998908888888"
+	repo.users[phone] = &domain.User{ID: uuid.New(), Phone: &phone, IsActive: false}
+
+	_, _ = svc.SendCode(ctx, &auth.SendCodeRequest{Phone: phone})
+	_, err := svc.Verify(ctx, &auth.VerifyRequest{Phone: phone, Code: repo.codes[phone].Code})
+	var domErr *domain.Error
+	require.ErrorAs(t, err, &domErr)
+	assert.Equal(t, "ACCOUNT_BLOCKED", domErr.Code)
+}
+
 func TestRefresh_TokenRotation(t *testing.T) {
 	repo, smsMock := newMockRepo(), &mockSMS{}
 	svc := buildService(repo, smsMock, allowLimiter{})

@@ -5,12 +5,28 @@ package tgbot
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 )
 
 // Messenger — отправка сообщений бота (infrastructure/telegram.Bot).
 type Messenger interface {
 	SendMessage(ctx context.Context, chatID int64, text string, markup any) error
+	AnswerCallbackQuery(ctx context.Context, id, text string) error
+	EditMessageText(ctx context.Context, chatID, messageID int64, text string, markup any) error
+}
+
+// CallbackResult — что сделала кнопка: пометка в сообщение, короткая
+// подсказка на экране и новые кнопки (nil — кнопки убрать).
+type CallbackResult struct {
+	Note     string
+	Toast    string
+	Keyboard any
+}
+
+// Callbacks — обработчик кнопок под сообщениями владельцам (модуль complaints).
+type Callbacks interface {
+	HandleCallback(ctx context.Context, data, who string) (CallbackResult, error)
 }
 
 // Repository — номера, подтверждённые в боте.
@@ -26,10 +42,17 @@ type CodeSource interface {
 }
 
 type Service struct {
-	repo   Repository
-	bot    Messenger
-	codes  CodeSource
-	admins []int64 // чаты владельцев: жалобы и другие сообщения модерации
+	repo      Repository
+	bot       Messenger
+	codes     CodeSource
+	admins    []int64 // чаты владельцев: жалобы и другие сообщения модерации
+	callbacks Callbacks
+}
+
+// WithCallbacks включает кнопки модерации.
+func (s *Service) WithCallbacks(c Callbacks) *Service {
+	s.callbacks = c
+	return s
 }
 
 // WithAdmins — чаты владельцев в Telegram для сообщений модерации.
@@ -38,12 +61,12 @@ func (s *Service) WithAdmins(chatIDs []int64) *Service {
 	return s
 }
 
-// NotifyAdmins отправляет сообщение каждому владельцу. Без настроенных чатов —
-// ничего: жалоба всё равно сохранена в БД.
-func (s *Service) NotifyAdmins(ctx context.Context, text string) error {
+// NotifyAdmins отправляет сообщение с кнопками каждому владельцу. Без
+// настроенных чатов — ничего: жалоба всё равно сохранена в БД.
+func (s *Service) NotifyAdmins(ctx context.Context, text string, keyboard any) error {
 	var firstErr error
 	for _, id := range s.admins {
-		if err := s.bot.SendMessage(ctx, id, text, nil); err != nil && firstErr == nil {
+		if err := s.bot.SendMessage(ctx, id, text, keyboard); err != nil && firstErr == nil {
 			firstErr = err
 		}
 	}
@@ -56,7 +79,25 @@ func NewService(repo Repository, bot Messenger, codes CodeSource) *Service {
 
 // Update — нужная нам часть обновления Telegram.
 type Update struct {
-	Message *Message `json:"message"`
+	Message       *Message       `json:"message"`
+	CallbackQuery *CallbackQuery `json:"callback_query"`
+}
+
+// CallbackQuery — нажатие кнопки под сообщением бота.
+type CallbackQuery struct {
+	ID   string `json:"id"`
+	From struct {
+		ID        int64  `json:"id"`
+		FirstName string `json:"first_name"`
+	} `json:"from"`
+	Message *struct {
+		MessageID int64  `json:"message_id"`
+		Text      string `json:"text"`
+		Chat      struct {
+			ID int64 `json:"id"`
+		} `json:"chat"`
+	} `json:"message"`
+	Data string `json:"data"`
 }
 
 type Message struct {
@@ -101,6 +142,9 @@ func removeKeyboard() any { return map[string]any{"remove_keyboard": true} }
 // HandleUpdate: /start и любой текст — просим номер; свой контакт —
 // запоминаем номер и сразу шлём ожидающий код, если человек его уже запросил.
 func (s *Service) HandleUpdate(ctx context.Context, u Update) error {
+	if u.CallbackQuery != nil {
+		return s.handleCallback(ctx, u.CallbackQuery)
+	}
 	m := u.Message
 	if m == nil || m.From == nil {
 		return nil
@@ -154,4 +198,29 @@ func NormalizePhone(p string) string {
 		}
 	}
 	return "+" + b.String()
+}
+
+// handleCallback: кнопки модерации нажимают только владельцы — их чаты
+// с ботом личные, поэтому id отправителя совпадает с id чата.
+func (s *Service) handleCallback(ctx context.Context, q *CallbackQuery) error {
+	if s.callbacks == nil || !slices.Contains(s.admins, q.From.ID) {
+		return s.bot.AnswerCallbackQuery(ctx, q.ID, "Нет доступа")
+	}
+	res, err := s.callbacks.HandleCallback(ctx, q.Data, q.From.FirstName)
+	if err != nil {
+		_ = s.bot.AnswerCallbackQuery(ctx, q.ID, "Ошибка, попробуйте ещё раз")
+		return err
+	}
+	if err := s.bot.AnswerCallbackQuery(ctx, q.ID, res.Toast); err != nil {
+		return err
+	}
+	if q.Message == nil {
+		return nil
+	}
+	keyboard := res.Keyboard
+	if keyboard == nil {
+		keyboard = map[string]any{"inline_keyboard": [][]any{}}
+	}
+	text := q.Message.Text + "\n\n" + res.Note
+	return s.bot.EditMessageText(ctx, q.Message.Chat.ID, q.Message.MessageID, text, keyboard)
 }

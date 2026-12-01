@@ -19,10 +19,24 @@ type sent struct {
 	text string
 }
 
-type fakeBot struct{ out []sent }
+type fakeBot struct {
+	out     []sent
+	answers []string
+	edits   []string
+}
 
 func (b *fakeBot) SendMessage(_ context.Context, chatID int64, text string, _ any) error {
 	b.out = append(b.out, sent{chatID, text})
+	return nil
+}
+
+func (b *fakeBot) AnswerCallbackQuery(_ context.Context, _, text string) error {
+	b.answers = append(b.answers, text)
+	return nil
+}
+
+func (b *fakeBot) EditMessageText(_ context.Context, _, _ int64, text string, _ any) error {
+	b.edits = append(b.edits, text)
 	return nil
 }
 
@@ -113,4 +127,31 @@ func TestWebhook_RequiresSecret(t *testing.T) {
 	r.ServeHTTP(rec, req)
 	assert.Equal(t, http.StatusOK, rec.Code)
 	require.Len(t, bot.out, 1, "на /start бот просит номер")
+}
+
+type fakeCallbacks struct{ calls []string }
+
+func (c *fakeCallbacks) HandleCallback(_ context.Context, data, who string) (tgbot.CallbackResult, error) {
+	c.calls = append(c.calls, data+"/"+who)
+	return tgbot.CallbackResult{Note: "done", Toast: "ok"}, nil
+}
+
+func callbackUpdate(fromID int64, data string) tgbot.Update {
+	q := &tgbot.CallbackQuery{ID: "q1", Data: data}
+	q.From.ID = fromID
+	q.From.FirstName = "Murod"
+	return tgbot.Update{CallbackQuery: q}
+}
+
+func TestCallback_OnlyAdminsPressButtons(t *testing.T) {
+	svc, bot, _ := newSvc(fakeCodes{})
+	cb := &fakeCallbacks{}
+	svc.WithAdmins([]int64{42}).WithCallbacks(cb)
+
+	require.NoError(t, svc.HandleUpdate(context.Background(), callbackUpdate(7, "c:block:user:x")))
+	assert.Empty(t, cb.calls, "чужое нажатие не выполняется")
+	assert.Equal(t, []string{"Нет доступа"}, bot.answers)
+
+	require.NoError(t, svc.HandleUpdate(context.Background(), callbackUpdate(42, "c:block:user:x")))
+	assert.Equal(t, []string{"c:block:user:x/Murod"}, cb.calls)
 }
