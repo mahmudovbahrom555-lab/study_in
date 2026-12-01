@@ -76,21 +76,38 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                 ),
               ],
             ),
+          // Не владельцу — привычное меню ⋮: значок-флажок без подписи
+          // не находили (владельцы, 2026-12-01).
           if (!isOwner)
-            IconButton(
-              tooltip: context.l10n.reportGroup,
-              icon: const Icon(LucideIcons.flag),
-              onPressed: () => showReportSheet(
-                context,
-                ref,
-                target: ReportTarget.group,
-                targetId: group.id,
-              ),
-            ),
-          if (!isTeacher)
-            TextButton(
-              onPressed: () => _confirmLeave(context, group),
-              child: Text(context.l10n.leave),
+            PopupMenuButton<String>(
+              icon: const Icon(LucideIcons.ellipsisVertical),
+              onSelected: (v) {
+                if (v == 'report') {
+                  showReportSheet(
+                    context,
+                    ref,
+                    target: ReportTarget.group,
+                    targetId: group.id,
+                  );
+                }
+                if (v == 'leave') _confirmLeave(context, group);
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'report',
+                  child: Text(context.l10n.reportGroup),
+                ),
+                if (!isTeacher)
+                  PopupMenuItem(
+                    value: 'leave',
+                    child: Text(
+                      context.l10n.leave,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+              ],
             ),
         ],
       ),

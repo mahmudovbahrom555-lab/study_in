@@ -57,6 +57,8 @@ type Repository interface {
 	SetGroupArchived(ctx context.Context, groupID uuid.UUID, archived bool) error
 	// SetUserActive(false) блокирует вход и отзывает refresh-токены.
 	SetUserActive(ctx context.Context, userID uuid.UUID, active bool) error
+	// OwnerOf — автор поста или репетитор группы.
+	OwnerOf(ctx context.Context, targetType string, targetID uuid.UUID) (uuid.UUID, bool, error)
 	ResolveTarget(ctx context.Context, targetType string, targetID uuid.UUID) error
 }
 
@@ -148,7 +150,7 @@ func (s *Service) Create(ctx context.Context, reporterID uuid.UUID, req CreateRe
 		reasonLabel, typeLabel, d.Title, who, total, d.Text)
 	if d.AvatarKey != nil && s.photos != nil {
 		if url, err := s.photos.PresignedGetURL(ctx, *d.AvatarKey, ""); err == nil {
-			fmt.Fprintf(&b, "\nФото профиля (ссылка временная): %s", url)
+			fmt.Fprintf(&b, "\nФото профиля (ссылка на час): %s", url)
 		}
 	}
 	keyboard := actionsKeyboard(req.TargetType, req.TargetID, d.IsPublic)

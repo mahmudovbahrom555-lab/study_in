@@ -27,6 +27,7 @@ type memRepo struct {
 	public   map[uuid.UUID]bool
 	archived map[uuid.UUID]bool
 	blocked  map[uuid.UUID]bool
+	owners   map[uuid.UUID]uuid.UUID // пост/группа → автор/репетитор
 }
 
 func newRepo() *memRepo {
@@ -34,6 +35,7 @@ func newRepo() *memRepo {
 		targets: map[uuid.UUID]*complaints.Details{}, open: map[key]bool{},
 		hidden: map[uuid.UUID]bool{}, public: map[uuid.UUID]bool{},
 		archived: map[uuid.UUID]bool{}, blocked: map[uuid.UUID]bool{},
+		owners: map[uuid.UUID]uuid.UUID{},
 	}
 }
 
@@ -98,6 +100,11 @@ func (r *memRepo) SetGroupArchived(_ context.Context, id uuid.UUID, a bool) erro
 func (r *memRepo) SetUserActive(_ context.Context, id uuid.UUID, active bool) error {
 	r.blocked[id] = !active
 	return nil
+}
+
+func (r *memRepo) OwnerOf(_ context.Context, _ string, id uuid.UUID) (uuid.UUID, bool, error) {
+	o, ok := r.owners[id]
+	return o, ok, nil
 }
 
 func (r *memRepo) ResolveTarget(_ context.Context, kind string, id uuid.UUID) error {
@@ -250,4 +257,23 @@ func TestCreate_DailyLimit(t *testing.T) {
 	var de *domain.Error
 	require.ErrorAs(t, err, &de)
 	assert.Equal(t, "TOO_MANY_COMPLAINTS", de.Code)
+}
+
+func TestCallback_BlockGroupTutor(t *testing.T) {
+	svc, repo, admin := setup()
+	ctx := context.Background()
+	group, tutor := uuid.New(), uuid.New()
+	repo.targets[group] = &complaints.Details{Title: "IELTS", Text: "Репетитор: Anna"}
+	repo.owners[group] = tutor
+	require.NoError(t, svc.Create(ctx, uuid.New(), complaints.CreateRequest{TargetType: "group", TargetID: group, Reason: "danger"}))
+	assert.Contains(t, strings.Join(callbackData(admin.sent[0].keyboard), " "), "c:blockowner:group:"+group.String())
+
+	res, err := svc.HandleCallback(ctx, "c:blockowner:group:"+group.String(), "Murod")
+	require.NoError(t, err)
+	assert.True(t, repo.blocked[tutor], "репетитор группы заблокирован")
+	assert.Equal(t, []string{"c:unblockowner:group:" + group.String()}, callbackData(res.Keyboard))
+
+	_, err = svc.HandleCallback(ctx, "c:unblockowner:group:"+group.String(), "Murod")
+	require.NoError(t, err)
+	assert.False(t, repo.blocked[tutor])
 }

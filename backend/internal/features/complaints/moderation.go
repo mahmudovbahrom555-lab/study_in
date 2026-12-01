@@ -27,7 +27,10 @@ var actions = map[string]action{
 	"unarchive": {"↩️ Из архива", "Группа вернулась из архива", ""},
 	"block":     {"⛔ Заблокировать", "Аккаунт заблокирован", "unblock"},
 	"unblock":   {"↩️ Разблокировать", "Аккаунт разблокирован", ""},
-	"dismiss":   {"✅ Отклонить жалобу", "Жалоба отклонена", ""},
+	// Автор поста или репетитор группы — блокируется прямо из жалобы на неё.
+	"blockowner":   {"⛔ Заблокировать автора", "Автор заблокирован", "unblockowner"},
+	"unblockowner": {"↩️ Разблокировать автора", "Автор разблокирован", ""},
+	"dismiss":      {"✅ Отклонить жалобу", "Жалоба отклонена", ""},
 }
 
 func button(name, targetType string, id uuid.UUID) map[string]string {
@@ -43,11 +46,13 @@ func actionsKeyboard(targetType string, id uuid.UUID, groupPublic bool) any {
 	switch targetType {
 	case "post":
 		rows = append(rows, []map[string]string{button("hide", targetType, id)})
+		rows = append(rows, []map[string]string{button("blockowner", targetType, id)})
 	case "group":
 		if groupPublic {
 			rows = append(rows, []map[string]string{button("unlist", targetType, id)})
 		}
 		rows = append(rows, []map[string]string{button("archive", targetType, id)})
+		rows = append(rows, []map[string]string{button("blockowner", targetType, id)})
 	case "user":
 		rows = append(rows, []map[string]string{button("block", targetType, id)})
 	}
@@ -77,7 +82,7 @@ func (s *Service) HandleCallback(ctx context.Context, data, who string) (tgbot.C
 	if err != nil || !known {
 		return tgbot.CallbackResult{Toast: "Неизвестная кнопка"}, nil
 	}
-	if err := s.apply(ctx, name, id); err != nil {
+	if err := s.apply(ctx, name, targetType, id); err != nil {
 		return tgbot.CallbackResult{}, err
 	}
 	if err := s.repo.ResolveTarget(ctx, targetType, id); err != nil {
@@ -90,8 +95,14 @@ func (s *Service) HandleCallback(ctx context.Context, data, who string) (tgbot.C
 	}, nil
 }
 
-func (s *Service) apply(ctx context.Context, name string, id uuid.UUID) error {
+func (s *Service) apply(ctx context.Context, name, targetType string, id uuid.UUID) error {
 	switch name {
+	case "blockowner", "unblockowner":
+		owner, ok, err := s.repo.OwnerOf(ctx, targetType, id)
+		if err != nil || !ok {
+			return err
+		}
+		return s.repo.SetUserActive(ctx, owner, name == "unblockowner")
 	case "hide", "restore":
 		return s.repo.SetPostHidden(ctx, id, name == "hide")
 	case "unlist", "list":
