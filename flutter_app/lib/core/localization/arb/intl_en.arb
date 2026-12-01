@@ -461,5 +461,6 @@
   "reportDanger": "Dangerous for a child",
   "reportSpam": "Spam or advertising",
   "reportOther": "Something else",
-  "reportSent": "Report sent. We will review it and take action."
+  "reportSent": "Report sent. We will review it and take action.",
+  "errAccountBlocked": "The account is blocked for breaking the terms of use. If this is a mistake, write to mahmudovbahrom555@gmail.com"
 }

@@ -36,8 +36,23 @@ func (b *Bot) SetWebhook(ctx context.Context, url, secret string) error {
 	return b.call(ctx, "setWebhook", map[string]any{
 		"url":             url,
 		"secret_token":    secret,
-		"allowed_updates": []string{"message"},
+		"allowed_updates": []string{"message", "callback_query"},
 	})
+}
+
+// AnswerCallbackQuery закрывает «часики» на нажатой кнопке и показывает
+// короткую подсказку.
+func (b *Bot) AnswerCallbackQuery(ctx context.Context, id, text string) error {
+	return b.call(ctx, "answerCallbackQuery", map[string]any{"callback_query_id": id, "text": text})
+}
+
+// EditMessageText меняет текст и кнопки уже отправленного сообщения.
+func (b *Bot) EditMessageText(ctx context.Context, chatID, messageID int64, text string, markup any) error {
+	body := map[string]any{"chat_id": chatID, "message_id": messageID, "text": text}
+	if markup != nil {
+		body["reply_markup"] = markup
+	}
+	return b.call(ctx, "editMessageText", body)
 }
 
 func (b *Bot) call(ctx context.Context, method string, body any) error {

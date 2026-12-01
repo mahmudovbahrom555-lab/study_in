@@ -28,6 +28,9 @@ const (
 	smsRateWindow = time.Minute
 )
 
+// errAccountBlocked — аккаунт заблокирован владельцами по жалобе.
+var errAccountBlocked = domain.NewError("ACCOUNT_BLOCKED", "account is blocked", domain.ErrForbidden)
+
 // Service — бизнес-логика авторизации.
 type Service struct {
 	repo     Repository
@@ -219,14 +222,15 @@ func (s *Service) GoogleSignIn(ctx context.Context, req *GoogleSignInRequest) (*
 		}
 		s.recordPrivacyConsent(ctx, user.ID, req.PrivacyVersion, req.IP, req.UserAgent)
 	}
-	if !user.IsActive {
-		return nil, domain.ErrUnauthorized
-	}
-
 	return s.signIn(ctx, user, req.DeviceInfo, isNewUser)
 }
 
 func (s *Service) signIn(ctx context.Context, user *domain.User, deviceInfo string, isNewUser bool) (*Response, error) {
+	// Единая проверка для всех способов входа (телефон, Telegram, Google):
+	// заблокированный по жалобе аккаунт не входит ни одним из них.
+	if !user.IsActive {
+		return nil, errAccountBlocked
+	}
 	accessToken, refreshToken, err := s.issueTokenPair(ctx, user, deviceInfo)
 	if err != nil {
 		return nil, err

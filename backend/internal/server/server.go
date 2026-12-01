@@ -138,13 +138,14 @@ func (s *Server) setupRouter() {
 
 	// Telegram-бот: коды входа бесплатно, вместо SMS.
 	var tgHandler *tgbot.Handler
-	// Жалобы сохраняются всегда; сообщение владельцам — если настроен бот.
-	var complaintNotifier complaints.AdminNotifier
+	// Жалобы сохраняются всегда; сообщение владельцам с кнопками — если настроен бот.
+	complaintService := complaints.NewService(postgres.NewComplaintRepository(s.db))
 	if tc := s.cfg.Telegram; tc.BotToken != "" && tc.WebhookSecret != "" {
 		bot := telegraminfra.NewBot(tc.BotToken)
 		tgService := tgbot.NewService(postgres.NewTelegramRepository(s.db), bot, activeCodes{authRepo}).
-			WithAdmins(tc.AdminChatIDs)
-		complaintNotifier = tgService
+			WithAdmins(tc.AdminChatIDs).
+			WithCallbacks(complaintService)
+		complaintService.WithNotifier(tgService)
 		authService.WithTelegram(tgService, "https://t.me/"+tc.BotUsername)
 		tgHandler = tgbot.NewHandler(tgService, tc.WebhookSecret)
 		if tc.WebhookURL != "" {
@@ -157,8 +158,7 @@ func (s *Server) setupRouter() {
 	} else {
 		s.log.Warn("TELEGRAM_BOT_TOKEN/TELEGRAM_WEBHOOK_SECRET not set: Telegram sign-in disabled")
 	}
-	complaintHandler := complaints.NewHandler(
-		complaints.NewService(postgres.NewComplaintRepository(s.db), complaintNotifier))
+	complaintHandler := complaints.NewHandler(complaintService)
 
 	// Чат класса (docs/design/CHAT.md). Рассылка через WebSocket — следующей частью.
 	s.chatSvc = chat.NewService(postgres.NewChatRepository(s.db), rateLimiter)
@@ -183,6 +183,7 @@ func (s *Server) setupRouter() {
 		minioStore = minioClient
 		authService.WithAvatarStorage(minioClient)
 		groupService.WithAvatarSigner(minioClient)
+		complaintService.WithPhotoSigner(minioClient)
 	} else {
 		minioSigner = noopSigner{}
 		minioStore = noopStore{}
