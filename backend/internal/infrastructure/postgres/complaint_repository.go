@@ -30,9 +30,12 @@ func (r *ComplaintRepository) TargetDetails(ctx context.Context, targetType stri
 	case "post":
 		q = `SELECT LEFT(p.body, 60) AS title,
 		            'Текст поста:' || chr(10) || LEFT(p.body, 1500) || chr(10) || chr(10) ||
+		            'Группа: ' || g.name || chr(10) || chr(10) ||
 		            'Автор: ' || u.name || COALESCE(' @' || u.username, '') || chr(10) ||
-		            'Группа: ' || g.name AS text,
-		            NULL AS avatar_key, FALSE AS is_public
+		            'Телефон: ' || COALESCE(u.phone, '—') || chr(10) ||
+		            COALESCE('Email: ' || u.email || chr(10), '') ||
+		            CASE WHEN u.is_active THEN 'Аккаунт активен' ELSE 'Аккаунт заблокирован' END AS text,
+		            u.avatar_url AS avatar_key, FALSE AS is_public
 		     FROM posts p JOIN users u ON u.id = p.author_id JOIN groups g ON g.id = p.group_id
 		     WHERE p.id = $1 AND p.deleted_at IS NULL`
 	case "group":
@@ -40,11 +43,14 @@ func (r *ComplaintRepository) TargetDetails(ctx context.Context, targetType stri
 		            'Группа: ' || g.name || chr(10) ||
 		            COALESCE('Предмет: ' || g.subject || chr(10), '') ||
 		            COALESCE('Описание: ' || LEFT(g.description, 800) || chr(10), '') ||
-		            'Репетитор: ' || u.name || COALESCE(' @' || u.username, '') || chr(10) ||
 		            CASE WHEN g.is_public THEN 'Открытая (видна в поиске)' ELSE 'Закрытая' END ||
 		            ', учеников: ' || (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) || chr(10) ||
-		            'Карточка группы: https://mamu.education/#/join/' || g.invite_code AS text,
-		            NULL AS avatar_key, g.is_public
+		            'Карточка группы: https://mamu.education/#/join/' || g.invite_code || chr(10) || chr(10) ||
+		            'Репетитор: ' || u.name || COALESCE(' @' || u.username, '') || chr(10) ||
+		            'Телефон: ' || COALESCE(u.phone, '—') || chr(10) ||
+		            COALESCE('Email: ' || u.email || chr(10), '') ||
+		            CASE WHEN u.is_active THEN 'Аккаунт активен' ELSE 'Аккаунт заблокирован' END AS text,
+		            u.avatar_url AS avatar_key, g.is_public
 		     FROM groups g JOIN users u ON u.id = g.teacher_id
 		     WHERE g.id = $1 AND g.deleted_at IS NULL`
 	case "user":
@@ -170,4 +176,26 @@ func (r *ComplaintRepository) ResolveTarget(ctx context.Context, targetType stri
 	return r.exec(ctx, "ResolveTarget",
 		`UPDATE complaints SET status = 'resolved' WHERE target_type = $1 AND target_id = $2 AND status = 'open'`,
 		targetType, id)
+}
+
+// OwnerOf — кто отвечает за цель жалобы: автор поста или репетитор группы.
+func (r *ComplaintRepository) OwnerOf(ctx context.Context, targetType string, id uuid.UUID) (uuid.UUID, bool, error) {
+	var q string
+	switch targetType {
+	case "post":
+		q = `SELECT author_id FROM posts WHERE id = $1`
+	case "group":
+		q = `SELECT teacher_id FROM groups WHERE id = $1`
+	default:
+		return uuid.Nil, false, nil
+	}
+	var owner uuid.UUID
+	err := r.db.GetContext(ctx, &owner, q, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return uuid.Nil, false, nil
+	}
+	if err != nil {
+		return uuid.Nil, false, fmt.Errorf("ComplaintRepository.OwnerOf: %w", err)
+	}
+	return owner, true, nil
 }
