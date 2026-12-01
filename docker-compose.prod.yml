@@ -118,6 +118,8 @@ services:
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       # Чаты владельцев через запятую — сюда бот шлёт жалобы пользователей.
       TELEGRAM_ADMIN_CHAT_IDS: ${TELEGRAM_ADMIN_CHAT_IDS:-}
+      # Тестовые аккаунты (проверяющие Google Play, автотесты): «+998…=код,…». Пусто — выключено.
+      AUTH_TEST_ACCOUNTS: ${AUTH_TEST_ACCOUNTS:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       LOG_FORMAT: json
       AUTO_MIGRATE: "true"

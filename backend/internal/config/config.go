@@ -103,8 +103,11 @@ type S3Config struct {
 }
 
 type SMSConfig struct {
-	Provider      string // mock, eskiz
-	DevCode       string // фиксированный код входа для разработки; пусто = случайный
+	Provider string // mock, eskiz
+	DevCode  string // фиксированный код входа для разработки; пусто = случайный
+	// AUTH_TEST_ACCOUNTS — «+998900000001=123456,…»: номера с постоянным кодом,
+	// без SMS/Telegram. Для проверяющих Google Play и автотестов (Maestro).
+	TestAccounts  map[string]string
 	EskizEmail    string
 	EskizPassword string
 	EskizFrom     string
@@ -215,6 +218,7 @@ func Load() (*Config, error) {
 		SMS: SMSConfig{
 			Provider:      v.GetString("SMS_PROVIDER"),
 			DevCode:       v.GetString("SMS_DEV_CODE"),
+			TestAccounts:  parseTestAccounts(v.GetString("AUTH_TEST_ACCOUNTS")),
 			EskizEmail:    v.GetString("SMS_ESKIZ_EMAIL"),
 			EskizPassword: v.GetString("SMS_ESKIZ_PASSWORD"),
 			EskizFrom:     v.GetString("SMS_ESKIZ_FROM"),
@@ -307,6 +311,23 @@ func parseChatIDs(s string) []int64 {
 		if id, err := strconv.ParseInt(strings.TrimSpace(part), 10, 64); err == nil {
 			out = append(out, id)
 		}
+	}
+	return out
+}
+
+// parseTestAccounts разбирает «телефон=код,…»; код — ровно 6 цифр, иначе пара
+// пропускается (лучше не завести тестовый номер, чем завести со слабым кодом).
+func parseTestAccounts(s string) map[string]string {
+	out := map[string]string{}
+	for _, pair := range strings.Split(s, ",") {
+		phone, code, ok := strings.Cut(strings.TrimSpace(pair), "=")
+		if !ok || !strings.HasPrefix(phone, "+") || len(code) != 6 {
+			continue
+		}
+		if _, err := strconv.Atoi(code); err != nil {
+			continue
+		}
+		out[phone] = code
 	}
 	return out
 }

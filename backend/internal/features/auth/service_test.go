@@ -433,6 +433,29 @@ func TestVerify_BlockedAccountCannotSignIn(t *testing.T) {
 	assert.Equal(t, "ACCOUNT_BLOCKED", domErr.Code)
 }
 
+func TestSendCode_TestAccountUsesFixedCode(t *testing.T) {
+	repo, smsMock := newMockRepo(), &mockSMS{}
+	tg := &fakeTelegram{confirmed: map[string]bool{}}
+	svc := buildService(repo, smsMock, allowLimiter{}).
+		WithTelegram(tg, "https://t.me/bot").
+		WithTestAccounts(map[string]string{"+998900000001": "482913"})
+	ctx := context.Background()
+
+	resp, err := svc.SendCode(ctx, &auth.SendCodeRequest{Phone: "+998900000001", Channel: auth.ChannelTelegram})
+	require.NoError(t, err)
+	assert.True(t, resp.Delivered, "приложение сразу открывает ввод кода, без бота")
+	assert.Empty(t, smsMock.sent)
+	assert.Empty(t, tg.sent)
+
+	_, err = svc.Verify(ctx, &auth.VerifyRequest{Phone: "+998900000001", Code: "482913"})
+	require.NoError(t, err)
+
+	// Обычные номера — как прежде, код не фиксированный.
+	_, err = svc.SendCode(ctx, &auth.SendCodeRequest{Phone: "+998901112233"})
+	require.NoError(t, err)
+	assert.NotEqual(t, "482913", repo.codes["+998901112233"].Code)
+}
+
 func TestRefresh_TokenRotation(t *testing.T) {
 	repo, smsMock := newMockRepo(), &mockSMS{}
 	svc := buildService(repo, smsMock, allowLimiter{})

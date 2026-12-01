@@ -134,6 +134,10 @@ func (s *Server) setupRouter() {
 	if s.cfg.SMS.DevCode != "" {
 		s.log.Warn("SMS_DEV_CODE enabled: fixed verification code for all phones (dev only)")
 	}
+	if n := len(s.cfg.SMS.TestAccounts); n > 0 {
+		authService.WithTestAccounts(s.cfg.SMS.TestAccounts)
+		s.log.Info("test accounts with a fixed sign-in code", slog.Int("count", n))
+	}
 	authHandler := auth.NewHandler(authService, jwtManager)
 
 	// Telegram-бот: коды входа бесплатно, вместо SMS.
