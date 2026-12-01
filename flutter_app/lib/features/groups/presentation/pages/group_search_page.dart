@@ -80,7 +80,11 @@ class _GroupSearchPageState extends ConsumerState<GroupSearchPage> {
         onRetry: () => ref.invalidate(groupSearchProvider(_query)),
       ),
       data: (groups) => groups.isEmpty
-          ? _Hint(text: context.l10n.findGroupEmpty)
+          ? _Hint(
+              text: _query.startsWith('@')
+                  ? context.l10n.findTutorEmpty(_query)
+                  : context.l10n.findGroupEmpty,
+            )
           : ListView.builder(
               itemCount: groups.length,
               itemBuilder: (context, i) => _ResultTile(group: groups[i]),

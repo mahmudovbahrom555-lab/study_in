@@ -445,5 +445,9 @@
   "telegramOpenBot": "Open Telegram",
   "errGradeMaxTooLarge": "The maximum grade must be below 1000",
   "inviteCopyCode": "Code",
-  "inviteCopyLink": "Link"
+  "inviteCopyLink": "Link",
+  "groupVisibleInSearch": "Visible in search — students send a join request",
+  "groupHiddenFromSearch": "Closed — only by link, code or QR",
+  "findTutorEmpty": "{tutor} has no open groups, or there is no such tutor. Ask the tutor for a link or a code.",
+  "@findTutorEmpty": {"placeholders": {"tutor": {"type": "String"}}}
 }
