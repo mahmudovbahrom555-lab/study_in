@@ -17,6 +17,7 @@ import '../widgets/join_requests_section.dart';
 import '../widgets/member_tile.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/localization/l10n.dart';
+import '../../../complaints/report_sheet.dart';
 
 class GroupDetailPage extends ConsumerStatefulWidget {
   const GroupDetailPage({super.key, required this.groupId});
@@ -75,6 +76,17 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                 ),
               ],
             ),
+          if (!isOwner)
+            IconButton(
+              tooltip: context.l10n.reportGroup,
+              icon: const Icon(LucideIcons.flag),
+              onPressed: () => showReportSheet(
+                context,
+                ref,
+                target: ReportTarget.group,
+                targetId: group.id,
+              ),
+            ),
           if (!isTeacher)
             TextButton(
               onPressed: () => _confirmLeave(context, group),
@@ -114,6 +126,16 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                         onRemove: isOwner
                             ? () => _confirmRemove(context, members[i])
                             : null,
+                        onReport:
+                            isOwner ||
+                                members[i].studentId == authState.user?.id
+                            ? null
+                            : () => showReportSheet(
+                                context,
+                                ref,
+                                target: ReportTarget.user,
+                                targetId: members[i].studentId,
+                              ),
                         onPaymentTap: isOwner
                             ? (status) => ref
                                   .read(

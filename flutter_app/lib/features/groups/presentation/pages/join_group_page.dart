@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/error_message.dart';
@@ -11,6 +12,7 @@ import '../../../parents/presentation/parent_invite.dart';
 import '../../../parents/presentation/providers/parents_provider.dart';
 import '../../domain/entities/join_request.dart';
 import '../providers/groups_provider.dart';
+import '../../../complaints/report_sheet.dart';
 
 /// Карточка группы по ссылке-приглашению: ученик отправляет заявку,
 /// в группу он попадёт, когда репетитор её примет.
@@ -69,6 +71,16 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
             TextButton(
               onPressed: () => context.go(Routes.home),
               child: Text(context.l10n.toMyGroups),
+            ),
+            TextButton.icon(
+              icon: const Icon(LucideIcons.flag, size: 18),
+              label: Text(context.l10n.reportGroup),
+              onPressed: () => showReportSheet(
+                context,
+                ref,
+                target: ReportTarget.group,
+                targetId: g.id,
+              ),
             ),
           ],
         ),

@@ -8,6 +8,7 @@ import '../widgets/create_post_sheet.dart';
 import '../widgets/post_card.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/localization/l10n.dart';
+import '../../../complaints/report_sheet.dart';
 
 class FeedPage extends ConsumerStatefulWidget {
   const FeedPage({super.key, required this.groupId});
@@ -104,6 +105,14 @@ class _FeedPageState extends ConsumerState<FeedPage> {
             post: post,
             isAuthor: post.authorId == userId,
             isTeacher: isTeacher,
+            onReport: post.authorId == userId
+                ? null
+                : () => showReportSheet(
+                    context,
+                    ref,
+                    target: ReportTarget.post,
+                    targetId: post.id,
+                  ),
             onDelete: isTeacher || post.authorId == userId
                 ? () => ref
                       .read(feedProvider(widget.groupId).notifier)

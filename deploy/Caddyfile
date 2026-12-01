@@ -43,7 +43,7 @@
 	# Тестовые сборки APK: кладутся на сервер в ./downloads, вне web-сборки.
 	# Политика и удаление аккаунта — статические страницы вне Flutter-приложения
 	# (ссылки на них требует Google Play).
-	@site path /privacy /delete-account
+	@site path /privacy /delete-account /terms
 	handle @site {
 		rewrite * {path}.html
 		root * /srv/site
