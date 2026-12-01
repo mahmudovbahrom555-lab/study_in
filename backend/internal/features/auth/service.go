@@ -33,16 +33,17 @@ var errAccountBlocked = domain.NewError("ACCOUNT_BLOCKED", "account is blocked",
 
 // Service — бизнес-логика авторизации.
 type Service struct {
-	repo     Repository
-	sms      sms.Sender
-	jwt      *jwt.Manager
-	limiter  Limiter
-	devCode  string // если задан — вместо случайного кода (только dev, см. config.validate)
-	consents ConsentRecorder
-	google   GoogleVerifier // nil — вход через Google выключен
-	avatars  AvatarStorage  // nil — загрузка фото выключена
-	telegram TelegramSender // nil — вход через Telegram-бота выключен
-	botURL   string         // https://t.me/<бот> — куда отправить, если номер не подтверждён
+	repo         Repository
+	sms          sms.Sender
+	jwt          *jwt.Manager
+	limiter      Limiter
+	devCode      string            // если задан — вместо случайного кода (только dev, см. config.validate)
+	testAccounts map[string]string // номер → постоянный код (проверяющие Play, автотесты)
+	consents     ConsentRecorder
+	google       GoogleVerifier // nil — вход через Google выключен
+	avatars      AvatarStorage  // nil — загрузка фото выключена
+	telegram     TelegramSender // nil — вход через Telegram-бота выключен
+	botURL       string         // https://t.me/<бот> — куда отправить, если номер не подтверждён
 }
 
 // TelegramSender присылает код входа через бота (модуль tgbot). false —
@@ -77,6 +78,13 @@ type ConsentRecorder interface {
 // ConsentPrivacyPolicy — согласие с политикой конфиденциальности при регистрации.
 const ConsentPrivacyPolicy = "privacy_policy"
 
+// WithTestAccounts — номера с постоянным кодом входа: код не отправляется,
+// его знают только проверяющие Google Play и автотесты.
+func (s *Service) WithTestAccounts(m map[string]string) *Service {
+	s.testAccounts = m
+	return s
+}
+
 // WithDevCode включает фиксированный код подтверждения для разработки.
 func (s *Service) WithDevCode(code string) *Service {
 	s.devCode = code
@@ -107,6 +115,17 @@ func (s *Service) SendCode(ctx context.Context, req *SendCodeRequest) (*SendCode
 	key := fmt.Sprintf("sms:%s", req.Phone)
 	if err := s.limiter.Allow(ctx, key, smsRateLimit, smsRateWindow); err != nil {
 		return nil, err
+	}
+
+	if code, ok := s.testAccounts[req.Phone]; ok {
+		if err := s.repo.CreateVerificationCode(ctx, req.Phone, code, time.Now().Add(codeTTL)); err != nil {
+			return nil, fmt.Errorf("save test code: %w", err)
+		}
+		channel := req.Channel
+		if channel == "" {
+			channel = ChannelSMS
+		}
+		return &SendCodeResponse{Channel: channel, Delivered: true}, nil
 	}
 
 	code := s.devCode
