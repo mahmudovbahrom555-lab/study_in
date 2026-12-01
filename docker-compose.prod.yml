@@ -116,6 +116,8 @@ services:
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      # Чаты владельцев через запятую — сюда бот шлёт жалобы пользователей.
+      TELEGRAM_ADMIN_CHAT_IDS: ${TELEGRAM_ADMIN_CHAT_IDS:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       LOG_FORMAT: json
       AUTO_MIGRATE: "true"

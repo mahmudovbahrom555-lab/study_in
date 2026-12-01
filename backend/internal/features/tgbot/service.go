@@ -26,9 +26,28 @@ type CodeSource interface {
 }
 
 type Service struct {
-	repo  Repository
-	bot   Messenger
-	codes CodeSource
+	repo   Repository
+	bot    Messenger
+	codes  CodeSource
+	admins []int64 // чаты владельцев: жалобы и другие сообщения модерации
+}
+
+// WithAdmins — чаты владельцев в Telegram для сообщений модерации.
+func (s *Service) WithAdmins(chatIDs []int64) *Service {
+	s.admins = chatIDs
+	return s
+}
+
+// NotifyAdmins отправляет сообщение каждому владельцу. Без настроенных чатов —
+// ничего: жалоба всё равно сохранена в БД.
+func (s *Service) NotifyAdmins(ctx context.Context, text string) error {
+	var firstErr error
+	for _, id := range s.admins {
+		if err := s.bot.SendMessage(ctx, id, text, nil); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr
 }
 
 func NewService(repo Repository, bot Messenger, codes CodeSource) *Service {

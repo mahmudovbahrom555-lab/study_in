@@ -49,6 +49,12 @@ class AppConfig {
   /// Ссылка, которую ученик отправляет родителю: вход и сразу привязка.
   static String parentInviteLink(String code) => '$webUrl/#/parent/$code';
 
+  /// Правила пользования (deploy/site/terms.html).
+  static const String termsUrl = String.fromEnvironment(
+    'TERMS_URL',
+    defaultValue: 'https://mamu.education/terms',
+  );
+
   /// Версия политики, с которой человек соглашается на экране входа.
   /// Меняется вместе с текстом политики — сервер хранит её в журнале согласий.
   static const String privacyVersion = '2026-11-26';

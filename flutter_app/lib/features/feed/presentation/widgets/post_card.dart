@@ -13,6 +13,7 @@ class PostCard extends StatelessWidget {
     this.onDelete,
     this.onPin,
     this.onReact,
+    this.onReport,
   });
 
   final Post post;
@@ -23,6 +24,9 @@ class PostCard extends StatelessWidget {
 
   /// Только у ученика: нажатие на «Понятно» / «Есть вопрос».
   final ValueChanged<String>? onReact;
+
+  /// Пожаловаться на пост — у всех, кроме автора.
+  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -57,12 +61,13 @@ class PostCard extends StatelessWidget {
                   _formatDate(context.l10n, post.createdAt),
                   style: theme.textTheme.labelSmall,
                 ),
-                if (isTeacher || isAuthor)
+                if (isTeacher || isAuthor || onReport != null)
                   PopupMenuButton<String>(
                     iconSize: 18,
                     onSelected: (v) {
                       if (v == 'delete') onDelete?.call();
                       if (v == 'pin') onPin?.call();
+                      if (v == 'report') onReport?.call();
                     },
                     itemBuilder: (_) => [
                       if (isTeacher)
@@ -71,6 +76,11 @@ class PostCard extends StatelessWidget {
                           child: Text(
                             post.pinned ? context.l10n.unpin : context.l10n.pin,
                           ),
+                        ),
+                      if (onReport != null)
+                        PopupMenuItem(
+                          value: 'report',
+                          child: Text(context.l10n.reportAction),
                         ),
                       if (isTeacher || isAuthor)
                         PopupMenuItem(

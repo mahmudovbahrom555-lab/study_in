@@ -108,6 +108,15 @@ class AccountPage extends ConsumerWidget {
               mode: LaunchMode.externalApplication,
             ),
           ),
+          ListTile(
+            leading: const Icon(LucideIcons.scrollText),
+            title: Text(l10n.termsOfUse),
+            trailing: const Icon(LucideIcons.externalLink, size: 18),
+            onTap: () => launchUrl(
+              Uri.parse(AppConfig.termsUrl),
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
           const Divider(height: 32),
           ListTile(
             leading: Icon(

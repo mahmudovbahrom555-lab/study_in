@@ -13,12 +13,16 @@ class MemberTile extends StatelessWidget {
     required this.isOwner,
     this.onRemove,
     this.onPaymentTap,
+    this.onReport,
   });
 
   final GroupMember member;
   final bool isOwner;
   final VoidCallback? onRemove;
   final void Function(PaymentStatus)? onPaymentTap;
+
+  /// Пожаловаться на участника — у одноклассников (не у репетитора и не на себя).
+  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +58,17 @@ class MemberTile extends StatelessWidget {
                   ),
               ],
             )
-          : null,
+          : onReport == null
+          ? null
+          : PopupMenuButton<void>(
+              icon: const Icon(LucideIcons.ellipsisVertical),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  onTap: onReport,
+                  child: Text(context.l10n.reportAction),
+                ),
+              ],
+            ),
     );
   }
 }

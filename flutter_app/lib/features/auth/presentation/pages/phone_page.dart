@@ -36,16 +36,26 @@ class _ConsentNoteState extends State<_ConsentNote> {
       Uri.parse(AppConfig.privacyUrl),
       mode: LaunchMode.externalApplication,
     );
+  final _termsTap = TapGestureRecognizer()
+    ..onTap = () => launchUrl(
+      Uri.parse(AppConfig.termsUrl),
+      mode: LaunchMode.externalApplication,
+    );
 
   @override
   void dispose() {
     _tap.dispose();
+    _termsTap.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final link = TextStyle(
+      color: theme.colorScheme.primary,
+      decoration: TextDecoration.underline,
+    );
     return Text.rich(
       TextSpan(
         style: theme.textTheme.bodySmall?.copyWith(
@@ -55,11 +65,14 @@ class _ConsentNoteState extends State<_ConsentNote> {
           TextSpan(text: context.l10n.loginConsent),
           TextSpan(
             text: context.l10n.privacyPolicyLink,
-            style: TextStyle(
-              color: theme.colorScheme.primary,
-              decoration: TextDecoration.underline,
-            ),
+            style: link,
             recognizer: _tap,
+          ),
+          TextSpan(text: context.l10n.loginConsentAnd),
+          TextSpan(
+            text: context.l10n.termsLink,
+            style: link,
+            recognizer: _termsTap,
           ),
         ],
       ),
