@@ -347,7 +347,6 @@
   "copy": "Скопировать",
   "copied": "Скопировано",
   "newCode": "Новый код",
-  "copyJoinLink": "Скопировать ссылку",
   "joinLinkCopied": "Ссылка скопирована — отправьте её ученикам в мессенджере",
   "joinRequests": "Заявки ({count})",
   "declineRequest": "Отклонить",
@@ -392,5 +391,7 @@
   "telegramSentTo": "Код для {phone} отправлен в Telegram — в чат с ботом MaMu Learn",
   "telegramOpenBotHint": "Только в первый раз: откройте бота MaMu Learn в Telegram и нажмите «Отправить номер». Код сразу придёт туда.",
   "telegramOpenBot": "Открыть Telegram",
-  "errGradeMaxTooLarge": "Максимальная оценка должна быть меньше 1000"
+  "errGradeMaxTooLarge": "Максимальная оценка должна быть меньше 1000",
+  "inviteCopyCode": "Код",
+  "inviteCopyLink": "Ссылка"
 }
