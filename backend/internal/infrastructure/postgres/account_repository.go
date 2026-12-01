@@ -63,6 +63,14 @@ func (r *AccountRepository) DeleteUser(ctx context.Context, userID uuid.UUID) ([
 		return nil, fmt.Errorf("AccountRepository.DeleteUser student files: %w", err)
 	}
 
+	// Связка «номер → чат Telegram» хранится по номеру, без ссылки на users:
+	// удаляем её вместе с аккаунтом, иначе бот помнил бы чат удалённого человека.
+	if _, err := tx.ExecContext(ctx, `
+		DELETE FROM telegram_chats
+		WHERE phone = (SELECT phone FROM users WHERE id = $1)`, userID); err != nil {
+		return nil, fmt.Errorf("AccountRepository.DeleteUser telegram: %w", err)
+	}
+
 	res, err := tx.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("AccountRepository.DeleteUser: %w", err)
