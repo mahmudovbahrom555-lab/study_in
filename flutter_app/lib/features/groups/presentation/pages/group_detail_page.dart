@@ -370,9 +370,11 @@ class _GroupInfoCard extends StatelessWidget {
                   context.l10n.inviteCode(group.inviteCode),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                IconButton(
-                  tooltip: context.l10n.copy,
+                // Подписаны все три: значок «копировать» без подписи путали
+                // со ссылкой (владельцы, 2026-12-01).
+                TextButton.icon(
                   icon: const Icon(LucideIcons.copy, size: 18),
+                  label: Text(context.l10n.inviteCopyCode),
                   onPressed: () async {
                     await Clipboard.setData(
                       ClipboardData(text: group.inviteCode),
@@ -383,18 +385,18 @@ class _GroupInfoCard extends StatelessWidget {
                     );
                   },
                 ),
-                IconButton(
-                  tooltip: context.l10n.groupQr,
+                TextButton.icon(
+                  icon: const Icon(LucideIcons.link, size: 18),
+                  label: Text(context.l10n.inviteCopyLink),
+                  onPressed: () => _copyLink(context),
+                ),
+                TextButton.icon(
                   icon: const Icon(LucideIcons.qrCode, size: 18),
+                  label: Text(context.l10n.groupQr),
                   onPressed: () => showDialog<void>(
                     context: context,
                     builder: (_) => GroupQrDialog(group: group),
                   ),
-                ),
-                TextButton.icon(
-                  icon: const Icon(LucideIcons.link, size: 18),
-                  label: Text(context.l10n.copyJoinLink),
-                  onPressed: () => _copyLink(context),
                 ),
               ],
             ),

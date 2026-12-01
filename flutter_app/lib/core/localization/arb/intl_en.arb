@@ -390,7 +390,6 @@
   "copy": "Copy",
   "copied": "Copied",
   "newCode": "New code",
-  "copyJoinLink": "Copy link",
   "joinLinkCopied": "Link copied — send it to your students in a messenger",
   "joinRequests": "Requests ({count})",
   "@joinRequests": {"placeholders": {"count": {"type": "int"}}},
@@ -443,5 +442,8 @@
   "telegramSentTo": "We sent the code to Telegram for {phone} — in the MaMu Learn bot chat",
   "@telegramSentTo": {"placeholders": {"phone": {"type": "String"}}},
   "telegramOpenBotHint": "First time only: open the MaMu Learn bot in Telegram and tap «Send number». The code will come there right away.",
-  "telegramOpenBot": "Open Telegram"
+  "telegramOpenBot": "Open Telegram",
+  "errGradeMaxTooLarge": "The maximum grade must be below 1000",
+  "inviteCopyCode": "Code",
+  "inviteCopyLink": "Link"
 }

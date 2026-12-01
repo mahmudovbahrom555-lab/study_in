@@ -211,6 +211,20 @@ func TestLinkByCode_Success_NormalizesInput(t *testing.T) {
 	assert.Equal(t, parentID, link.ParentID)
 }
 
+func TestLinkByCode_AlreadyLinkedIsSuccess(t *testing.T) {
+	svc := buildSvc()
+	ctx := context.Background()
+	c, err := svc.CreateLinkCode(ctx, studentID, false)
+	require.NoError(t, err)
+	first, err := svc.LinkByCode(ctx, parentID, c.Code)
+	require.NoError(t, err)
+
+	// Повторное нажатие «Привязать» — та же привязка, а не ошибка.
+	again, err := svc.LinkByCode(ctx, parentID, c.Code)
+	require.NoError(t, err)
+	assert.Equal(t, first.ID, again.ID)
+}
+
 func TestLinkByCode_InvalidCode(t *testing.T) {
 	svc := buildSvc()
 	_, err := svc.LinkByCode(context.Background(), parentID, "ZZZZZZ")

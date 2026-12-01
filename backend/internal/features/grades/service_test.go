@@ -136,6 +136,21 @@ func TestCreateGrade_Success(t *testing.T) {
 	assert.Equal(t, "Математика", g.Subject)
 }
 
+func TestCreateGrade_MaxTooLarge(t *testing.T) {
+	svc, gid := buildSvc()
+	ctx := context.Background()
+	// 1000 база не примет (NUMERIC(5,2)) — понятная ошибка вместо 500.
+	_, err := svc.CreateGrade(ctx, teacherID, gid, grades.CreateGradeRequest{
+		StudentID: studentID, Subject: "Тест", Value: v(5), MaxValue: 1000,
+	})
+	assertCode(t, err, "GRADE_MAX_TOO_LARGE")
+
+	_, err = svc.CreateGrade(ctx, teacherID, gid, grades.CreateGradeRequest{
+		StudentID: studentID, Subject: "Тест", Value: v(999.99), MaxValue: 999.99,
+	})
+	require.NoError(t, err)
+}
+
 func TestCreateGrade_ForbiddenNonTeacher(t *testing.T) {
 	svc, gid := buildSvc()
 	_, err := svc.CreateGrade(context.Background(), uuid.New(), gid, grades.CreateGradeRequest{
