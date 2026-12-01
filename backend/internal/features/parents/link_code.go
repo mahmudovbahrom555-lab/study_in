@@ -72,6 +72,15 @@ func (s *Service) LinkByCode(ctx context.Context, parentID uuid.UUID, code strin
 	if c == nil {
 		return nil, domain.NewError("CODE_INVALID", "Код неверный или истёк", domain.ErrValidation)
 	}
+	// Уже привязан — это успех, а не ошибка: родитель видел «конфликт» и жал
+	// «Привязать» снова и снова (11 раз за минуту в журнале, 2026-11-26).
+	existing, err := s.repo.GetLink(ctx, parentID, c.StudentID)
+	if err != nil {
+		return nil, fmt.Errorf("parents.LinkByCode get: %w", err)
+	}
+	if existing != nil {
+		return existing, nil
+	}
 	return s.LinkChild(ctx, parentID, c.StudentID)
 }
 

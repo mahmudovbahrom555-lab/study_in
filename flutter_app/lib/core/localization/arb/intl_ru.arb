@@ -391,5 +391,6 @@
   "parentInviteForParents": "Эта ссылка для родителя: войдите в аккаунт родителя, чтобы привязаться к ребёнку.",
   "telegramSentTo": "Код для {phone} отправлен в Telegram — в чат с ботом MaMu Learn",
   "telegramOpenBotHint": "Только в первый раз: откройте бота MaMu Learn в Telegram и нажмите «Отправить номер». Код сразу придёт туда.",
-  "telegramOpenBot": "Открыть Telegram"
+  "telegramOpenBot": "Открыть Telegram",
+  "errGradeMaxTooLarge": "Максимальная оценка должна быть меньше 1000"
 }

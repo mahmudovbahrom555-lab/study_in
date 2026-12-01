@@ -10,8 +10,14 @@ import (
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
 )
 
+// gradeLimit — наибольшие оценка и максимум (столбцы NUMERIC(5,2)).
+const gradeLimit = 999.99
+
 var (
 	errAboveMax = domain.NewError("GRADE_ABOVE_MAX", "grade is greater than the maximum", domain.ErrValidation)
+	// Оценка и максимум хранятся как NUMERIC(5,2): 1000 и больше база не
+	// примет, и раньше это была ошибка сервера 500 (журнал, 2026-11-26).
+	errMaxTooLarge = domain.NewError("GRADE_MAX_TOO_LARGE", "the maximum grade must be below 1000", domain.ErrValidation)
 	// Оценка за ДЗ меняется при проверке работы, иначе журнал и работа разойдутся.
 	errHomeworkReadonly = domain.NewError("HOMEWORK_GRADE_READONLY", "homework grade is changed on the submission", domain.ErrConflict)
 )
@@ -49,6 +55,9 @@ func (s *Service) CreateGrade(ctx context.Context, teacherID, groupID uuid.UUID,
 	maxValue := req.MaxValue
 	if maxValue == 0 {
 		maxValue = 100
+	}
+	if maxValue > gradeLimit {
+		return nil, errMaxTooLarge
 	}
 	if *req.Value > maxValue {
 		return nil, errAboveMax
@@ -173,6 +182,9 @@ func (s *Service) UpdateGrade(ctx context.Context, gradeID, teacherID uuid.UUID,
 		if t, err2 := time.Parse(time.RFC3339, *req.GradedAt); err2 == nil {
 			grade.GradedAt = t
 		}
+	}
+	if grade.MaxValue > gradeLimit {
+		return nil, errMaxTooLarge
 	}
 	if grade.Value > grade.MaxValue {
 		return nil, errAboveMax
