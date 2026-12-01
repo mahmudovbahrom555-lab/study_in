@@ -335,14 +335,27 @@ class _ActionTile extends StatelessWidget {
 
 // ─── Group info card ──────────────────────────────────────────────────────────
 
-class _GroupInfoCard extends StatelessWidget {
+class _GroupInfoCard extends ConsumerWidget {
   const _GroupInfoCard({required this.group, required this.isOwner});
 
   final Group group;
   final bool isOwner;
 
+  /// Открыть или закрыть группу прямо здесь: раньше переключатель был только
+  /// в «Редактировать», и репетиторы не знали, почему поиск их не находит.
+  void _setPublic(WidgetRef ref, bool isPublic) {
+    final notifier = ref.read(groupsProvider.notifier);
+    notifier.updateGroup(
+      group.id,
+      name: group.name,
+      subject: group.subject ?? '',
+      description: group.description ?? '',
+      isPublic: isPublic,
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -361,6 +374,18 @@ class _GroupInfoCard extends StatelessWidget {
             Text(group.description!),
             const SizedBox(height: 8),
           ],
+          if (isOwner)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.l10n.groupPublic),
+              subtitle: Text(
+                group.isPublic
+                    ? context.l10n.groupVisibleInSearch
+                    : context.l10n.groupHiddenFromSearch,
+              ),
+              value: group.isPublic,
+              onChanged: (v) => _setPublic(ref, v),
+            ),
           // Wrap, а не Row: на узком экране кнопка ссылки уходит на 2-ю строку.
           if (isOwner)
             Wrap(
