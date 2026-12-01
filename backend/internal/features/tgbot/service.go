@@ -56,15 +56,19 @@ type Contact struct {
 	UserID      int64  `json:"user_id"`
 }
 
-// Тексты на двух языках сразу: язык человека бот ещё не знает.
+// Тексты сразу на узбекском, русском и английском: язык человека бот ещё
+// не знает (тексты проверены владельцами, 2026-12-01).
 const (
 	msgWelcome = "MaMu Learn: kirish kodini olish uchun quyidagi tugma orqali raqamingizni yuboring.\n\n" +
-		"MaMu Learn: чтобы получать коды входа, отправьте свой номер кнопкой ниже."
-	msgShareButton = "📱 Raqamni yuborish / Отправить номер"
+		"MaMu Learn: чтобы получать коды входа, отправьте свой номер кнопкой ниже.\n\n" +
+		"MaMu Learn: to get sign-in codes, send your number with the button below."
+	msgShareButton = "📱 Raqamni yuborish / Отправить номер / Send number"
 	msgNotOwn      = "Faqat o'z raqamingizni tugma orqali yuboring.\n\n" +
-		"Отправьте свой номер — кнопкой ниже, а не чужой контакт."
+		"Отправьте свой номер — кнопкой ниже, а не чужой контакт.\n\n" +
+		"Send your own number with the button below, not someone else's contact."
 	msgLinked = "Raqam tasdiqlandi. Ilovaga qayting va kodni kiriting.\n\n" +
-		"Номер подтверждён. Вернитесь в приложение и введите код."
+		"Номер подтверждён. Вернитесь в приложение и введите код.\n\n" +
+		"Number confirmed. Go back to the app and enter the code."
 )
 
 func shareKeyboard() any {
@@ -121,8 +125,8 @@ func (s *Service) SendCode(ctx context.Context, phone, code string) (bool, error
 }
 
 func codeMessage(code string) string {
-	return fmt.Sprintf("MaMu Learn: kirish kodi / код входа — %s\n\n"+
-		"Kodni hech kimga bermang. / Никому не сообщайте код.", code)
+	return fmt.Sprintf("MaMu Learn: kirish kodi / код входа / sign-in code — %s\n\n"+
+		"Kodni hech kimga bermang. / Никому не сообщайте код. / Do not share the code.", code)
 }
 
 // NormalizePhone приводит номер к виду +998901234567: Telegram присылает его
