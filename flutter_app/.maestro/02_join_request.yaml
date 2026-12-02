@@ -10,10 +10,13 @@ name: Поиск, заявка, принятие
       CODE: ${TEACHER_CODE}
 - runFlow: common/cleanup_groups.yaml
 - tapOn: "Create your first group|Создать первую группу|Create group|Создать группу"
+- extendedWaitUntil:
+    visible: "New group|Новая группа"
+    timeout: 10000
 - tapOn: "Title \\*|Название \\*"
 - inputText: "Autotest open group"
 - hideKeyboard
-- tapOn: "Open group|Открытая группа"
+- tapOn: ".*Open group.*|.*Открытая группа.*"
 - tapOn: "Create|Создать"
 - extendedWaitUntil:
     visible: ".*Autotest open group.*"

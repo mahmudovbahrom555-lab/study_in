@@ -9,6 +9,9 @@ name: Группа — создать и удалить
       CODE: ${TEACHER_CODE}
 - runFlow: common/cleanup_groups.yaml
 - tapOn: "Create your first group|Создать первую группу|Create group|Создать группу"
+- extendedWaitUntil:
+    visible: "New group|Новая группа"
+    timeout: 10000
 - tapOn: "Title \\*|Название \\*"
 - inputText: "Autotest group"
 - hideKeyboard
@@ -19,7 +22,7 @@ name: Группа — создать и удалить
 - tapOn: ".*Autotest group.*"
 - assertVisible: "Code|Код"
 - assertVisible: "Link|Ссылка"
-- assertVisible: "Open group|Открытая группа"
+- assertVisible: ".*Open group.*|.*Открытая группа.*"
 - tapOn:
     point: "93%,7%"   # меню ⋮ группы
 - tapOn: "Delete|Удалить"

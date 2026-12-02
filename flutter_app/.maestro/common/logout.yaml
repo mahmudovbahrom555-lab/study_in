@@ -6,9 +6,8 @@ appId: uz.mamulearn.app
     element: "Sign out|Выйти"
     direction: DOWN
 - tapOn: "Sign out|Выйти"
-- tapOn:
-    text: "Sign out|Выйти"
-    index: 1          # кнопка в окне подтверждения
+- waitForAnimationToEnd
+- tapOn: "Sign out|Выйти"   # кнопка в окне подтверждения
 - extendedWaitUntil:
     visible: "Phone number|Номер телефона"
     timeout: 15000

@@ -15,7 +15,16 @@ appId: uz.mamulearn.app
     when:
       visible: "Year of birth|Год рождения"
     commands:
+      - waitForAnimationToEnd
       - tapOn: "Choose a year|Выберите год"
+      - waitForAnimationToEnd
+      # Иногда первое нажатие приходится на ещё не готовый экран — повторяем.
+      - runFlow:
+          when:
+            notVisible: "(19|20)[0-9][0-9]"
+          commands:
+            - tapOn: "Choose a year|Выберите год"
+            - waitForAnimationToEnd
       # Любой год 19xx — взрослый; где список откроется, заранее неизвестно.
       - scrollUntilVisible:
           element: "19[0-9][0-9]"

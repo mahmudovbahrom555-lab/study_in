@@ -16,5 +16,11 @@ for f in "$@"; do
   # Чистый старт: данные приложения стираются, запуск — через adb.
   adb shell pm clear uz.mamulearn.app >/dev/null
   adb shell am start -W -n uz.mamulearn.app/.MainActivity >/dev/null
-  maestro test "${args[@]}" "$f"
+  # Помощник Maestro не переустанавливаем: на MIUI каждая установка просит
+  # подтверждения на телефоне. Первый раз (или после удаления) — нажать «Установить».
+  if adb shell pm list packages | grep -q dev.mobile.maestro; then
+    maestro test --no-reinstall-driver "${args[@]}" "$f"
+  else
+    maestro test "${args[@]}" "$f"
+  fi
 done
