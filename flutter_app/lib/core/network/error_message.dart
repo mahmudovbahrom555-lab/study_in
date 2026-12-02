@@ -53,6 +53,7 @@ String? _byCode(AppLocalizations l10n, String? code) => switch (code) {
   'GRADE_ABOVE_MAX' => l10n.errGradeAboveMax,
   'GRADE_MAX_TOO_LARGE' => l10n.errGradeMaxTooLarge,
   'ACCOUNT_BLOCKED' => l10n.errAccountBlocked,
+  'BAD_ONLINE_URL' => l10n.onlineUrlInvalid,
   'STUDENT_NOT_IN_GROUP' => l10n.errStudentNotInGroup,
   'HOMEWORK_GRADE_READONLY' => l10n.homeworkGradeReadonly,
   'ALREADY_MEMBER' => l10n.errAlreadyMember,
