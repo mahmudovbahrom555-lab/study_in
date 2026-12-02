@@ -73,12 +73,15 @@ class ScheduleCard extends ConsumerWidget {
 
 /// «Пн, Чт 17:00 (60 мин) · Сб 10:00 (90 мин)»: одинаковое время и
 /// длительность в разные дни склеиваются.
-String scheduleText(String locale, List<ScheduleSlot> slots, String min) {
+String scheduleText(
+  String locale,
+  List<ScheduleSlot> slots,
+  String Function(int) minutes,
+) {
   final groups = <String, List<int>>{};
   for (final s in slots) {
-    groups.putIfAbsent('${s.startTime} (${s.durationMin} $min)', () => []).add(
-      s.weekday,
-    );
+    final key = '${s.startTime} (${minutes(s.durationMin)})';
+    groups.putIfAbsent(key, () => []).add(s.weekday);
   }
   return groups.entries
       .map((e) {
@@ -185,7 +188,7 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
                     for (final m in _durations)
                       DropdownMenuItem(
                         value: m,
-                        child: Text('$m ${l10n.minutesShort}'),
+                        child: Text(l10n.minutesShort(m)),
                       ),
                   ],
                   onChanged: (m) => setState(
