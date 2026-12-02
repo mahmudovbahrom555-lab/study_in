@@ -15,7 +15,8 @@ import (
 // ─── in-memory repo ───────────────────────────────────────────────────────────
 
 type memRepo struct {
-	grades map[uuid.UUID]*domain.Grade
+	grades   map[uuid.UUID]*domain.Grade
+	ungraded []uuid.UUID // задания, с работ которых сняли оценку
 }
 
 func newMemRepo() *memRepo { return &memRepo{grades: make(map[uuid.UUID]*domain.Grade)} }
@@ -59,6 +60,12 @@ func (r *memRepo) Update(_ context.Context, g *domain.Grade) error {
 	return nil
 }
 func (r *memRepo) Delete(_ context.Context, id uuid.UUID) error { delete(r.grades, id); return nil }
+
+func (r *memRepo) DeleteHomework(_ context.Context, g *domain.Grade) error {
+	delete(r.grades, g.ID)
+	r.ungraded = append(r.ungraded, *g.AssignmentID)
+	return nil
+}
 
 // ─── group checker ────────────────────────────────────────────────────────────
 
@@ -204,7 +211,7 @@ func TestUpdateGrade_AboveMaxRejected(t *testing.T) {
 	assertCode(t, err, "GRADE_ABOVE_MAX")
 }
 
-func TestHomeworkGrade_ReadonlyInJournal(t *testing.T) {
+func TestHomeworkGrade_EditOnlyInTask_DeleteInJournal(t *testing.T) {
 	svc, gid, repo := buildSvcRepo()
 	aid := uuid.New()
 	hw := &domain.Grade{
@@ -214,13 +221,18 @@ func TestHomeworkGrade_ReadonlyInJournal(t *testing.T) {
 	}
 	require.NoError(t, repo.Create(context.Background(), hw))
 
-	assertCode(t, svc.DeleteGrade(context.Background(), hw.ID, teacherID), "HOMEWORK_GRADE_READONLY")
 	_, err := svc.UpdateGrade(context.Background(), hw.ID, teacherID, grades.UpdateGradeRequest{Value: v(50)})
 	assertCode(t, err, "HOMEWORK_GRADE_READONLY")
 
 	list, _ := svc.ListGroupGrades(context.Background(), gid, teacherID, domain.RoleTeacher)
 	require.Len(t, list, 1)
 	assert.Equal(t, float64(90), list[0].Value, "оценка за ДЗ не изменилась")
+
+	// Удалить из журнала можно: оценка снимается и с работы ученика.
+	require.NoError(t, svc.DeleteGrade(context.Background(), hw.ID, teacherID))
+	list, _ = svc.ListGroupGrades(context.Background(), gid, teacherID, domain.RoleTeacher)
+	assert.Empty(t, list)
+	assert.Equal(t, []uuid.UUID{aid}, repo.ungraded)
 }
 
 func TestListGroupGrades_TeacherSeesAll(t *testing.T) {

@@ -12,6 +12,7 @@ class GradeDto {
     value: (json['value'] as num).toDouble(),
     maxValue: (json['max_value'] as num?)?.toDouble() ?? 100.0,
     comment: json['comment'] as String?,
+    assignmentId: json['assignment_id'] as String?,
     // Неизвестный тип (появится в будущем) — как обычная оценка журнала.
     kind: json['kind'] as String? ?? 'class',
     gradedAt: DateTime.parse(json['graded_at'] as String),
@@ -31,6 +32,7 @@ class GradeDto {
     required this.gradedAt,
     required this.createdAt,
     this.comment,
+    this.assignmentId,
   });
 
   final String id;
@@ -42,6 +44,7 @@ class GradeDto {
   final double value;
   final double maxValue;
   final String? comment;
+  final String? assignmentId;
   final String kind;
   final DateTime gradedAt;
   final DateTime createdAt;
@@ -56,6 +59,7 @@ class GradeDto {
     value: value,
     maxValue: maxValue,
     comment: comment,
+    assignmentId: assignmentId,
     isHomework: kind == 'homework',
     gradedAt: gradedAt,
     createdAt: createdAt,

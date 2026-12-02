@@ -94,3 +94,20 @@ func (r *GradeRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	}
 	return nil
 }
+
+func (r *GradeRepository) DeleteHomework(ctx context.Context, g *domain.Grade) error {
+	tx, err := r.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("GradeRepository.DeleteHomework begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }() // после Commit — no-op
+	if _, err := tx.ExecContext(ctx, `DELETE FROM grades WHERE id = $1`, g.ID); err != nil {
+		return fmt.Errorf("GradeRepository.DeleteHomework grade: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE submissions SET grade = NULL, teacher_note = NULL, graded_at = NULL
+		WHERE assignment_id = $1 AND student_id = $2`, g.AssignmentID, g.StudentID); err != nil {
+		return fmt.Errorf("GradeRepository.DeleteHomework submission: %w", err)
+	}
+	return tx.Commit()
+}
