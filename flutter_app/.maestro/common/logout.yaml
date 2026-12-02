@@ -1,0 +1,14 @@
+appId: uz.mamulearn.app
+---
+- tapOn:
+    point: "92%,7%"   # аватар в шапке главного экрана
+- scrollUntilVisible:
+    element: "Sign out|Выйти"
+    direction: DOWN
+- tapOn: "Sign out|Выйти"
+- tapOn:
+    text: "Sign out|Выйти"
+    index: 1          # кнопка в окне подтверждения
+- extendedWaitUntil:
+    visible: "Phone number|Номер телефона"
+    timeout: 15000

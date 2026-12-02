@@ -1,0 +1,52 @@
+# Заявка в открытую группу: репетитор открывает группу, ученик находит её
+# поиском и отправляет заявку, репетитор принимает, группа удаляется.
+appId: uz.mamulearn.app
+name: Поиск, заявка, принятие
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${TEACHER_PHONE}
+      CODE: ${TEACHER_CODE}
+- runFlow: common/cleanup_groups.yaml
+- tapOn: "Create your first group|Создать первую группу|Create group|Создать группу"
+- tapOn: "Title \\*|Название \\*"
+- inputText: "Autotest open group"
+- hideKeyboard
+- tapOn: "Open group|Открытая группа"
+- tapOn: "Create|Создать"
+- extendedWaitUntil:
+    visible: ".*Autotest open group.*"
+    timeout: 15000
+- runFlow: common/logout.yaml
+
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${STUDENT_PHONE}
+      CODE: ${STUDENT_CODE}
+- tapOn: "Find a group|Найти группу"
+- inputText: "Autotest open"
+- pressKey: Enter
+- tapOn: ".*Autotest open group.*"
+- tapOn: "Send request|Отправить заявку"
+- assertVisible: "Request sent.*|Заявка отправлена.*"
+- back
+- assertVisible: "Waiting for the tutor to accept|Ждут ответа репетитора"
+- runFlow: common/logout.yaml
+
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${TEACHER_PHONE}
+      CODE: ${TEACHER_CODE}
+- tapOn: ".*Autotest open group.*"
+- assertVisible: "Requests \\(1\\)|Заявки \\(1\\)"
+- tapOn: "Accept|Принять"
+- assertVisible: ".*Demo Student.*"
+- tapOn:
+    point: "93%,7%"
+- tapOn: "Delete|Удалить"
+- waitForAnimationToEnd
+- tapOn: "Delete|Удалить"   # кнопка в окне подтверждения
+- assertNotVisible: ".*Autotest open group.*"

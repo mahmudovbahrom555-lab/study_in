@@ -1,0 +1,28 @@
+# Репетитор создаёт группу, видит код и ссылку, удаляет группу.
+appId: uz.mamulearn.app
+name: Группа — создать и удалить
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${TEACHER_PHONE}
+      CODE: ${TEACHER_CODE}
+- runFlow: common/cleanup_groups.yaml
+- tapOn: "Create your first group|Создать первую группу|Create group|Создать группу"
+- tapOn: "Title \\*|Название \\*"
+- inputText: "Autotest group"
+- hideKeyboard
+- tapOn: "Create|Создать"
+- extendedWaitUntil:
+    visible: ".*Autotest group.*"
+    timeout: 15000
+- tapOn: ".*Autotest group.*"
+- assertVisible: "Code|Код"
+- assertVisible: "Link|Ссылка"
+- assertVisible: "Open group|Открытая группа"
+- tapOn:
+    point: "93%,7%"   # меню ⋮ группы
+- tapOn: "Delete|Удалить"
+- waitForAnimationToEnd
+- tapOn: "Delete|Удалить"   # кнопка в окне подтверждения
+- assertNotVisible: ".*Autotest group.*"

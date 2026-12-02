@@ -1,0 +1,36 @@
+# Вход тестовым аккаунтом (постоянный код, AUTH_TEST_ACCOUNTS на сервере).
+# Параметры: PHONE — 9 цифр после +998, CODE — код из ~/mamu-learn-keys/test_accounts.
+appId: uz.mamulearn.app
+---
+# Приложение запускает run.sh (adb): на MIUI Maestro не может вывести его
+# на экран из фона. Если уже вошли — сначала выходим.
+- extendedWaitUntil:
+    visible: "Year of birth|Год рождения|Phone number|Номер телефона|My groups|Мои группы"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "My groups|Мои группы|My children|Мои дети"
+    file: logout.yaml
+- runFlow:
+    when:
+      visible: "Year of birth|Год рождения"
+    commands:
+      - tapOn: "Choose a year|Выберите год"
+      # Любой год 19xx — взрослый; где список откроется, заранее неизвестно.
+      - scrollUntilVisible:
+          element: "19[0-9][0-9]"
+          direction: DOWN
+          visibilityPercentage: 50
+      - tapOn: "19[0-9][0-9]"
+      - tapOn: "Continue|Продолжить"
+- tapOn: "Phone number|Номер телефона"
+- inputText: ${PHONE}
+- hideKeyboard
+- tapOn: "Get code|Получить код"
+- extendedWaitUntil:
+    visible: "Enter the code|Введите код"
+    timeout: 15000
+- inputText: ${CODE}
+- extendedWaitUntil:
+    visible: "My groups|Мои группы"
+    timeout: 30000

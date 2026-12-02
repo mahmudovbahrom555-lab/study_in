@@ -1,0 +1,14 @@
+# Удаляет группы «Autotest…», оставшиеся от упавших прогонов.
+appId: uz.mamulearn.app
+---
+- repeat:
+    while:
+      visible: ".*Autotest.*"
+    commands:
+      - tapOn: ".*Autotest.*"
+      - tapOn:
+          point: "93%,7%"   # меню ⋮ группы
+      - tapOn: "Delete|Удалить"
+      - waitForAnimationToEnd
+      - tapOn: "Delete|Удалить"   # кнопка в окне подтверждения
+      - waitForAnimationToEnd

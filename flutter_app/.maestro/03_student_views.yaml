@@ -1,0 +1,19 @@
+# Ученик демо-группы видит задания, оценки и посещаемость плашками.
+appId: uz.mamulearn.app
+name: Ученик — задания, оценки, посещаемость
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${STUDENT_PHONE}
+      CODE: ${STUDENT_CODE}
+- tapOn: ".*Demo: English A1.*"
+- tapOn: "Attendance|Посещаемость"
+- assertVisible: "Present|Присутствует"
+- assertVisible: "Absent|Отсутствует"
+- back
+- tapOn: "Homework|Задания"
+- assertVisible: ".*Present Simple: 10 sentences.*"
+- back
+- tapOn: "Grades|Оценки"
+- assertVisible: ".*Speaking.*"
