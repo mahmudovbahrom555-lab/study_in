@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uz.mamulearn.app",
+      "sha256_cert_fingerprints": [
+        "B2:4B:01:2B:50:F0:2E:07:C6:13:ED:22:CF:F1:D5:9C:BA:27:67:72:63:C7:EF:D6:DA:59:CE:28:1A:E9:D9:E9",
+        "DD:83:9E:8F:19:74:DA:E5:E1:C3:6D:70:53:7F:BE:E8:DA:C0:6E:C4:10:17:B0:AD:DD:86:A5:58:F7:D9:65:F3"
+      ]
+    }
+  }
+]

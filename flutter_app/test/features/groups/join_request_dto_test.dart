@@ -6,7 +6,7 @@ void main() {
   test('ссылка-приглашение ведёт на карточку группы', () {
     expect(
       AppConfig.joinLink('AB3K9M2P'),
-      'https://mamu.education/#/join/AB3K9M2P',
+      'https://mamu.education/join/AB3K9M2P',
     );
   });
 

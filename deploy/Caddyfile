@@ -50,6 +50,20 @@
 		file_server
 	}
 
+	# Android App Links: файл подтверждает, что ссылки mamu.education/join/… и
+	# /parent/… открывает приложение MaMu (отпечатки: тестовый ключ APK и ключ
+	# загрузки Play; ключ подписи Play добавить после первой загрузки).
+	handle /.well-known/assetlinks.json {
+		root * /srv/site
+		header Content-Type application/json
+		file_server
+	}
+
+	# Ссылки-приглашения без «#»: их перехватывает установленное приложение,
+	# а в браузере — переадресация в веб-версию (она работает с «#/…»).
+	@deeplink path_regexp dl ^/(join|parent)/([A-Za-z0-9]+)$
+	redir @deeplink /#/{re.dl.1}/{re.dl.2} 302
+
 	handle /downloads/* {
 		root * /srv
 		file_server
