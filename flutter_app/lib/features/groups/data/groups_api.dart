@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../domain/entities/join_request.dart';
+import '../domain/entities/schedule_slot.dart';
 import 'models/group_dto.dart';
 import 'models/join_request_dto.dart';
 
@@ -27,6 +28,7 @@ class GroupsApi {
     String? subject,
     String? description,
     bool isPublic = false,
+    String? onlineUrl,
   }) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/groups',
@@ -35,6 +37,7 @@ class GroupsApi {
         if (subject != null) 'subject': subject,
         if (description != null) 'description': description,
         'is_public': isPublic,
+        if (onlineUrl != null) 'online_url': onlineUrl,
       },
     );
     return GroupDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
@@ -46,6 +49,7 @@ class GroupsApi {
     String? subject,
     String? description,
     bool? isPublic,
+    String? onlineUrl,
   }) async {
     final resp = await _dio.patch<Map<String, dynamic>>(
       '/groups/$id',
@@ -54,9 +58,34 @@ class GroupsApi {
         if (subject != null) 'subject': subject,
         if (description != null) 'description': description,
         if (isPublic != null) 'is_public': isPublic,
+        if (onlineUrl != null) 'online_url': onlineUrl,
       },
     );
     return GroupDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
+  }
+
+  Future<List<ScheduleSlot>> schedule(String groupId) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/groups/$groupId/schedule',
+    );
+    final list = resp.data!['data'] as List<dynamic>? ?? const [];
+    return list
+        .map((e) => ScheduleSlot.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<List<ScheduleSlot>> setSchedule(
+    String groupId,
+    List<ScheduleSlot> slots,
+  ) async {
+    final resp = await _dio.put<Map<String, dynamic>>(
+      '/groups/$groupId/schedule',
+      data: {'slots': slots.map((s) => s.toJson()).toList()},
+    );
+    final list = resp.data!['data'] as List<dynamic>? ?? const [];
+    return list
+        .map((e) => ScheduleSlot.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   Future<void> deleteGroup(String id) => _dio.delete<void>('/groups/$id');

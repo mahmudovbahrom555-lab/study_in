@@ -22,7 +22,8 @@ type Group struct {
 	Description *string    `db:"description"`
 	InviteCode  string     `db:"invite_code"`
 	IsArchived  bool       `db:"is_archived"`
-	IsPublic    bool       `db:"is_public"` // открытая группа видна в поиске
+	IsPublic    bool       `db:"is_public"`  // открытая группа видна в поиске
+	OnlineURL   *string    `db:"online_url"` // ссылка на онлайн-урок (миграция 000035)
 	CreatedAt   time.Time  `db:"created_at"`
 	UpdatedAt   time.Time  `db:"updated_at"`
 	DeletedAt   *time.Time `db:"deleted_at"`
@@ -88,6 +89,14 @@ type JoinRequestDetail struct {
 type MyJoinRequest struct {
 	GroupJoinRequest
 	GroupName string `db:"group_name"`
+}
+
+// ScheduleSlot — урок в расписании группы: день недели (1 — понедельник),
+// время начала «ЧЧ:ММ» по Ташкенту и длительность.
+type ScheduleSlot struct {
+	Weekday     int    `db:"weekday"      json:"weekday"`
+	StartTime   string `db:"start_time"   json:"start_time"`
+	DurationMin int    `db:"duration_min" json:"duration_min"`
 }
 
 // Applicant — кто подаёт заявку: имя (для уведомления родителю) и признак

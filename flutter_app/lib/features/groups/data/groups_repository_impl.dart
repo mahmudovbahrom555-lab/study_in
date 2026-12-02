@@ -1,5 +1,6 @@
 import '../domain/entities/group.dart';
 import '../domain/entities/join_request.dart';
+import '../domain/entities/schedule_slot.dart';
 import '../domain/repositories/groups_repository.dart';
 import 'groups_api.dart';
 
@@ -26,12 +27,14 @@ class GroupsRepositoryImpl implements GroupsRepository {
     String? subject,
     String? description,
     bool isPublic = false,
+    String? onlineUrl,
   }) async {
     final dto = await _api.createGroup(
       name: name,
       subject: subject,
       description: description,
       isPublic: isPublic,
+      onlineUrl: onlineUrl,
     );
     return dto.toDomain();
   }
@@ -43,6 +46,7 @@ class GroupsRepositoryImpl implements GroupsRepository {
     String? subject,
     String? description,
     bool? isPublic,
+    String? onlineUrl,
   }) async {
     final dto = await _api.updateGroup(
       id,
@@ -50,12 +54,23 @@ class GroupsRepositoryImpl implements GroupsRepository {
       subject: subject,
       description: description,
       isPublic: isPublic,
+      onlineUrl: onlineUrl,
     );
     return dto.toDomain();
   }
 
   @override
   Future<void> deleteGroup(String id) => _api.deleteGroup(id);
+
+  @override
+  Future<List<ScheduleSlot>> schedule(String groupId) =>
+      _api.schedule(groupId);
+
+  @override
+  Future<List<ScheduleSlot>> setSchedule(
+    String groupId,
+    List<ScheduleSlot> slots,
+  ) => _api.setSchedule(groupId, slots);
 
   @override
   Future<Group> archiveGroup(String id) async {

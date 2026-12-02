@@ -5,6 +5,7 @@ import '../../data/groups_api.dart';
 import '../../data/groups_repository_impl.dart';
 import '../../domain/entities/group.dart';
 import '../../domain/entities/join_request.dart';
+import '../../domain/entities/schedule_slot.dart';
 import '../../domain/repositories/groups_repository.dart';
 import '../../../../core/network/error_message.dart';
 
@@ -60,6 +61,7 @@ class GroupsNotifier extends StateNotifier<GroupsState> {
     String? subject,
     String? description,
     bool isPublic = false,
+    String? onlineUrl,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
@@ -68,6 +70,7 @@ class GroupsNotifier extends StateNotifier<GroupsState> {
         subject: subject,
         description: description,
         isPublic: isPublic,
+        onlineUrl: onlineUrl,
       );
       state = state.copyWith(isLoading: false, groups: [g, ...state.groups]);
     } catch (e) {
@@ -81,6 +84,7 @@ class GroupsNotifier extends StateNotifier<GroupsState> {
     required String subject,
     required String description,
     required bool isPublic,
+    String? onlineUrl,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
@@ -90,6 +94,7 @@ class GroupsNotifier extends StateNotifier<GroupsState> {
         subject: subject,
         description: description,
         isPublic: isPublic,
+        onlineUrl: onlineUrl,
       );
       state = state.copyWith(
         isLoading: false,
@@ -153,6 +158,13 @@ final myJoinRequestsProvider = FutureProvider.autoDispose<List<JoinRequest>>((
   final repo = ref.watch(groupsRepositoryProvider);
   return repo.myJoinRequests();
 });
+
+/// Расписание группы.
+final scheduleProvider = FutureProvider.autoDispose
+    .family<List<ScheduleSlot>, String>((ref, groupId) {
+      final repo = ref.watch(groupsRepositoryProvider);
+      return repo.schedule(groupId);
+    });
 
 /// Заявки детей, ждущие согласия родителя.
 final parentConsentsProvider = FutureProvider.autoDispose<List<ParentConsent>>((

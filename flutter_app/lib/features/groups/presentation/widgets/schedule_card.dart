@@ -1,0 +1,225 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../core/localization/l10n.dart';
+import '../../../../core/network/error_message.dart';
+import '../../domain/entities/group.dart';
+import '../../domain/entities/schedule_slot.dart';
+import '../providers/groups_provider.dart';
+
+/// Короткое имя дня недели на языке интерфейса (1 — понедельник).
+String weekdayShort(String locale, int weekday) =>
+    DateFormat.E(locale).format(DateTime(2024, 1, weekday)); // 1.01.2024 — Пн
+
+/// Расписание группы и «Войти на урок». Репетитор правит расписание,
+/// остальные видят. Пустое расписание у ученика не занимает места.
+class ScheduleCard extends ConsumerWidget {
+  const ScheduleCard({super.key, required this.group, required this.isOwner});
+
+  final Group group;
+  final bool isOwner;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final slots = ref.watch(scheduleProvider(group.id)).valueOrNull;
+    final url = group.onlineUrl;
+    final hasSlots = slots != null && slots.isNotEmpty;
+    if (!isOwner && !hasSlots && url == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(LucideIcons.calendarClock),
+            title: Text(l10n.scheduleTitle),
+            subtitle: Text(
+              hasSlots
+                  ? scheduleText(l10n.localeName, slots, l10n.minutesShort)
+                  : l10n.scheduleEmpty,
+            ),
+            trailing: isOwner
+                ? const Icon(LucideIcons.pencil, size: 18)
+                : null,
+            onTap: isOwner
+                ? () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) =>
+                        ScheduleEditor(groupId: group.id, initial: slots ?? []),
+                  )
+                : null,
+          ),
+          if (url != null)
+            FilledButton.icon(
+              icon: const Icon(LucideIcons.video),
+              label: Text(l10n.joinOnlineLesson),
+              onPressed: () => launchUrl(
+                Uri.parse(url),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «Пн, Чт 17:00 (60 мин) · Сб 10:00 (90 мин)»: одинаковое время и
+/// длительность в разные дни склеиваются.
+String scheduleText(String locale, List<ScheduleSlot> slots, String min) {
+  final groups = <String, List<int>>{};
+  for (final s in slots) {
+    groups.putIfAbsent('${s.startTime} (${s.durationMin} $min)', () => []).add(
+      s.weekday,
+    );
+  }
+  return groups.entries
+      .map((e) {
+        final days = e.value.map((d) => weekdayShort(locale, d)).join(', ');
+        return '$days ${e.key}';
+      })
+      .join(' · ');
+}
+
+/// Редактор расписания: строки «день — время — длительность».
+class ScheduleEditor extends ConsumerStatefulWidget {
+  const ScheduleEditor({
+    super.key,
+    required this.groupId,
+    required this.initial,
+  });
+
+  final String groupId;
+  final List<ScheduleSlot> initial;
+
+  @override
+  ConsumerState<ScheduleEditor> createState() => _ScheduleEditorState();
+}
+
+class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
+  late final List<ScheduleSlot> _slots = [...widget.initial];
+  bool _saving = false;
+
+  static const _durations = [30, 45, 60, 90, 120];
+
+  Future<void> _pickTime(int i) async {
+    final parts = _slots[i].startTime.split(':');
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: int.parse(parts[0]),
+        minute: int.parse(parts[1]),
+      ),
+    );
+    if (picked == null) return;
+    final hh = picked.hour.toString().padLeft(2, '0');
+    final mm = picked.minute.toString().padLeft(2, '0');
+    setState(() => _slots[i] = _slots[i].copyWith(startTime: '$hh:$mm'));
+  }
+
+  Future<void> _save() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    try {
+      final repo = ref.read(groupsRepositoryProvider);
+      await repo.setSchedule(widget.groupId, _slots);
+      ref.invalidate(scheduleProvider(widget.groupId));
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = l10n.localeName;
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: 16,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.scheduleTitle, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 8),
+          for (var i = 0; i < _slots.length; i++)
+            Row(
+              children: [
+                DropdownButton<int>(
+                  value: _slots[i].weekday,
+                  items: [
+                    for (var d = 1; d <= 7; d++)
+                      DropdownMenuItem(
+                        value: d,
+                        child: Text(weekdayShort(locale, d)),
+                      ),
+                  ],
+                  onChanged: (d) => setState(
+                    () => _slots[i] = _slots[i].copyWith(weekday: d),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: () => _pickTime(i),
+                  child: Text(_slots[i].startTime),
+                ),
+                const SizedBox(width: 8),
+                DropdownButton<int>(
+                  value: _durations.contains(_slots[i].durationMin)
+                      ? _slots[i].durationMin
+                      : 60,
+                  items: [
+                    for (final m in _durations)
+                      DropdownMenuItem(
+                        value: m,
+                        child: Text('$m ${l10n.minutesShort}'),
+                      ),
+                  ],
+                  onChanged: (m) => setState(
+                    () => _slots[i] = _slots[i].copyWith(durationMin: m),
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: l10n.delete,
+                  icon: const Icon(LucideIcons.trash2, size: 18),
+                  onPressed: () => setState(() => _slots.removeAt(i)),
+                ),
+              ],
+            ),
+          TextButton.icon(
+            icon: const Icon(LucideIcons.plus, size: 18),
+            label: Text(l10n.addLesson),
+            onPressed: () => setState(
+              () => _slots.add(
+                const ScheduleSlot(
+                  weekday: 1,
+                  startTime: '17:00',
+                  durationMin: 60,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+  }
+}

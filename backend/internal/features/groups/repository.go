@@ -29,6 +29,8 @@ type Repository interface {
 	// IsBanned — репетитор заблокировал пользователя в классе (вступить снова нельзя).
 	IsBanned(ctx context.Context, groupID, userID uuid.UUID) (bool, error)
 
+	ListSchedule(ctx context.Context, groupID uuid.UUID) ([]domain.ScheduleSlot, error)
+	ReplaceSchedule(ctx context.Context, groupID uuid.UUID, slots []domain.ScheduleSlot) error
 	SearchPublicGroups(ctx context.Context, pattern, username string, limit int) ([]*domain.GroupPreview, error)
 	GetApplicant(ctx context.Context, studentID uuid.UUID) (*domain.Applicant, error)
 	ListParents(ctx context.Context, studentID uuid.UUID) ([]domain.ParentRef, error)
