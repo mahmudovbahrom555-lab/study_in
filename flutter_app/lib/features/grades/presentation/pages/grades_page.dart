@@ -104,7 +104,8 @@ class _TeacherView extends ConsumerWidget {
               itemCount: students.length,
               itemBuilder: (_, i) => _StudentGrades(
                 grades: students[i],
-                onDelete: (g) => () => _confirmDelete(context, ref, g),
+                onDelete: (g) =>
+                    () => _confirmDelete(context, ref, g),
                 // Оценку за ДЗ меняют в проверке работы — открываем задание.
                 onOpen: (g) => g.isHomework && g.assignmentId != null
                     ? () => context.push(
