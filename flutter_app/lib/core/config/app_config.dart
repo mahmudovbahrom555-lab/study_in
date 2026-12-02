@@ -44,10 +44,12 @@ class AppConfig {
   );
 
   /// Ссылка, которую репетитор отправляет ученикам в мессенджере.
-  static String joinLink(String inviteCode) => '$webUrl/#/join/$inviteCode';
+  /// Без «#»: такую ссылку перехватывает установленное приложение (App Links),
+  /// а в браузере Caddy переадресует её в веб-версию (/#/join/…).
+  static String joinLink(String inviteCode) => '$webUrl/join/$inviteCode';
 
   /// Ссылка, которую ученик отправляет родителю: вход и сразу привязка.
-  static String parentInviteLink(String code) => '$webUrl/#/parent/$code';
+  static String parentInviteLink(String code) => '$webUrl/parent/$code';
 
   /// Правила пользования (deploy/site/terms.html).
   static const String termsUrl = String.fromEnvironment(
