@@ -220,8 +220,7 @@ class GradeHistoryView extends StatelessWidget {
               Expanded(
                 child: ListView.builder(
                   itemCount: grades.length,
-                  itemBuilder: (_, i) =>
-                      _GradeTile(grade: grades[i]),
+                  itemBuilder: (_, i) => _GradeTile(grade: grades[i]),
                 ),
               ),
             ],
@@ -337,8 +336,7 @@ class _StudentGrades extends StatelessWidget {
       ),
       childrenPadding: const EdgeInsets.only(left: 16),
       children: [
-        for (final g in grades)
-          _GradeTile(grade: g, onDelete: onDelete(g)),
+        for (final g in grades) _GradeTile(grade: g, onDelete: onDelete(g)),
       ],
     );
   }
