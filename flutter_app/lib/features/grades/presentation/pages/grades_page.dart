@@ -94,22 +94,18 @@ class _TeacherView extends ConsumerWidget {
           if (state.grades.isEmpty) {
             return Center(child: Text(context.l10n.noGrades));
           }
+          final students = _byStudent(state.grades);
           return RefreshIndicator(
             onRefresh: notifier.load,
             child: ListView.builder(
               padding: const EdgeInsets.only(bottom: 88), // не под кнопкой «+»
-              itemCount: state.grades.length,
-              itemBuilder: (_, i) {
-                final g = state.grades[i];
-                return _GradeTile(
-                  grade: g,
-                  showStudent: true,
-                  // Оценку за ДЗ меняют в проверке работы, не в журнале.
-                  onDelete: g.isHomework
-                      ? null
-                      : () => _confirmDelete(context, ref, g),
-                );
-              },
+              itemCount: students.length,
+              itemBuilder: (_, i) => _StudentGrades(
+                grades: students[i],
+                // Оценку за ДЗ меняют в проверке работы, не в журнале.
+                onDelete: (g) =>
+                    g.isHomework ? null : () => _confirmDelete(context, ref, g),
+              ),
             ),
           );
         },
@@ -225,7 +221,7 @@ class GradeHistoryView extends StatelessWidget {
                 child: ListView.builder(
                   itemCount: grades.length,
                   itemBuilder: (_, i) =>
-                      _GradeTile(grade: grades[i], showStudent: false),
+                      _GradeTile(grade: grades[i]),
                 ),
               ),
             ],
@@ -273,15 +269,85 @@ class _SummaryBar extends StatelessWidget {
 
 // ─── Grade tile ───────────────────────────────────────────────────────────────
 
-class _GradeTile extends StatelessWidget {
-  const _GradeTile({
-    required this.grade,
-    required this.showStudent,
-    this.onDelete,
+/// Оценки по ученикам (журнал репетитора, владельцы 2026-12-02): раньше все
+/// оценки шли вперемешку по датам. Сверху — у кого средний ниже 60%, им нужна
+/// помощь; дальше по имени. Внутри ученика — от новых к старым.
+List<List<Grade>> _byStudent(List<Grade> grades) {
+  final map = <String, List<Grade>>{};
+  for (final g in grades) {
+    map.putIfAbsent(g.studentId, () => []).add(g);
+  }
+  final out = map.values.toList();
+  for (final list in out) {
+    list.sort((a, b) => b.gradedAt.compareTo(a.gradedAt));
+  }
+  out.sort((a, b) {
+    final weakA = _average(a) < 60;
+    final weakB = _average(b) < 60;
+    if (weakA != weakB) return weakA ? -1 : 1;
+    return a.first.studentName.toLowerCase().compareTo(
+      b.first.studentName.toLowerCase(),
+    );
   });
+  return out;
+}
+
+/// Средний в процентах: у оценок разные максимумы (7/10 и 98/100).
+double _average(List<Grade> grades) =>
+    grades.fold<double>(0, (sum, g) => sum + g.percentage) / grades.length;
+
+Color _percentColor(double pct) => pct >= 80
+    ? AppColors.success
+    : pct >= 60
+    ? AppColors.warning
+    : AppColors.error;
+
+class _StudentGrades extends StatelessWidget {
+  const _StudentGrades({required this.grades, required this.onDelete});
+
+  final List<Grade> grades;
+  final VoidCallback? Function(Grade) onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = l10n.localeName;
+    final avg = _average(grades);
+    final color = _percentColor(avg);
+    final last = grades.first;
+    final name = last.studentName.isEmpty ? '—' : last.studentName;
+    final lastScore =
+        '${formatScore(last.value, locale)}/${formatScore(last.maxValue, locale)}';
+    final lastDate = DateFormat('dd.MM').format(last.gradedAt.toLocal());
+    return ExpansionTile(
+      leading: CircleAvatar(
+        backgroundColor: color.withValues(alpha: 0.15),
+        child: Text(
+          '${avg.round()}%',
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
+        ),
+      ),
+      title: Text(name, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        l10n.studentGradesSummary(grades.length, lastScore, lastDate),
+      ),
+      childrenPadding: const EdgeInsets.only(left: 16),
+      children: [
+        for (final g in grades)
+          _GradeTile(grade: g, onDelete: onDelete(g)),
+      ],
+    );
+  }
+}
+
+class _GradeTile extends StatelessWidget {
+  const _GradeTile({required this.grade, this.onDelete});
 
   final Grade grade;
-  final bool showStudent;
   final VoidCallback? onDelete;
 
   @override
@@ -289,23 +355,14 @@ class _GradeTile extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final locale = l10n.localeName;
-    final pct = grade.percentage;
-    final color = pct >= 80
-        ? AppColors.success
-        : pct >= 60
-        ? AppColors.warning
-        : AppColors.error;
+    final color = _percentColor(grade.percentage);
     final score =
         '${formatScore(grade.value, locale)} / ${formatScore(grade.maxValue, locale)}';
     final date = DateFormat('dd.MM.yyyy').format(grade.gradedAt.toLocal());
 
-    // В журнале репетитора строка — ученик, у ученика и родителя — за что оценка.
-    final title = showStudent
-        ? (grade.studentName.isEmpty ? '—' : grade.studentName)
-        : grade.subject;
-    final details = showStudent
-        ? '${grade.subject} · $score · $date'
-        : '$score · $date';
+    // Имя ученика — в заголовке (журнал по ученикам), здесь — за что оценка.
+    final title = grade.subject;
+    final details = '$score · $date';
 
     return ListTile(
       leading: CircleAvatar(

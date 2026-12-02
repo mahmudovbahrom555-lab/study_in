@@ -409,5 +409,6 @@
   "reportSpam": "Спам или реклама",
   "reportOther": "Другое",
   "reportSent": "Жалоба отправлена. Мы проверим её и примем меры.",
-  "errAccountBlocked": "Аккаунт заблокирован за нарушение правил пользования. Если это ошибка, напишите на mahmudovbahrom555@gmail.com"
+  "errAccountBlocked": "Аккаунт заблокирован за нарушение правил пользования. Если это ошибка, напишите на mahmudovbahrom555@gmail.com",
+  "studentGradesSummary": "{count, plural, one{# оценка} few{# оценки} many{# оценок} other{# оценки}} · последняя {score}, {date}"
 }
