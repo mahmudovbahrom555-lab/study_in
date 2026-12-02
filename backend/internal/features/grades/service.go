@@ -208,8 +208,13 @@ func (s *Service) DeleteGrade(ctx context.Context, gradeID, teacherID uuid.UUID)
 	if grade.TeacherID != teacherID {
 		return domain.ErrForbidden
 	}
-	if grade.Kind == domain.GradeKindHomework {
-		return errHomeworkReadonly
+	// Оценку за ДЗ из журнала удалить можно (владельцы, 2026-12-02): она
+	// снимается и с работы, иначе журнал и задание разойдутся.
+	if grade.Kind == domain.GradeKindHomework && grade.AssignmentID != nil {
+		if err := s.repo.DeleteHomework(ctx, grade); err != nil {
+			return fmt.Errorf("grades.DeleteGrade homework: %w", err)
+		}
+		return nil
 	}
 	if err := s.repo.Delete(ctx, gradeID); err != nil {
 		return fmt.Errorf("grades.DeleteGrade: %w", err)

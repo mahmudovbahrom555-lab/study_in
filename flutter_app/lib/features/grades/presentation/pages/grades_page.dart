@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -13,6 +14,7 @@ import '../../../groups/presentation/providers/groups_provider.dart';
 import '../../domain/entities/grade.dart';
 import '../providers/grades_provider.dart';
 import '../widgets/add_grade_sheet.dart';
+import '../../../../core/router/routes.dart';
 
 class GradesPage extends ConsumerStatefulWidget {
   const GradesPage({super.key, required this.groupId, this.isTeacher = false});
@@ -102,9 +104,14 @@ class _TeacherView extends ConsumerWidget {
               itemCount: students.length,
               itemBuilder: (_, i) => _StudentGrades(
                 grades: students[i],
-                // Оценку за ДЗ меняют в проверке работы, не в журнале.
                 onDelete: (g) =>
-                    g.isHomework ? null : () => _confirmDelete(context, ref, g),
+                    () => _confirmDelete(context, ref, g),
+                // Оценку за ДЗ меняют в проверке работы — открываем задание.
+                onOpen: (g) => g.isHomework && g.assignmentId != null
+                    ? () => context.push(
+                        Routes.assignment(groupId, g.assignmentId!),
+                      )
+                    : null,
               ),
             ),
           );
@@ -149,11 +156,14 @@ class _TeacherView extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: Text(l10n.deleteGradeQ),
         content: Text(
-          l10n.deleteGradeBody(
-            g.studentName.isEmpty ? '—' : g.studentName,
-            '${formatScore(g.value, l10n.localeName)} / ${formatScore(g.maxValue, l10n.localeName)}',
-            g.subject,
-          ),
+          [
+            l10n.deleteGradeBody(
+              g.studentName.isEmpty ? '—' : g.studentName,
+              '${formatScore(g.value, l10n.localeName)} / ${formatScore(g.maxValue, l10n.localeName)}',
+              g.subject,
+            ),
+            if (g.isHomework) l10n.deleteHomeworkGradeNote,
+          ].join('\n\n'),
         ),
         actions: [
           TextButton(
@@ -302,10 +312,15 @@ Color _percentColor(double pct) => pct >= 80
     : AppColors.error;
 
 class _StudentGrades extends StatelessWidget {
-  const _StudentGrades({required this.grades, required this.onDelete});
+  const _StudentGrades({
+    required this.grades,
+    required this.onDelete,
+    required this.onOpen,
+  });
 
   final List<Grade> grades;
   final VoidCallback? Function(Grade) onDelete;
+  final VoidCallback? Function(Grade) onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -336,17 +351,19 @@ class _StudentGrades extends StatelessWidget {
       ),
       childrenPadding: const EdgeInsets.only(left: 16),
       children: [
-        for (final g in grades) _GradeTile(grade: g, onDelete: onDelete(g)),
+        for (final g in grades)
+          _GradeTile(grade: g, onDelete: onDelete(g), onTap: onOpen(g)),
       ],
     );
   }
 }
 
 class _GradeTile extends StatelessWidget {
-  const _GradeTile({required this.grade, this.onDelete});
+  const _GradeTile({required this.grade, this.onDelete, this.onTap});
 
   final Grade grade;
   final VoidCallback? onDelete;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -363,6 +380,7 @@ class _GradeTile extends StatelessWidget {
     final details = '$score · $date';
 
     return ListTile(
+      onTap: onTap,
       leading: CircleAvatar(
         backgroundColor: color.withValues(alpha: 0.15),
         child: Text(

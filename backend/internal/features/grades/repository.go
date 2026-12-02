@@ -15,6 +15,9 @@ type Repository interface {
 	ListByGroup(ctx context.Context, groupID uuid.UUID) ([]*domain.Grade, error)
 	Update(ctx context.Context, g *domain.Grade) error
 	Delete(ctx context.Context, id uuid.UUID) error
+	// DeleteHomework удаляет оценку за ДЗ из журнала и снимает её с работы
+	// ученика — он сможет сдать задание заново.
+	DeleteHomework(ctx context.Context, g *domain.Grade) error
 }
 
 // GroupChecker allows grades to verify group membership without importing the groups package.

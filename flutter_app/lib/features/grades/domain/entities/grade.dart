@@ -15,6 +15,7 @@ class Grade {
     this.studentName = '',
     this.isHomework = false,
     this.comment,
+    this.assignmentId,
   });
 
   final String id;
@@ -26,6 +27,9 @@ class Grade {
   final double value;
   final double maxValue;
   final String? comment;
+
+  /// У оценки за ДЗ — задание, где её проверяют и меняют.
+  final String? assignmentId;
 
   /// Оценка за ДЗ: ставится и меняется при проверке работы, в журнале — только чтение.
   final bool isHomework;
