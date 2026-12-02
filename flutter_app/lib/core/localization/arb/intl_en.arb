@@ -465,5 +465,11 @@
   "errAccountBlocked": "The account is blocked for breaking the terms of use. If this is a mistake, write to mahmudovbahrom555@gmail.com",
   "studentGradesSummary": "{count, plural, one{# grade} other{# grades}} · last {score}, {date}",
   "@studentGradesSummary": {"placeholders": {"count": {"type": "int"}, "score": {"type": "String"}, "date": {"type": "String"}}},
-  "deleteHomeworkGradeNote": "This is a homework grade: it will also be removed from the student's work, and the student will be able to submit it again."
+  "deleteHomeworkGradeNote": "This is a homework grade: it will also be removed from the student's work, and the student will be able to submit it again.",
+  "scheduleTitle": "Schedule",
+  "scheduleEmpty": "Not set — tap to add lesson days and time",
+  "addLesson": "Add a lesson",
+  "joinOnlineLesson": "Join the online lesson",
+  "onlineUrlLabel": "Online lesson link (Zoom, Meet, Telegram)",
+  "onlineUrlInvalid": "The link must start with https://"
 }

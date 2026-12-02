@@ -411,5 +411,11 @@
   "reportSent": "Жалоба отправлена. Мы проверим её и примем меры.",
   "errAccountBlocked": "Аккаунт заблокирован за нарушение правил пользования. Если это ошибка, напишите на mahmudovbahrom555@gmail.com",
   "studentGradesSummary": "{count, plural, one{# оценка} few{# оценки} many{# оценок} other{# оценки}} · последняя {score}, {date}",
-  "deleteHomeworkGradeNote": "Это оценка за ДЗ: она снимется и с работы ученика, и он сможет сдать задание заново."
+  "deleteHomeworkGradeNote": "Это оценка за ДЗ: она снимется и с работы ученика, и он сможет сдать задание заново.",
+  "scheduleTitle": "Расписание",
+  "scheduleEmpty": "Не задано — нажмите, чтобы добавить дни и время уроков",
+  "addLesson": "Добавить урок",
+  "joinOnlineLesson": "Войти на онлайн-урок",
+  "onlineUrlLabel": "Ссылка на онлайн-урок (Zoom, Meet, Telegram)",
+  "onlineUrlInvalid": "Ссылка должна начинаться с https://"
 }

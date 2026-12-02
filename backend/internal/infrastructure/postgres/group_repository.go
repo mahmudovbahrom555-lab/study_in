@@ -24,8 +24,8 @@ func NewGroupRepository(db *sqlx.DB) groups.Repository {
 
 func (r *GroupRepository) CreateGroup(ctx context.Context, g *domain.Group) error {
 	query := `
-		INSERT INTO groups (id, teacher_id, name, subject, description, invite_code, is_archived, is_public, created_at, updated_at)
-		VALUES (:id, :teacher_id, :name, :subject, :description, :invite_code, :is_archived, :is_public, :created_at, :updated_at)`
+		INSERT INTO groups (id, teacher_id, name, subject, description, invite_code, is_archived, is_public, online_url, created_at, updated_at)
+		VALUES (:id, :teacher_id, :name, :subject, :description, :invite_code, :is_archived, :is_public, :online_url, :created_at, :updated_at)`
 	_, err := r.db.NamedExecContext(ctx, query, g)
 	if err != nil {
 		return fmt.Errorf("GroupRepository.CreateGroup: %w", err)
@@ -87,7 +87,7 @@ func (r *GroupRepository) UpdateGroup(ctx context.Context, g *domain.Group) erro
 	query := `
 		UPDATE groups
 		SET name=:name, subject=:subject, description=:description,
-		    is_archived=:is_archived, is_public=:is_public, updated_at=:updated_at
+		    is_archived=:is_archived, is_public=:is_public, online_url=:online_url, updated_at=:updated_at
 		WHERE id=:id AND deleted_at IS NULL`
 	_, err := r.db.NamedExecContext(ctx, query, g)
 	if err != nil {
@@ -380,4 +380,37 @@ func (r *GroupRepository) DeclineJoinRequest(ctx context.Context, requestID uuid
 		return fmt.Errorf("GroupRepository.DeclineJoinRequest: %w", err)
 	}
 	return nil
+}
+
+func (r *GroupRepository) ListSchedule(ctx context.Context, groupID uuid.UUID) ([]domain.ScheduleSlot, error) {
+	var out []domain.ScheduleSlot
+	err := r.db.SelectContext(ctx, &out, `
+		SELECT weekday, to_char(start_time, 'HH24:MI') AS start_time, duration_min
+		FROM group_schedule WHERE group_id = $1
+		ORDER BY weekday, start_time`, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("GroupRepository.ListSchedule: %w", err)
+	}
+	return out, nil
+}
+
+// ReplaceSchedule заменяет расписание группы целиком: репетитор правит его
+// одним экраном, так проще, чем добавлять и удалять уроки по одному.
+func (r *GroupRepository) ReplaceSchedule(ctx context.Context, groupID uuid.UUID, slots []domain.ScheduleSlot) error {
+	tx, err := r.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("GroupRepository.ReplaceSchedule begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }() // после Commit — no-op
+	if _, err := tx.ExecContext(ctx, `DELETE FROM group_schedule WHERE group_id = $1`, groupID); err != nil {
+		return fmt.Errorf("GroupRepository.ReplaceSchedule delete: %w", err)
+	}
+	for _, s := range slots {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO group_schedule (group_id, weekday, start_time, duration_min)
+			VALUES ($1, $2, $3::time, $4)`, groupID, s.Weekday, s.StartTime, s.DurationMin); err != nil {
+			return fmt.Errorf("GroupRepository.ReplaceSchedule insert: %w", err)
+		}
+	}
+	return tx.Commit()
 }
