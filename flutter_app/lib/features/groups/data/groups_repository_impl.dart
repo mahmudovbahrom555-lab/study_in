@@ -63,8 +63,7 @@ class GroupsRepositoryImpl implements GroupsRepository {
   Future<void> deleteGroup(String id) => _api.deleteGroup(id);
 
   @override
-  Future<List<ScheduleSlot>> schedule(String groupId) =>
-      _api.schedule(groupId);
+  Future<List<ScheduleSlot>> schedule(String groupId) => _api.schedule(groupId);
 
   @override
   Future<List<ScheduleSlot>> setSchedule(

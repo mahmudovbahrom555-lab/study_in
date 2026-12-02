@@ -44,9 +44,7 @@ class ScheduleCard extends ConsumerWidget {
                   ? scheduleText(l10n.localeName, slots, l10n.minutesShort)
                   : l10n.scheduleEmpty,
             ),
-            trailing: isOwner
-                ? const Icon(LucideIcons.pencil, size: 18)
-                : null,
+            trailing: isOwner ? const Icon(LucideIcons.pencil, size: 18) : null,
             onTap: isOwner
                 ? () => showModalBottomSheet<void>(
                     context: context,
@@ -156,7 +154,10 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.scheduleTitle, style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            l10n.scheduleTitle,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 8),
           for (var i = 0; i < _slots.length; i++)
             Row(
