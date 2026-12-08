@@ -78,6 +78,20 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<User> createChild(String name) async =>
+      (await _api.createChild(name)).toEntity();
+
+  @override
+  Future<({String code, DateTime expiresAt})> childLoginCode(String childId) =>
+      _api.childLoginCode(childId);
+
+  @override
+  Future<({String accessToken, String refreshToken, User user, bool isNewUser})>
+  childSignIn(String code, {String deviceInfo = ''}) async {
+    return _signedIn(await _api.childSignIn(code, deviceInfo: deviceInfo));
+  }
+
+  @override
   Future<User> setRole(String role) async {
     final dto = await _api.setRole(role);
     // Роль зашита в JWT, а текущий токен выпущен до её выбора —

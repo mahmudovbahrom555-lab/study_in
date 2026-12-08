@@ -20,6 +20,13 @@ abstract class AuthRepository {
 
   Future<void> logout(String refreshToken);
 
+  /// Дети без своего телефона: родитель создаёт аккаунт и выдаёт
+  /// одноразовый код для устройства ребёнка.
+  Future<User> createChild(String name);
+  Future<({String code, DateTime expiresAt})> childLoginCode(String childId);
+  Future<({String accessToken, String refreshToken, User user, bool isNewUser})>
+  childSignIn(String code, {String deviceInfo});
+
   Future<User> setRole(String role);
 
   Future<User> getMe();

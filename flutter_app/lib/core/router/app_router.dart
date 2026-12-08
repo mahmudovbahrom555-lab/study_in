@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/auth/presentation/pages/child_picker_page.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/phone_page.dart';
 import '../../features/auth/presentation/pages/verify_page.dart';
@@ -99,6 +100,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.profileSetup,
         builder: (_, __) => const ProfileSetupPage(),
+      ),
+      GoRoute(
+        path: Routes.childPicker,
+        builder: (_, __) => const ChildPickerPage(),
       ),
       GoRoute(path: '/join/:code', builder: (_, __) => const SplashPage()),
       GoRoute(path: '/parent/:code', builder: (_, __) => const SplashPage()),

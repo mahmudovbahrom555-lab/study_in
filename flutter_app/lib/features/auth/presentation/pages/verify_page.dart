@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/router/routes.dart';
+import '../../data/birth_year.dart';
 import '../../domain/entities/send_code_result.dart';
 import '../after_sign_in.dart';
 import '../providers/auth_provider.dart';
@@ -66,7 +69,17 @@ class _VerifyPageState extends ConsumerState<VerifyPage> {
       return;
     }
 
-    goAfterSignIn(context, ref.read(authProvider).user, isNewUser: isNewUser);
+    final user = ref.read(authProvider).user;
+    // Устройство ребёнка, вошли по номеру родителя (или новому номеру) —
+    // выбрать, кто из детей будет заниматься.
+    final birthYear = ref.read(birthYearProvider);
+    if (birthYear != null &&
+        isChildBirthYear(birthYear) &&
+        (user == null || !user.hasRole || user.role == 'parent')) {
+      context.go(Routes.childPicker);
+      return;
+    }
+    goAfterSignIn(context, user, isNewUser: isNewUser);
   }
 
   @override
