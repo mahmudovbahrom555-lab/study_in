@@ -13,6 +13,7 @@ class GroupDto {
     memberCount: json['member_count'] as int? ?? 0,
     createdAt: DateTime.parse(json['created_at'] as String),
     isPublic: json['is_public'] as bool? ?? false,
+    onlineUrl: json['online_url'] as String?,
   );
 
   const GroupDto({
@@ -26,6 +27,7 @@ class GroupDto {
     this.description,
     this.memberCount = 0,
     this.isPublic = false,
+    this.onlineUrl,
   });
 
   final String id;
@@ -38,6 +40,7 @@ class GroupDto {
   final int memberCount;
   final DateTime createdAt;
   final bool isPublic;
+  final String? onlineUrl;
 
   Group toDomain() => Group(
     id: id,
@@ -50,6 +53,7 @@ class GroupDto {
     memberCount: memberCount,
     createdAt: createdAt,
     isPublic: isPublic,
+    onlineUrl: onlineUrl,
   );
 }
 

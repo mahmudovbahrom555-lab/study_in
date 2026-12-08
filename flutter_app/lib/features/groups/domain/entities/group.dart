@@ -27,6 +27,7 @@ class Group {
     this.description,
     this.memberCount = 0,
     this.isPublic = false,
+    this.onlineUrl,
   });
 
   final String id;
@@ -41,6 +42,9 @@ class Group {
 
   /// Открытая группа видна в поиске; закрытая — только по ссылке или коду.
   final bool isPublic;
+
+  /// Ссылка на онлайн-урок (Zoom, Meet, Telegram); видят участники группы.
+  final String? onlineUrl;
 
   Group copyWith({
     String? name,
@@ -59,6 +63,7 @@ class Group {
     memberCount: memberCount ?? this.memberCount,
     createdAt: createdAt,
     isPublic: isPublic,
+    onlineUrl: onlineUrl,
   );
 }
 

@@ -39,6 +39,8 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Get("/requests/mine", h.myJoinRequests)
 
 		r.Route("/{groupID}", func(r chi.Router) {
+			r.Get("/schedule", h.getSchedule)
+			r.Put("/schedule", h.setSchedule)
 			r.Get("/", h.getGroup)
 			r.Patch("/", h.updateGroup)
 			r.Delete("/", h.deleteGroup)
@@ -205,6 +207,43 @@ func (h *Handler) decideConsent(w http.ResponseWriter, r *http.Request, approve 
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// GET /groups/{groupID}/schedule — расписание (участники, репетитор, родители).
+func (h *Handler) getSchedule(w http.ResponseWriter, r *http.Request) {
+	groupID, ok := parseUUID(w, chi.URLParam(r, "groupID"))
+	if !ok {
+		return
+	}
+	resp, err := h.svc.Schedule(r.Context(), groupID, apimw.UserIDFromCtx(r.Context()), apimw.RoleFromCtx(r.Context()))
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+// PUT /groups/{groupID}/schedule — репетитор задаёт расписание целиком.
+func (h *Handler) setSchedule(w http.ResponseWriter, r *http.Request) {
+	groupID, ok := parseUUID(w, chi.URLParam(r, "groupID"))
+	if !ok {
+		return
+	}
+	var req SetScheduleRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "BAD_REQUEST", "invalid JSON")
+		return
+	}
+	if err := h.validate.Struct(req); err != nil {
+		writeValidationError(w, err)
+		return
+	}
+	resp, err := h.svc.SetSchedule(r.Context(), groupID, apimw.UserIDFromCtx(r.Context()), req)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 // GET /groups/requests/mine — свои ожидающие заявки ученика.
