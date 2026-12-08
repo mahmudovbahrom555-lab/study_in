@@ -141,9 +141,13 @@ class _QuizBody extends ConsumerWidget {
             ),
           const SizedBox(height: 8),
           FilledButton.tonalIcon(
-            icon: Icon(quiz.isPublished ? LucideIcons.eyeOff : LucideIcons.send),
+            icon: Icon(
+              quiz.isPublished ? LucideIcons.eyeOff : LucideIcons.send,
+            ),
             label: Text(
-              quiz.isPublished ? context.l10n.quizUnpublish : context.l10n.quizPublish,
+              quiz.isPublished
+                  ? context.l10n.quizUnpublish
+                  : context.l10n.quizPublish,
             ),
             onPressed: quiz.questions.isEmpty && !quiz.isPublished
                 ? null

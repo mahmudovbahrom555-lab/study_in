@@ -46,7 +46,8 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
             TextButton.icon(
               icon: const Icon(LucideIcons.clipboardCheck, size: 18),
               label: Text(context.l10n.tabQuizzes),
-              onPressed: () => context.push(Routes.groupQuizzes(widget.groupId)),
+              onPressed: () =>
+                  context.push(Routes.groupQuizzes(widget.groupId)),
             ),
         ],
       ),

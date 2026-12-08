@@ -8,7 +8,8 @@ import '../providers/quizzes_provider.dart';
 
 final _statsProvider = FutureProvider.autoDispose
     .family<QuizStats, ({String groupId, String quizId})>(
-      (ref, p) => ref.watch(quizzesRepositoryProvider(p.groupId)).stats(p.quizId),
+      (ref, p) =>
+          ref.watch(quizzesRepositoryProvider(p.groupId)).stats(p.quizId),
     );
 
 /// Результаты теста для репетитора: кто прошёл, средний балл и вопросы,
@@ -69,7 +70,9 @@ class _StatsBody extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(q.body, maxLines: 2, overflow: TextOverflow.ellipsis),
             trailing: Text(
-              q.answered == 0 ? '—' : '${(q.correct * 100 / q.answered).round()}%',
+              q.answered == 0
+                  ? '—'
+                  : '${(q.correct * 100 / q.answered).round()}%',
               style: theme.textTheme.titleSmall,
             ),
             subtitle: Text(l10n.quizCorrectOf(q.correct, q.answered)),

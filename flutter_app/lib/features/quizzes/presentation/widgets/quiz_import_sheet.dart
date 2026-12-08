@@ -41,7 +41,11 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
     setState(() => _busy = true);
     try {
       final repo = ref.read(quizzesRepositoryProvider(widget.groupId));
-      final res = await repo.importText(widget.quizId, _text.text, dryRun: dryRun);
+      final res = await repo.importText(
+        widget.quizId,
+        _text.text,
+        dryRun: dryRun,
+      );
       if (!mounted) return;
       if (dryRun) {
         setState(() => _preview = res);
@@ -123,7 +127,10 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${i + 1}. ${q.body}', style: theme.textTheme.titleSmall),
+                      Text(
+                        '${i + 1}. ${q.body}',
+                        style: theme.textTheme.titleSmall,
+                      ),
                       for (final o in q.options)
                         Row(
                           children: [
@@ -154,7 +161,8 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             FilledButton(
-              onPressed: _busy || preview.hasProblems || preview.questions.isEmpty
+              onPressed:
+                  _busy || preview.hasProblems || preview.questions.isEmpty
                   ? null
                   : () => _run(dryRun: false),
               child: Text(l10n.save),

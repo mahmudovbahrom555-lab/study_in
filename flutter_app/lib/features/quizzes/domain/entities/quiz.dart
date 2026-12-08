@@ -152,7 +152,8 @@ class ParsedQuestion {
         ),
     ],
     problems: [
-      for (final p in (j['problems'] as List<dynamic>? ?? const [])) p as String,
+      for (final p in (j['problems'] as List<dynamic>? ?? const []))
+        p as String,
     ],
   );
 
