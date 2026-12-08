@@ -33,6 +33,8 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 			r.Post("/unpublish", h.unpublishQuiz)
 
 			r.Post("/questions", h.addQuestion)
+			r.Post("/import", h.importText)
+			r.Get("/stats", h.stats)
 			r.Route("/questions/{questionID}", func(r chi.Router) {
 				r.Post("/options", h.addOption)
 			})
@@ -305,4 +307,41 @@ func writeServiceError(w http.ResponseWriter, err error) {
 	default:
 		writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error")
 	}
+}
+
+// POST /groups/{groupID}/quizzes/{quizID}/import — тест текстом (dry_run — только разбор).
+func (h *Handler) importText(w http.ResponseWriter, r *http.Request) {
+	quizID, ok := parseUUID(w, chi.URLParam(r, "quizID"))
+	if !ok {
+		return
+	}
+	var req ImportRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "BAD_REQUEST", "invalid JSON")
+		return
+	}
+	if err := h.validate.Struct(req); err != nil {
+		writeValidationError(w, err)
+		return
+	}
+	resp, err := h.svc.Import(r.Context(), quizID, apimw.UserIDFromCtx(r.Context()), req)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+// GET /groups/{groupID}/quizzes/{quizID}/stats — сводка для репетитора.
+func (h *Handler) stats(w http.ResponseWriter, r *http.Request) {
+	quizID, ok := parseUUID(w, chi.URLParam(r, "quizID"))
+	if !ok {
+		return
+	}
+	resp, err := h.svc.Stats(r.Context(), quizID, apimw.UserIDFromCtx(r.Context()))
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, resp)
 }

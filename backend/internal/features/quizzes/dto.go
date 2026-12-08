@@ -141,3 +141,41 @@ func attemptToResponse(a *domain.QuizAttempt) AttemptResponse {
 		MaxScore:   a.MaxScore,
 	}
 }
+
+// ImportRequest — тест, вставленный текстом. DryRun — только показать разбор.
+type ImportRequest struct {
+	Text   string `json:"text"    validate:"required,max=50000"`
+	DryRun bool   `json:"dry_run"`
+}
+
+// ImportResponse — разобранные вопросы; Added — сколько сохранено (0 при DryRun).
+type ImportResponse struct {
+	Questions []ParsedQuestion `json:"questions"`
+	Added     int              `json:"added"`
+}
+
+// StudentResult — лучшая попытка ученика.
+type StudentResult struct {
+	StudentID uuid.UUID `db:"student_id" json:"student_id"`
+	Name      string    `db:"name"       json:"name"`
+	Best      int16     `db:"best"       json:"best"`
+	MaxScore  int16     `db:"max_score"  json:"max_score"`
+	Attempts  int       `db:"attempts"   json:"attempts"`
+}
+
+// QuestionStat — сколько учеников ответили на вопрос и сколько верно.
+type QuestionStat struct {
+	QuestionID uuid.UUID `db:"question_id" json:"question_id"`
+	Body       string    `db:"body"        json:"body"`
+	Answered   int       `db:"answered"    json:"answered"`
+	Correct    int       `db:"correct"     json:"correct"`
+}
+
+// StatsResponse — сводка по тесту для репетитора.
+type StatsResponse struct {
+	GroupStudents int             `json:"group_students"`
+	Students      []StudentResult `json:"students"`
+	// AveragePercent — средний лучший результат, 0–100; nil — никто не прошёл.
+	AveragePercent *float64       `json:"average_percent"`
+	Questions      []QuestionStat `json:"questions"`
+}

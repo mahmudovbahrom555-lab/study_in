@@ -252,3 +252,51 @@ func (r *QuizRepository) GetAnswers(ctx context.Context, attemptID uuid.UUID) ([
 	}
 	return ans, nil
 }
+
+func (r *QuizRepository) StudentResults(ctx context.Context, quizID uuid.UUID) ([]quizzes.StudentResult, error) {
+	var out []quizzes.StudentResult
+	err := r.db.SelectContext(ctx, &out, `
+		SELECT a.student_id, u.name, MAX(a.score) AS best, MAX(a.max_score) AS max_score, COUNT(*) AS attempts
+		FROM quiz_attempts a JOIN users u ON u.id = a.student_id
+		WHERE a.quiz_id = $1 AND a.finished_at IS NOT NULL
+		GROUP BY a.student_id, u.name
+		ORDER BY u.name`, quizID)
+	if err != nil {
+		return nil, fmt.Errorf("QuizRepository.StudentResults: %w", err)
+	}
+	return out, nil
+}
+
+// QuestionStats считает по лучшей попытке каждого ученика — иначе ученик с
+// тремя попытками весил бы втрое больше.
+func (r *QuizRepository) QuestionStats(ctx context.Context, quizID uuid.UUID) ([]quizzes.QuestionStat, error) {
+	var out []quizzes.QuestionStat
+	err := r.db.SelectContext(ctx, &out, `
+		WITH best AS (
+			SELECT DISTINCT ON (student_id) id
+			FROM quiz_attempts
+			WHERE quiz_id = $1 AND finished_at IS NOT NULL
+			ORDER BY student_id, score DESC, finished_at DESC
+		)
+		SELECT q.id AS question_id, q.body,
+		       COUNT(sa.attempt_id) AS answered,
+		       COUNT(*) FILTER (WHERE o.is_correct) AS correct
+		FROM questions q
+		LEFT JOIN student_answers sa ON sa.question_id = q.id AND sa.attempt_id IN (SELECT id FROM best)
+		LEFT JOIN options o ON o.id = sa.option_id
+		WHERE q.quiz_id = $1
+		GROUP BY q.id, q.body, q.position
+		ORDER BY q.position, q.id`, quizID)
+	if err != nil {
+		return nil, fmt.Errorf("QuizRepository.QuestionStats: %w", err)
+	}
+	return out, nil
+}
+
+func (r *QuizRepository) CountGroupStudents(ctx context.Context, groupID uuid.UUID) (int, error) {
+	var n int
+	if err := r.db.GetContext(ctx, &n, `SELECT COUNT(*) FROM group_members WHERE group_id = $1`, groupID); err != nil {
+		return 0, fmt.Errorf("QuizRepository.CountGroupStudents: %w", err)
+	}
+	return n, nil
+}

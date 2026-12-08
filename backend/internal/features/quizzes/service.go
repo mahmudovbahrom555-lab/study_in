@@ -395,3 +395,106 @@ func (s *Service) assertVisible(ctx context.Context, groupID, callerID uuid.UUID
 	}
 	return nil
 }
+
+// ownedQuiz — тест этого репетитора.
+func (s *Service) ownedQuiz(ctx context.Context, quizID, teacherID uuid.UUID) (*domain.Quiz, error) {
+	q, err := s.repo.GetQuizByID(ctx, quizID)
+	if err != nil {
+		return nil, fmt.Errorf("quizzes.ownedQuiz: %w", err)
+	}
+	if q == nil {
+		return nil, domain.ErrNotFound
+	}
+	if q.TeacherID != teacherID {
+		return nil, domain.ErrForbidden
+	}
+	return q, nil
+}
+
+var errImportProblems = domain.NewError("QUIZ_IMPORT_PROBLEMS", "fix the marked questions before saving", domain.ErrValidation)
+
+// Import разбирает вставленный текст. DryRun — только черновик для проверки;
+// иначе вопросы дописываются в тест, но только если в разборе нет проблем:
+// неверный ключ ответа хуже, чем ещё одна правка текста.
+func (s *Service) Import(ctx context.Context, quizID, teacherID uuid.UUID, req ImportRequest) (*ImportResponse, error) {
+	q, err := s.ownedQuiz(ctx, quizID, teacherID)
+	if err != nil {
+		return nil, err
+	}
+	parsed := ParseQuizText(req.Text)
+	resp := &ImportResponse{Questions: parsed}
+	if req.DryRun {
+		return resp, nil
+	}
+	if q.IsPublished {
+		return nil, domain.ErrConflict
+	}
+	if len(parsed) == 0 {
+		return nil, errImportProblems
+	}
+	for _, pq := range parsed {
+		if len(pq.Problems) > 0 {
+			return nil, errImportProblems
+		}
+	}
+	existing, err := s.repo.ListQuestions(ctx, quizID)
+	if err != nil {
+		return nil, fmt.Errorf("quizzes.Import list: %w", err)
+	}
+	pos := int16(len(existing))
+	for _, pq := range parsed {
+		qst := &domain.Question{ID: uuid.New(), QuizID: quizID, Body: pq.Body, Position: pos, Points: 1}
+		if err := s.repo.CreateQuestion(ctx, qst); err != nil {
+			return nil, fmt.Errorf("quizzes.Import question: %w", err)
+		}
+		for i, o := range pq.Options {
+			opt := &domain.Option{ID: uuid.New(), QuestionID: qst.ID, Body: o.Body, IsCorrect: o.IsCorrect, Position: int16(i)}
+			if err := s.repo.CreateOption(ctx, opt); err != nil {
+				return nil, fmt.Errorf("quizzes.Import option: %w", err)
+			}
+		}
+		pos++
+		resp.Added++
+	}
+	return resp, nil
+}
+
+// Stats — сводка по тесту для репетитора.
+func (s *Service) Stats(ctx context.Context, quizID, teacherID uuid.UUID) (*StatsResponse, error) {
+	q, err := s.ownedQuiz(ctx, quizID, teacherID)
+	if err != nil {
+		return nil, err
+	}
+	students, err := s.repo.StudentResults(ctx, quizID)
+	if err != nil {
+		return nil, err
+	}
+	questions, err := s.repo.QuestionStats(ctx, quizID)
+	if err != nil {
+		return nil, err
+	}
+	total, err := s.repo.CountGroupStudents(ctx, q.GroupID)
+	if err != nil {
+		return nil, err
+	}
+	resp := &StatsResponse{GroupStudents: total, Students: students, Questions: questions}
+	if resp.Students == nil {
+		resp.Students = []StudentResult{}
+	}
+	if resp.Questions == nil {
+		resp.Questions = []QuestionStat{}
+	}
+	var sum float64
+	n := 0
+	for _, st := range students {
+		if st.MaxScore > 0 {
+			sum += float64(st.Best) * 100 / float64(st.MaxScore)
+			n++
+		}
+	}
+	if n > 0 {
+		avg := sum / float64(n)
+		resp.AveragePercent = &avg
+	}
+	return resp, nil
+}
