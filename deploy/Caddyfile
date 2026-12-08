@@ -52,7 +52,7 @@
 
 	# Android App Links: файл подтверждает, что ссылки mamu.education/join/… и
 	# /parent/… открывает приложение MaMu (отпечатки: тестовый ключ APK и ключ
-	# загрузки Play; ключ подписи Play добавить после первой загрузки).
+	# загрузки Play; ключ подписи Google Play — добавлен 2026-12-09).
 	handle /.well-known/assetlinks.json {
 		root * /srv/site
 		header Content-Type application/json
