@@ -20,6 +20,7 @@ class _GroupFormSheetState extends ConsumerState<GroupFormSheet> {
   late final _nameCtrl = TextEditingController(text: widget.group?.name);
   late final _subjectCtrl = TextEditingController(text: widget.group?.subject);
   late final _descCtrl = TextEditingController(text: widget.group?.description);
+  late final _urlCtrl = TextEditingController(text: widget.group?.onlineUrl);
   late bool _isPublic = widget.group?.isPublic ?? false;
 
   bool get _isEdit => widget.group != null;
@@ -29,6 +30,7 @@ class _GroupFormSheetState extends ConsumerState<GroupFormSheet> {
     _nameCtrl.dispose();
     _subjectCtrl.dispose();
     _descCtrl.dispose();
+    _urlCtrl.dispose();
     super.dispose();
   }
 
@@ -74,6 +76,21 @@ class _GroupFormSheetState extends ConsumerState<GroupFormSheet> {
               decoration: InputDecoration(labelText: context.l10n.description),
               maxLines: 2,
             ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _urlCtrl,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                labelText: context.l10n.onlineUrlLabel,
+                hintText: 'https://zoom.us/j/…',
+              ),
+              validator: (v) {
+                final t = v?.trim() ?? '';
+                return t.isEmpty || t.startsWith('https://')
+                    ? null
+                    : context.l10n.onlineUrlInvalid;
+              },
+            ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -105,6 +122,7 @@ class _GroupFormSheetState extends ConsumerState<GroupFormSheet> {
     final name = _nameCtrl.text.trim();
     final subject = _subjectCtrl.text.trim();
     final description = _descCtrl.text.trim();
+    final onlineUrl = _urlCtrl.text.trim();
     if (_isEdit) {
       // Пустая строка очищает поле на сервере.
       await notifier.updateGroup(
@@ -113,6 +131,7 @@ class _GroupFormSheetState extends ConsumerState<GroupFormSheet> {
         subject: subject,
         description: description,
         isPublic: _isPublic,
+        onlineUrl: onlineUrl,
       );
     } else {
       await notifier.createGroup(
@@ -120,6 +139,7 @@ class _GroupFormSheetState extends ConsumerState<GroupFormSheet> {
         subject: subject.isEmpty ? null : subject,
         description: description.isEmpty ? null : description,
         isPublic: _isPublic,
+        onlineUrl: onlineUrl.isEmpty ? null : onlineUrl,
       );
     }
     if (mounted) Navigator.of(context).pop();

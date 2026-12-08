@@ -25,6 +25,7 @@ type memRepo struct {
 	// Последний поиск: шаблон и username, которые сервис передал в SQL.
 	searchPattern, searchUsername string
 
+	schedule map[uuid.UUID][]domain.ScheduleSlot
 	children map[uuid.UUID]bool               // ученики младше 13
 	parents  map[uuid.UUID][]domain.ParentRef // ученик → привязанные родители
 }
@@ -36,8 +37,18 @@ func newMemRepo() *memRepo {
 		bans:     make(map[string]bool),
 		requests: make(map[uuid.UUID]*domain.GroupJoinRequest),
 		children: make(map[uuid.UUID]bool),
+		schedule: make(map[uuid.UUID][]domain.ScheduleSlot),
 		parents:  make(map[uuid.UUID][]domain.ParentRef),
 	}
+}
+
+func (r *memRepo) ListSchedule(_ context.Context, groupID uuid.UUID) ([]domain.ScheduleSlot, error) {
+	return r.schedule[groupID], nil
+}
+
+func (r *memRepo) ReplaceSchedule(_ context.Context, groupID uuid.UUID, slots []domain.ScheduleSlot) error {
+	r.schedule[groupID] = slots
+	return nil
 }
 
 func (r *memRepo) GetApplicant(_ context.Context, studentID uuid.UUID) (*domain.Applicant, error) {
@@ -736,4 +747,57 @@ func TestEnrollChild_NotOwnChild(t *testing.T) {
 	_, err := svc.EnrollChild(ctx, uuid.New(), groups.EnrollChildRequest{InviteCode: g.InviteCode, StudentID: studentID})
 	assert.ErrorIs(t, err, domain.ErrNotFound)
 	assert.Empty(t, repo.requests)
+}
+
+func TestSchedule_OwnerSetsMembersRead(t *testing.T) {
+	repo := newMemRepo()
+	svc := groups.NewService(repo)
+	ctx := context.Background()
+	g, _ := svc.CreateGroup(ctx, teacherID, groups.CreateGroupRequest{Name: "Math"})
+
+	slots, err := svc.SetSchedule(ctx, g.ID, teacherID, groups.SetScheduleRequest{Slots: []domain.ScheduleSlot{
+		{Weekday: 1, StartTime: "17:00", DurationMin: 60},
+		{Weekday: 4, StartTime: " 9:30", DurationMin: 90},
+		{Weekday: 1, StartTime: "17:00", DurationMin: 60}, // дубль — отбрасывается
+	}})
+	require.NoError(t, err)
+	require.Len(t, slots, 2)
+	assert.Equal(t, "09:30", slots[1].StartTime)
+
+	_, err = svc.SetSchedule(ctx, g.ID, uuid.New(), groups.SetScheduleRequest{})
+	assert.ErrorIs(t, err, domain.ErrForbidden, "чужой репетитор не меняет")
+
+	for _, bad := range []domain.ScheduleSlot{
+		{Weekday: 0, StartTime: "10:00", DurationMin: 60},
+		{Weekday: 2, StartTime: "25:00", DurationMin: 60},
+		{Weekday: 2, StartTime: "10:00", DurationMin: 5},
+	} {
+		_, err = svc.SetSchedule(ctx, g.ID, teacherID, groups.SetScheduleRequest{Slots: []domain.ScheduleSlot{bad}})
+		assert.ErrorIs(t, err, domain.ErrValidation)
+	}
+
+	join(t, svc, g, studentID)
+	got, err := svc.Schedule(ctx, g.ID, studentID, domain.RoleStudent)
+	require.NoError(t, err)
+	assert.Len(t, got, 2)
+	_, err = svc.Schedule(ctx, g.ID, uuid.New(), domain.RoleStudent)
+	assert.Error(t, err, "посторонний ученик расписание не видит")
+}
+
+func TestOnlineURL_HTTPSOnly(t *testing.T) {
+	svc := buildSvc()
+	ctx := context.Background()
+	link := " https://zoom.us/j/123 "
+	g, err := svc.CreateGroup(ctx, teacherID, groups.CreateGroupRequest{Name: "Online", OnlineURL: &link})
+	require.NoError(t, err)
+	assert.Equal(t, "https://zoom.us/j/123", *g.OnlineURL)
+
+	bad := "javascript:alert(1)"
+	_, err = svc.UpdateGroup(ctx, g.ID, teacherID, groups.UpdateGroupRequest{OnlineURL: &bad})
+	assert.ErrorIs(t, err, domain.ErrValidation)
+
+	empty := ""
+	upd, err := svc.UpdateGroup(ctx, g.ID, teacherID, groups.UpdateGroupRequest{OnlineURL: &empty})
+	require.NoError(t, err)
+	assert.Nil(t, upd.OnlineURL)
 }

@@ -71,6 +71,10 @@ var errBannedFromGroup = domain.NewError("BANNED_FROM_GROUP", "you were removed 
 
 // CreateGroup creates a new group owned by the calling teacher.
 func (s *Service) CreateGroup(ctx context.Context, teacherID uuid.UUID, req CreateGroupRequest) (*GroupResponse, error) {
+	onlineURL, err := normalizeOnlineURL(req.OnlineURL)
+	if err != nil {
+		return nil, err
+	}
 	code, err := generateInviteCode()
 	if err != nil {
 		return nil, fmt.Errorf("groups.CreateGroup generate invite: %w", err)
@@ -86,6 +90,7 @@ func (s *Service) CreateGroup(ctx context.Context, teacherID uuid.UUID, req Crea
 		InviteCode:  code,
 		IsArchived:  false,
 		IsPublic:    req.IsPublic,
+		OnlineURL:   onlineURL,
 		CreatedAt:   now,
 		UpdatedAt:   now,
 		// Те же значения, что DEFAULT в БД, — чтобы ответ совпадал с сохранённым.
@@ -180,6 +185,11 @@ func (s *Service) UpdateGroup(ctx context.Context, id, teacherID uuid.UUID, req 
 	}
 	if req.IsPublic != nil {
 		g.IsPublic = *req.IsPublic
+	}
+	if req.OnlineURL != nil {
+		if g.OnlineURL, err = normalizeOnlineURL(req.OnlineURL); err != nil {
+			return nil, err
+		}
 	}
 	g.UpdatedAt = time.Now()
 
@@ -699,4 +709,73 @@ func (s *Service) signAvatar(ctx context.Context, key *string) *string {
 		return nil
 	}
 	return &url
+}
+
+var errBadOnlineURL = domain.NewError("BAD_ONLINE_URL", "the lesson link must start with https://", domain.ErrValidation)
+
+// normalizeOnlineURL: nil или "" — ссылки нет; иначе только https:// и не
+// длиннее 500 символов (Zoom, Google Meet, Telegram — все https).
+func normalizeOnlineURL(raw *string) (*string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	u := strings.TrimSpace(*raw)
+	if u == "" {
+		return nil, nil
+	}
+	if !strings.HasPrefix(strings.ToLower(u), "https://") || len(u) > 500 || strings.ContainsAny(u, " \t\n") {
+		return nil, errBadOnlineURL
+	}
+	return &u, nil
+}
+
+var errBadSchedule = domain.NewError("BAD_SCHEDULE", "weekday 1-7, time HH:MM, duration 15-300 minutes", domain.ErrValidation)
+
+// Schedule — расписание группы: видят участники группы, её репетитор и
+// родители учеников (те же правила, что у самой группы).
+func (s *Service) Schedule(ctx context.Context, groupID, callerID uuid.UUID, role domain.Role) ([]domain.ScheduleSlot, error) {
+	g, err := s.repo.GetGroupByID(ctx, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("groups.Schedule: %w", err)
+	}
+	if g == nil {
+		return nil, domain.ErrNotFound
+	}
+	if err := s.assertVisible(ctx, g, callerID, role); err != nil {
+		return nil, err
+	}
+	slots, err := s.repo.ListSchedule(ctx, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("groups.Schedule list: %w", err)
+	}
+	if slots == nil {
+		slots = []domain.ScheduleSlot{}
+	}
+	return slots, nil
+}
+
+// SetSchedule — репетитор задаёт расписание целиком.
+func (s *Service) SetSchedule(ctx context.Context, groupID, teacherID uuid.UUID, req SetScheduleRequest) ([]domain.ScheduleSlot, error) {
+	if err := s.assertOwner(ctx, groupID, teacherID); err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	slots := make([]domain.ScheduleSlot, 0, len(req.Slots))
+	for _, sl := range req.Slots {
+		t, err := time.Parse("15:04", strings.TrimSpace(sl.StartTime))
+		if err != nil || sl.Weekday < 1 || sl.Weekday > 7 || sl.DurationMin < 15 || sl.DurationMin > 300 {
+			return nil, errBadSchedule
+		}
+		sl.StartTime = t.Format("15:04")
+		key := fmt.Sprintf("%d %s", sl.Weekday, sl.StartTime)
+		if seen[key] {
+			continue // один и тот же урок дважды — оставляем один
+		}
+		seen[key] = true
+		slots = append(slots, sl)
+	}
+	if err := s.repo.ReplaceSchedule(ctx, groupID, slots); err != nil {
+		return nil, fmt.Errorf("groups.SetSchedule: %w", err)
+	}
+	return s.repo.ListSchedule(ctx, groupID)
 }

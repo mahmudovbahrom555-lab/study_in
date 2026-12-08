@@ -15,6 +15,7 @@ type CreateGroupRequest struct {
 	Subject     *string `json:"subject"     validate:"omitempty,max=100"`
 	Description *string `json:"description"`
 	IsPublic    bool    `json:"is_public"`
+	OnlineURL   *string `json:"online_url"`
 }
 
 type UpdateGroupRequest struct {
@@ -22,6 +23,13 @@ type UpdateGroupRequest struct {
 	Subject     *string `json:"subject"     validate:"omitempty,max=100"`
 	Description *string `json:"description"`
 	IsPublic    *bool   `json:"is_public"`
+	// "" — убрать ссылку.
+	OnlineURL *string `json:"online_url"`
+}
+
+// SetScheduleRequest — расписание группы целиком.
+type SetScheduleRequest struct {
+	Slots []domain.ScheduleSlot `json:"slots" validate:"max=14"`
 }
 
 type JoinGroupRequest struct {
@@ -49,6 +57,7 @@ type GroupResponse struct {
 	InviteCode  string    `json:"invite_code"`
 	IsArchived  bool      `json:"is_archived"`
 	IsPublic    bool      `json:"is_public"`
+	OnlineURL   *string   `json:"online_url"`
 	MemberCount int       `json:"member_count,omitempty"`
 	// Чат класса (docs/design/CHAT.md): непрочитанные — только в списке своих классов.
 	UnreadCount    int       `json:"unread_count"`
@@ -78,6 +87,7 @@ func groupToResponse(g *domain.Group) GroupResponse {
 		InviteCode:     g.InviteCode,
 		IsArchived:     g.IsArchived,
 		IsPublic:       g.IsPublic,
+		OnlineURL:      g.OnlineURL,
 		ChatTTLSeconds: g.ChatTTLSeconds,
 		ChatMode:       string(g.ChatMode),
 		CreatedAt:      g.CreatedAt,

@@ -14,6 +14,7 @@ import '../providers/groups_provider.dart';
 import '../widgets/group_form_sheet.dart';
 import '../widgets/group_qr_dialog.dart';
 import '../widgets/join_requests_section.dart';
+import '../widgets/schedule_card.dart';
 import '../widgets/member_tile.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/localization/l10n.dart';
@@ -115,6 +116,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _GroupInfoCard(group: group, isOwner: isOwner),
+          ScheduleCard(group: group, isOwner: isOwner),
           const Divider(height: 1),
           _QuickActions(groupId: widget.groupId, isTeacher: isTeacher),
           const Divider(height: 1),
