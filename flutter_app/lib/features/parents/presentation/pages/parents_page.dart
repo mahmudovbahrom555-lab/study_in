@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/pages/child_picker_page.dart';
 import '../../../../core/remote_config/remote_config.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../attendance/presentation/pages/attendance_page.dart';
@@ -39,10 +41,38 @@ class _ParentsPageState extends ConsumerState<ParentsPage> {
     final state = ref.watch(childrenProvider);
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.myChildren)),
+      // Два пути: создать аккаунт ребёнку (младше 13, без своего телефона)
+      // или привязать готовый аккаунт по коду ребёнка.
       floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(LucideIcons.link),
+        icon: const Icon(LucideIcons.userPlus),
         label: Text(context.l10n.add),
-        onPressed: () => _showLinkDialog(context),
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          builder: (ctx) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(LucideIcons.userPlus),
+                  title: Text(context.l10n.createChildAccount),
+                  subtitle: Text(context.l10n.createChildAccountHint),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _createChild();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(LucideIcons.link),
+                  title: Text(context.l10n.linkByChildCode),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showLinkDialog(context);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
       body: Builder(
         builder: (_) {
@@ -69,6 +99,22 @@ class _ParentsPageState extends ConsumerState<ParentsPage> {
         },
       ),
     );
+  }
+
+  Future<void> _createChild() async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => const ChildNameDialog(),
+    );
+    if (name == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final child = await ref.read(authRepositoryProvider).createChild(name);
+      await _reload();
+      if (mounted) await showChildLoginCode(context, ref, child.id);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+    }
   }
 
   void _showLinkDialog(BuildContext context) {
@@ -164,6 +210,11 @@ class _ChildCard extends ConsumerWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            IconButton(
+              icon: const Icon(LucideIcons.smartphone),
+              tooltip: context.l10n.childDeviceSignIn,
+              onPressed: () => showChildLoginCode(context, ref, link.studentId),
+            ),
             IconButton(
               icon: const Icon(LucideIcons.unlink, color: Colors.red),
               tooltip: context.l10n.unlink,
@@ -324,5 +375,48 @@ class _ChildGroupsSection extends ConsumerWidget {
         );
       },
     );
+  }
+}
+
+/// Код входа для устройства ребёнка: показываем крупно, действует 10 минут.
+Future<void> showChildLoginCode(
+  BuildContext context,
+  WidgetRef ref,
+  String childId,
+) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final code = await ref.read(authRepositoryProvider).childLoginCode(childId);
+    if (!context.mounted) return;
+    final shown = '${code.code.substring(0, 4)}-${code.code.substring(4)}';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.childDeviceSignIn),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l10n.childDeviceSignInHint),
+            const SizedBox(height: 16),
+            SelectableText(
+              shown,
+              style: Theme.of(ctx).textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                letterSpacing: 4,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
   }
 }

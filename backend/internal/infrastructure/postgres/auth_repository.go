@@ -192,3 +192,60 @@ func (r *AuthRepository) UpsertDeviceToken(ctx context.Context, userID uuid.UUID
 	}
 	return nil
 }
+
+func (r *AuthRepository) CreateChild(ctx context.Context, child *domain.User, parentID uuid.UUID) error {
+	tx, err := r.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("create child begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }() // после Commit — no-op
+	if _, err := tx.NamedExecContext(ctx, `
+		INSERT INTO users (id, phone, email, google_sub, name, role, language, organization_id, is_active, is_child, created_at, updated_at)
+		VALUES (:id, :phone, :email, :google_sub, :name, :role, :language, :organization_id, :is_active, :is_child, :created_at, :updated_at)`, child); err != nil {
+		return fmt.Errorf("create child user: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO parent_links (parent_id, student_id) VALUES ($1, $2)`, parentID, child.ID); err != nil {
+		return fmt.Errorf("create child link: %w", err)
+	}
+	return tx.Commit()
+}
+
+func (r *AuthRepository) IsParentOf(ctx context.Context, parentID, childID uuid.UUID) (bool, error) {
+	var ok bool
+	err := r.db.GetContext(ctx, &ok,
+		`SELECT EXISTS (SELECT 1 FROM parent_links WHERE parent_id = $1 AND student_id = $2)`, parentID, childID)
+	if err != nil {
+		return false, fmt.Errorf("is parent of: %w", err)
+	}
+	return ok, nil
+}
+
+func (r *AuthRepository) CreateChildLoginCode(ctx context.Context, codeHash string, childID, parentID uuid.UUID, expiresAt time.Time) error {
+	// Новый код отменяет прежние неиспользованные коды этого ребёнка.
+	if _, err := r.db.ExecContext(ctx,
+		`DELETE FROM child_login_codes WHERE child_id = $1 AND used_at IS NULL`, childID); err != nil {
+		return fmt.Errorf("child login code cleanup: %w", err)
+	}
+	if _, err := r.db.ExecContext(ctx, `
+		INSERT INTO child_login_codes (code_hash, child_id, parent_id, expires_at)
+		VALUES ($1, $2, $3, $4)`, codeHash, childID, parentID, expiresAt); err != nil {
+		return fmt.Errorf("child login code: %w", err)
+	}
+	return nil
+}
+
+func (r *AuthRepository) UseChildLoginCode(ctx context.Context, codeHash string) (uuid.UUID, bool, error) {
+	var childID uuid.UUID
+	err := r.db.GetContext(ctx, &childID, `
+		UPDATE child_login_codes SET used_at = NOW()
+		WHERE code_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+		RETURNING child_id`, codeHash)
+	if errors.Is(err, sql.ErrNoRows) {
+		return uuid.Nil, false, nil
+	}
+	if err != nil {
+		return uuid.Nil, false, fmt.Errorf("use child login code: %w", err)
+	}
+	return childID, true, nil
+}

@@ -471,5 +471,20 @@
   "addLesson": "Add a lesson",
   "joinOnlineLesson": "Join the online lesson",
   "onlineUrlLabel": "Online lesson link (Zoom, Meet, Telegram)",
-  "onlineUrlInvalid": "The link must start with https://"
+  "onlineUrlInvalid": "The link must start with https://",
+  "loginSubtitleChild": "Enter a parent's phone number — the code will go to the parent in Telegram",
+  "haveParentCode": "I have a code from my parent",
+  "parentCodeHint": "Ask your parent to open MaMu Learn → My children → the phone icon next to your name.",
+  "childPickerTitle": "Who will study?",
+  "childPickerHint": "Choose your child — this phone will open their account.",
+  "addChild": "Add a child",
+  "childNameLabel": "Child's name",
+  "continueAsParent": "Continue as a parent",
+  "createChildAccount": "Create an account for a child",
+  "createChildAccountHint": "For children under 13 without their own phone",
+  "linkByChildCode": "Link by the child's code",
+  "childDeviceSignIn": "Sign in on the child's phone",
+  "childDeviceSignInHint": "On the child's phone: MaMu Learn → “I have a code from my parent” → enter this code. It works once, for 10 minutes.",
+  "errNotAChild": "Sign-in codes are only for children under 13",
+  "errChildCodeInvalid": "The code is wrong or expired — ask your parent for a new one"
 }

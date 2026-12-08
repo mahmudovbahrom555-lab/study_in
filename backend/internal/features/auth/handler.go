@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
 
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
 	apimw "github.com/mahmudovbahrom555-lab/study_in/backend/internal/middleware"
@@ -37,12 +38,15 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Post("/auth/verify", h.verify)
 	r.Post("/auth/google", h.googleSignIn)
 	r.Post("/auth/refresh", h.refresh)
+	r.Post("/auth/child-login", h.childSignIn)
 
 	// Protected
 	r.Group(func(r chi.Router) {
 		r.Use(apimw.Auth(h.jwtManager))
 		r.Post("/auth/logout", h.logout)
 		r.Post("/auth/role", h.setRole)
+		r.Post("/auth/children", h.createChild)
+		r.Post("/auth/children/{childID}/login-code", h.childLoginCode)
 
 		r.Get("/me", h.getMe)
 		r.Patch("/me", h.updateMe)
@@ -286,4 +290,58 @@ func validationDetails(err error) map[string]any {
 		}
 	}
 	return details
+}
+
+// POST /auth/children — родитель создаёт аккаунт ребёнку (без телефона).
+func (h *Handler) createChild(w http.ResponseWriter, r *http.Request) {
+	var req CreateChildRequest
+	if err := decode(r, &req); err != nil {
+		response.ErrorWithDetails(w, domain.ErrValidation, map[string]any{"parse": err.Error()})
+		return
+	}
+	if err := h.validate.Struct(&req); err != nil {
+		response.ErrorWithDetails(w, domain.ErrValidation, validationDetails(err))
+		return
+	}
+	result, err := h.service.CreateChild(r.Context(), apimw.UserIDFromCtx(r.Context()), req)
+	if err != nil {
+		response.Error(w, err)
+		return
+	}
+	response.OK(w, result)
+}
+
+// POST /auth/children/{childID}/login-code — одноразовый код для устройства ребёнка.
+func (h *Handler) childLoginCode(w http.ResponseWriter, r *http.Request) {
+	childID, err := uuid.Parse(chi.URLParam(r, "childID"))
+	if err != nil {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	result, err := h.service.ChildLoginCode(r.Context(), apimw.UserIDFromCtx(r.Context()), childID)
+	if err != nil {
+		response.Error(w, err)
+		return
+	}
+	response.OK(w, result)
+}
+
+// POST /auth/child-login — устройство ребёнка входит по коду от родителя.
+func (h *Handler) childSignIn(w http.ResponseWriter, r *http.Request) {
+	var req ChildSignInRequest
+	if err := decode(r, &req); err != nil {
+		response.ErrorWithDetails(w, domain.ErrValidation, map[string]any{"parse": err.Error()})
+		return
+	}
+	if err := h.validate.Struct(&req); err != nil {
+		response.ErrorWithDetails(w, domain.ErrValidation, validationDetails(err))
+		return
+	}
+	req.IP = clientIP(r)
+	result, err := h.service.ChildSignIn(r.Context(), &req)
+	if err != nil {
+		response.Error(w, err)
+		return
+	}
+	response.OK(w, result)
 }

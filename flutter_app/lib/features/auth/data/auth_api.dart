@@ -75,6 +75,38 @@ class AuthApi {
     );
   }
 
+  Future<UserDto> createChild(String name) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/auth/children',
+      data: {'name': name},
+    );
+    return UserDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
+  }
+
+  Future<({String code, DateTime expiresAt})> childLoginCode(
+    String childId,
+  ) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/auth/children/$childId/login-code',
+    );
+    final d = resp.data!['data'] as Map<String, dynamic>;
+    return (
+      code: d['code'] as String,
+      expiresAt: DateTime.parse(d['expires_at'] as String),
+    );
+  }
+
+  Future<AuthResponseDto> childSignIn(
+    String code, {
+    String deviceInfo = '',
+  }) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/auth/child-login',
+      data: {'code': code, 'device_info': deviceInfo},
+    );
+    return AuthResponseDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
+  }
+
   Future<void> logout(String refreshToken) async {
     await _dio.post<void>(
       '/auth/logout',

@@ -133,6 +133,52 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Вход по коду от родителя на устройстве ребёнка.
+  Future<bool> childSignIn(String code) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final result = await _repo.childSignIn(code);
+      state = state.copyWith(
+        isLoading: false,
+        isAuthenticated: true,
+        user: result.user,
+      );
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: _message(e));
+      return false;
+    }
+  }
+
+  /// Ребёнок вошёл по номеру родителя: устройство переходит в аккаунт
+  /// ребёнка, а сессия родителя на нём закрывается. Порядок важен: код
+  /// берётся ещё под родителем, затем родитель выходит, затем вход ребёнка.
+  Future<bool> switchToChild(String childId) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final code = await _repo.childLoginCode(childId);
+      final parentRefresh = await _storage.getRefreshToken();
+      if (parentRefresh != null) {
+        try {
+          await _repo.logout(parentRefresh);
+        } catch (_) {
+          // Не вышло отозвать — токен родителя истечёт сам; дальше всё равно
+          // сохраним токены ребёнка поверх.
+        }
+      }
+      final result = await _repo.childSignIn(code.code);
+      state = state.copyWith(
+        isLoading: false,
+        isAuthenticated: true,
+        user: result.user,
+      );
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: _message(e));
+      return false;
+    }
+  }
+
   /// Сохраняет роль. Возвращает пользователя с ролью или null при ошибке
   /// (текст — в state.error).
   Future<User?> setRole(String role) async {

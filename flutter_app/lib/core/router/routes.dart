@@ -5,6 +5,7 @@ abstract class Routes {
   static const verify = '/verify';
   static const roleSelect = '/role-select';
   static const profileSetup = '/profile-setup';
+  static const childPicker = '/child-picker';
   static const home = '/home';
   static const groups = '/groups';
   static String group(String id) => '/groups/$id';

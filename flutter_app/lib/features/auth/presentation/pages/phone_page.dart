@@ -156,6 +156,24 @@ class _PhonePageState extends ConsumerState<PhonePage> {
     );
   }
 
+  /// Код от родителя (родитель создал аккаунт и нажал «Вход на телефоне
+  /// ребёнка»).
+  Future<void> _childCode() async {
+    final code = await showDialog<String>(
+      context: context,
+      builder: (_) => const _ParentCodeDialog(),
+    );
+    if (code == null || !mounted) return;
+    final ok = await ref.read(authProvider.notifier).childSignIn(code);
+    if (!mounted) return;
+    final state = ref.read(authProvider);
+    if (!ok) {
+      _showError(state.error ?? context.l10n.errGeneric);
+      return;
+    }
+    goAfterSignIn(context, state.user, isNewUser: false);
+  }
+
   Future<void> _sendCode() async {
     final phone = _phone.trim();
     if (phone.length < 9) return;
@@ -188,8 +206,8 @@ class _PhonePageState extends ConsumerState<PhonePage> {
       );
     }
     // Политика Google Play для семей: детям вход через Google не предлагаем.
-    final showGoogle =
-        GoogleAuth.instance.isConfigured && !isChildBirthYear(birthYear);
+    final isChild = isChildBirthYear(birthYear);
+    final showGoogle = GoogleAuth.instance.isConfigured && !isChild;
 
     // Прокрутка: с открытой клавиатурой или крупным системным шрифтом экран
     // не помещается, и без неё низ (вход через Google, согласие) обрезается.
@@ -215,7 +233,10 @@ class _PhonePageState extends ConsumerState<PhonePage> {
               ),
               const SizedBox(height: 8),
               Text(
-                context.l10n.loginSubtitle,
+                // Ребёнок входит по номеру родителя: код придёт родителю.
+                isChild
+                    ? context.l10n.loginSubtitleChild
+                    : context.l10n.loginSubtitle,
                 style: Theme.of(
                   context,
                 ).textTheme.bodyMedium?.copyWith(color: Colors.grey),
@@ -241,6 +262,15 @@ class _PhonePageState extends ConsumerState<PhonePage> {
                       : Text(context.l10n.getCode),
                 ),
               ),
+              if (isChild) ...[
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton(
+                    onPressed: isLoading ? null : _childCode,
+                    child: Text(context.l10n.haveParentCode),
+                  ),
+                ),
+              ],
               if (showGoogle) ...[
                 const SizedBox(height: 16),
                 _OrDivider(label: context.l10n.orDivider),
@@ -256,6 +286,59 @@ class _PhonePageState extends ConsumerState<PhonePage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ParentCodeDialog extends StatefulWidget {
+  const _ParentCodeDialog();
+
+  @override
+  State<_ParentCodeDialog> createState() => _ParentCodeDialogState();
+}
+
+class _ParentCodeDialogState extends State<_ParentCodeDialog> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final code = _ctrl.text.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    return AlertDialog(
+      title: Text(l10n.haveParentCode),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.parentCodeHint),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _ctrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(hintText: 'ABCD-EFGH'),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: code.length == 8
+              ? () => Navigator.pop(context, code)
+              : null,
+          child: Text(l10n.continueAction),
+        ),
+      ],
     );
   }
 }

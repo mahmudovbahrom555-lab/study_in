@@ -3,6 +3,7 @@ package auth_test
 import (
 	"context"
 	"io"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +25,14 @@ type mockRepo struct {
 	tokens     map[string]*domain.RefreshToken
 	attempts   map[uuid.UUID]int
 	markedUsed map[uuid.UUID]bool
+	links      map[[2]uuid.UUID]bool // родитель, ребёнок
+	childCodes map[string]*childCode
+}
+
+type childCode struct {
+	child   uuid.UUID
+	expires time.Time
+	used    bool
 }
 
 func newMockRepo() *mockRepo {
@@ -33,6 +42,8 @@ func newMockRepo() *mockRepo {
 		tokens:     make(map[string]*domain.RefreshToken),
 		attempts:   make(map[uuid.UUID]int),
 		markedUsed: make(map[uuid.UUID]bool),
+		links:      make(map[[2]uuid.UUID]bool),
+		childCodes: make(map[string]*childCode),
 	}
 }
 
@@ -42,6 +53,30 @@ func userKey(u *domain.User) string {
 		return *u.Phone
 	}
 	return "google:" + *u.GoogleSub
+}
+
+func (m *mockRepo) CreateChild(_ context.Context, c *domain.User, parentID uuid.UUID) error {
+	m.users["id:"+c.ID.String()] = c
+	m.links[[2]uuid.UUID{parentID, c.ID}] = true
+	return nil
+}
+
+func (m *mockRepo) IsParentOf(_ context.Context, p, c uuid.UUID) (bool, error) {
+	return m.links[[2]uuid.UUID{p, c}], nil
+}
+
+func (m *mockRepo) CreateChildLoginCode(_ context.Context, h string, child, _ uuid.UUID, exp time.Time) error {
+	m.childCodes[h] = &childCode{child: child, expires: exp}
+	return nil
+}
+
+func (m *mockRepo) UseChildLoginCode(_ context.Context, h string) (uuid.UUID, bool, error) {
+	c := m.childCodes[h]
+	if c == nil || c.used || time.Now().After(c.expires) {
+		return uuid.Nil, false, nil
+	}
+	c.used = true
+	return c.child, true, nil
 }
 
 func (m *mockRepo) CreateUser(_ context.Context, u *domain.User) error {
@@ -634,4 +669,48 @@ func TestAvatarPreset_ValidatesAndDeleteClears(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, cleared.AvatarPreset)
 	assert.Nil(t, cleared.AvatarURL)
+}
+
+func TestChildSignIn_ParentCreatesChildAndIssuesOneTimeCode(t *testing.T) {
+	repo := newMockRepo()
+	svc := buildService(repo, &mockSMS{}, allowLimiter{})
+	ctx := context.Background()
+
+	parentRole, teacherRole := domain.RoleParent, domain.RoleTeacher
+	parent := &domain.User{ID: uuid.New(), Role: &parentRole, IsActive: true, Language: domain.LanguageRu}
+	teacher := &domain.User{ID: uuid.New(), Role: &teacherRole, IsActive: true}
+	repo.users["id:"+parent.ID.String()] = parent
+	repo.users["id:"+teacher.ID.String()] = teacher
+
+	_, err := svc.CreateChild(ctx, teacher.ID, auth.CreateChildRequest{Name: "Ali"})
+	assert.ErrorIs(t, err, domain.ErrForbidden, "создаёт только родитель")
+
+	child, err := svc.CreateChild(ctx, parent.ID, auth.CreateChildRequest{Name: " Ali "})
+	require.NoError(t, err)
+	assert.Equal(t, "Ali", child.Name)
+	childID := uuid.MustParse(child.ID.String())
+
+	other := &domain.User{ID: uuid.New(), Role: &parentRole, IsActive: true}
+	repo.users["id:"+other.ID.String()] = other
+	_, err = svc.ChildLoginCode(ctx, other.ID, childID)
+	assert.ErrorIs(t, err, domain.ErrForbidden, "чужой родитель кода не получит")
+
+	code, err := svc.ChildLoginCode(ctx, parent.ID, childID)
+	require.NoError(t, err)
+	assert.Len(t, code.Code, 8)
+
+	studentRole := domain.RoleStudent
+	teen := &domain.User{ID: uuid.New(), Role: &studentRole, IsActive: true}
+	repo.users["id:"+teen.ID.String()] = teen
+	repo.links[[2]uuid.UUID{parent.ID, teen.ID}] = true
+	_, err = svc.ChildLoginCode(ctx, parent.ID, teen.ID)
+	assert.ErrorIs(t, err, domain.ErrForbidden, "в аккаунт подростка родитель не входит")
+
+	res, err := svc.ChildSignIn(ctx, &auth.ChildSignInRequest{Code: strings.ToLower(code.Code[:4]) + "-" + code.Code[4:]})
+	require.NoError(t, err, "регистр и дефис не важны")
+	assert.Equal(t, childID, res.User.ID)
+	assert.NotEmpty(t, res.AccessToken)
+
+	_, err = svc.ChildSignIn(ctx, &auth.ChildSignInRequest{Code: code.Code})
+	assert.ErrorIs(t, err, domain.ErrValidation, "код одноразовый")
 }

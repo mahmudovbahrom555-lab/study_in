@@ -21,6 +21,15 @@ type Repository interface {
 	GetUserByGoogleSub(ctx context.Context, sub string) (*domain.User, error)
 	UpdateUser(ctx context.Context, user *domain.User) error
 
+	// Дети без своего телефона: аккаунт создаёт родитель (пользователь +
+	// привязка одной транзакцией), вход — по одноразовому коду.
+	CreateChild(ctx context.Context, child *domain.User, parentID uuid.UUID) error
+	IsParentOf(ctx context.Context, parentID, childID uuid.UUID) (bool, error)
+	CreateChildLoginCode(ctx context.Context, codeHash string, childID, parentID uuid.UUID, expiresAt time.Time) error
+	// UseChildLoginCode гасит код и возвращает ребёнка; ok=false — кода нет,
+	// он истёк или уже использован.
+	UseChildLoginCode(ctx context.Context, codeHash string) (childID uuid.UUID, ok bool, err error)
+
 	// Verification codes
 	CreateVerificationCode(ctx context.Context, phone, code string, expiresAt time.Time) error
 	GetLatestVerificationCode(ctx context.Context, phone string) (*domain.VerificationCode, error)

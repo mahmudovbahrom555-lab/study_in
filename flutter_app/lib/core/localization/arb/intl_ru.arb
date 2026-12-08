@@ -417,5 +417,20 @@
   "addLesson": "Добавить урок",
   "joinOnlineLesson": "Войти на онлайн-урок",
   "onlineUrlLabel": "Ссылка на онлайн-урок (Zoom, Meet, Telegram)",
-  "onlineUrlInvalid": "Ссылка должна начинаться с https://"
+  "onlineUrlInvalid": "Ссылка должна начинаться с https://",
+  "loginSubtitleChild": "Введите номер телефона родителя — код придёт ему в Telegram",
+  "haveParentCode": "У меня есть код от родителя",
+  "parentCodeHint": "Попроси родителя открыть MaMu Learn → «Мои дети» → значок телефона рядом с твоим именем.",
+  "childPickerTitle": "Кто будет заниматься?",
+  "childPickerHint": "Выберите ребёнка — на этом телефоне откроется его аккаунт.",
+  "addChild": "Добавить ребёнка",
+  "childNameLabel": "Имя ребёнка",
+  "continueAsParent": "Продолжить как родитель",
+  "createChildAccount": "Создать аккаунт ребёнку",
+  "createChildAccountHint": "Для детей младше 13 без своего телефона",
+  "linkByChildCode": "Привязать по коду ребёнка",
+  "childDeviceSignIn": "Вход на телефоне ребёнка",
+  "childDeviceSignInHint": "На телефоне ребёнка: MaMu Learn → «У меня есть код от родителя» → введите этот код. Он сработает один раз в течение 10 минут.",
+  "errNotAChild": "Код входа — только для детей младше 13",
+  "errChildCodeInvalid": "Код неверный или истёк — попроси у родителя новый"
 }
