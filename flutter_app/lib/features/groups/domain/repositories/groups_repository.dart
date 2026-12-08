@@ -1,5 +1,6 @@
 import '../entities/group.dart';
 import '../entities/join_request.dart';
+import '../entities/schedule_slot.dart';
 
 abstract class GroupsRepository {
   Future<List<Group>> listMyGroups();
@@ -9,6 +10,7 @@ abstract class GroupsRepository {
     String? subject,
     String? description,
     bool isPublic = false,
+    String? onlineUrl,
   });
   Future<Group> updateGroup(
     String id, {
@@ -16,7 +18,13 @@ abstract class GroupsRepository {
     String? subject,
     String? description,
     bool? isPublic,
+    String? onlineUrl,
   });
+  Future<List<ScheduleSlot>> schedule(String groupId);
+  Future<List<ScheduleSlot>> setSchedule(
+    String groupId,
+    List<ScheduleSlot> slots,
+  );
   Future<void> deleteGroup(String id);
   Future<Group> archiveGroup(String id);
   Future<JoinRequest> joinGroup(String inviteCode);
