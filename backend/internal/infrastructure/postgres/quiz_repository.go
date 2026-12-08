@@ -196,15 +196,37 @@ func (r *QuizRepository) CountAttempts(ctx context.Context, quizID, studentID uu
 	return count, nil
 }
 
+// FinishAttempt завершает попытку и ставит результат в журнал оценок одной
+// транзакцией. В журнале — лучшая попытка ученика по этому тесту.
 func (r *QuizRepository) FinishAttempt(ctx context.Context, id uuid.UUID, score, maxScore int16) error {
-	now := time.Now()
-	_, err := r.db.ExecContext(ctx,
-		`UPDATE quiz_attempts SET finished_at=$1, score=$2, max_score=$3 WHERE id=$4`,
-		now, score, maxScore, id)
+	tx, err := r.db.BeginTxx(ctx, nil)
 	if err != nil {
+		return fmt.Errorf("QuizRepository.FinishAttempt begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }() // после Commit — no-op
+	now := time.Now()
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE quiz_attempts SET finished_at=$1, score=$2, max_score=$3 WHERE id=$4`,
+		now, score, maxScore, id); err != nil {
 		return fmt.Errorf("QuizRepository.FinishAttempt: %w", err)
 	}
-	return nil
+	if maxScore > 0 {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO grades (id, group_id, student_id, teacher_id, subject, value, max_value,
+			                    kind, quiz_id, graded_at, created_at)
+			SELECT gen_random_uuid(), q.group_id, a.student_id, q.teacher_id, LEFT(q.title, 100),
+			       $1::numeric, $2::numeric, 'quiz', q.id, $3, $3
+			FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id
+			WHERE a.id = $4
+			ON CONFLICT (quiz_id, student_id) WHERE quiz_id IS NOT NULL
+			DO UPDATE SET value = EXCLUDED.value, max_value = EXCLUDED.max_value,
+			              subject = EXCLUDED.subject, graded_at = EXCLUDED.graded_at
+			WHERE EXCLUDED.value / EXCLUDED.max_value >= grades.value / NULLIF(grades.max_value, 0)`,
+			score, maxScore, now, id); err != nil {
+			return fmt.Errorf("QuizRepository.FinishAttempt journal: %w", err)
+		}
+	}
+	return tx.Commit()
 }
 
 func (r *QuizRepository) SaveAnswers(ctx context.Context, answers []*domain.StudentAnswer) error {

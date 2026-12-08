@@ -38,6 +38,7 @@ type GradeResponse struct {
 	Comment      *string    `json:"comment,omitempty"`
 	Kind         string     `json:"kind"`
 	AssignmentID *uuid.UUID `json:"assignment_id,omitempty"`
+	QuizID       *uuid.UUID `json:"quiz_id,omitempty"`
 	GradedAt     time.Time  `json:"graded_at"`
 	CreatedAt    time.Time  `json:"created_at"`
 }
@@ -55,6 +56,7 @@ func gradeToResponse(g *domain.Grade) GradeResponse {
 		Comment:      g.Comment,
 		Kind:         string(g.Kind),
 		AssignmentID: g.AssignmentID,
+		QuizID:       g.QuizID,
 		GradedAt:     g.GradedAt,
 		CreatedAt:    g.CreatedAt,
 	}
