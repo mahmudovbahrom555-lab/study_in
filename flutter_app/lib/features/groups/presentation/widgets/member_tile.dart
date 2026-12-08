@@ -32,9 +32,16 @@ class MemberTile extends StatelessWidget {
         avatarUrl: member.avatarUrl,
         avatarPreset: member.avatarPreset,
       ),
-      title: Text(member.name),
+      title: Text(member.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       // Телефон и оплату ученика видит только репетитор (сервер одноклассникам их не отдаёт).
-      subtitle: isOwner && member.phone.isNotEmpty ? Text(member.phone) : null,
+      // Номер не переносим по цифрам: на узком экране он чуть уменьшается.
+      subtitle: isOwner && member.phone.isNotEmpty
+          ? FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(formatPhone(member.phone)),
+            )
+          : null,
       trailing: isOwner
           ? Row(
               mainAxisSize: MainAxisSize.min,
@@ -139,4 +146,11 @@ class _PaymentChip extends StatelessWidget {
     PaymentStatus.pending => l10n.paymentPendingLong,
     PaymentStatus.trial => l10n.paymentTrialLong,
   };
+}
+
+/// «+998901234567» → «+998 90 123 45 67»; другие форматы — как есть.
+String formatPhone(String phone) {
+  final m = RegExp(r'^\+998(\d{2})(\d{3})(\d{2})(\d{2})$').firstMatch(phone);
+  if (m == null) return phone;
+  return '+998 ${m[1]} ${m[2]} ${m[3]} ${m[4]}';
 }
