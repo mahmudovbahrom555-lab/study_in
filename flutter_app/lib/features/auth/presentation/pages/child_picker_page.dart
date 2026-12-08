@@ -63,9 +63,9 @@ class _ChildPickerPageState extends ConsumerState<ChildPickerPage> {
 
   void _error(String? text) {
     if (text == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), backgroundColor: Colors.red),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(text), backgroundColor: Colors.red));
   }
 
   @override
