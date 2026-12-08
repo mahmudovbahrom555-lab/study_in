@@ -133,3 +133,86 @@ class QuizResult {
 
   int get xpEarned => (attempt.score ?? 0) * 10;
 }
+
+/// Вопрос из вставленного текста (черновик, ещё не сохранён).
+class ParsedQuestion {
+  const ParsedQuestion({
+    required this.body,
+    required this.options,
+    required this.problems,
+  });
+
+  factory ParsedQuestion.fromJson(Map<String, dynamic> j) => ParsedQuestion(
+    body: j['body'] as String? ?? '',
+    options: [
+      for (final o in (j['options'] as List<dynamic>? ?? const []))
+        (
+          body: (o as Map<String, dynamic>)['body'] as String? ?? '',
+          isCorrect: o['is_correct'] as bool? ?? false,
+        ),
+    ],
+    problems: [
+      for (final p in (j['problems'] as List<dynamic>? ?? const [])) p as String,
+    ],
+  );
+
+  final String body;
+  final List<({String body, bool isCorrect})> options;
+
+  /// no_correct, many_correct, few_options, too_long.
+  final List<String> problems;
+}
+
+class QuizImport {
+  const QuizImport({required this.questions, required this.added});
+
+  factory QuizImport.fromJson(Map<String, dynamic> j) => QuizImport(
+    questions: [
+      for (final q in (j['questions'] as List<dynamic>? ?? const []))
+        ParsedQuestion.fromJson(q as Map<String, dynamic>),
+    ],
+    added: j['added'] as int? ?? 0,
+  );
+
+  final List<ParsedQuestion> questions;
+  final int added;
+
+  bool get hasProblems => questions.any((q) => q.problems.isNotEmpty);
+}
+
+/// Сводка по тесту для репетитора.
+class QuizStats {
+  const QuizStats({
+    required this.groupStudents,
+    required this.students,
+    required this.averagePercent,
+    required this.questions,
+  });
+
+  factory QuizStats.fromJson(Map<String, dynamic> j) => QuizStats(
+    groupStudents: j['group_students'] as int? ?? 0,
+    students: [
+      for (final s in (j['students'] as List<dynamic>? ?? const []))
+        (
+          name: (s as Map<String, dynamic>)['name'] as String? ?? '',
+          best: s['best'] as int? ?? 0,
+          maxScore: s['max_score'] as int? ?? 0,
+          attempts: s['attempts'] as int? ?? 0,
+        ),
+    ],
+    averagePercent: (j['average_percent'] as num?)?.toDouble(),
+    questions: [
+      for (final q in (j['questions'] as List<dynamic>? ?? const []))
+        (
+          body: (q as Map<String, dynamic>)['body'] as String? ?? '',
+          answered: q['answered'] as int? ?? 0,
+          correct: q['correct'] as int? ?? 0,
+        ),
+    ],
+  );
+
+  final int groupStudents;
+  final List<({String name, int best, int maxScore, int attempts})> students;
+  final double? averagePercent;
+  final List<({String body, int answered, int correct})> questions;
+}

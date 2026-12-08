@@ -14,6 +14,7 @@ class Grade {
     required this.createdAt,
     this.studentName = '',
     this.isHomework = false,
+    this.isQuiz = false,
     this.comment,
     this.assignmentId,
   });
@@ -33,6 +34,9 @@ class Grade {
 
   /// Оценка за ДЗ: ставится и меняется при проверке работы, в журнале — только чтение.
   final bool isHomework;
+
+  /// Результат теста: ставится сам (лучшая попытка), руками не меняется.
+  final bool isQuiz;
   final DateTime gradedAt;
   final DateTime createdAt;
 

@@ -6,6 +6,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/router/routes.dart';
 import '../../domain/entities/quiz.dart';
 import '../providers/quizzes_provider.dart';
+import '../widgets/quiz_import_sheet.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../core/network/error_message.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/localization/l10n.dart';
 
@@ -35,20 +38,46 @@ class QuizDetailPage extends ConsumerWidget {
             quizDetailProvider((groupId: groupId, quizId: quizId)),
           ),
         ),
-        data: (quiz) => _QuizBody(quiz: quiz, groupId: groupId),
+        data: (quiz) => _QuizBody(
+          quiz: quiz,
+          groupId: groupId,
+          isOwner: ref.watch(authProvider).user?.id == quiz.teacherId,
+        ),
       ),
     );
   }
 }
 
-class _QuizBody extends StatelessWidget {
-  const _QuizBody({required this.quiz, required this.groupId});
+class _QuizBody extends ConsumerWidget {
+  const _QuizBody({
+    required this.quiz,
+    required this.groupId,
+    required this.isOwner,
+  });
 
   final Quiz quiz;
   final String groupId;
 
+  /// Репетитор этого теста: вставка вопросов, публикация, результаты.
+  final bool isOwner;
+
+  Future<void> _togglePublish(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final repo = ref.read(quizzesRepositoryProvider(groupId));
+      if (quiz.isPublished) {
+        await repo.unpublishQuiz(quiz.id);
+      } else {
+        await repo.publishQuiz(quiz.id);
+      }
+      ref.invalidate(quizDetailProvider((groupId: groupId, quizId: quiz.id)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -97,7 +126,36 @@ class _QuizBody extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 24),
-        if (quiz.isPublished)
+        if (isOwner) ...[
+          // Опубликованный тест менять нельзя (сервер): вставка — только в черновик.
+          if (!quiz.isPublished)
+            OutlinedButton.icon(
+              icon: const Icon(LucideIcons.clipboardPaste),
+              label: Text(context.l10n.quizImportTitle),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) =>
+                    QuizImportSheet(groupId: groupId, quizId: quiz.id),
+              ),
+            ),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            icon: Icon(quiz.isPublished ? LucideIcons.eyeOff : LucideIcons.send),
+            label: Text(
+              quiz.isPublished ? context.l10n.quizUnpublish : context.l10n.quizPublish,
+            ),
+            onPressed: quiz.questions.isEmpty && !quiz.isPublished
+                ? null
+                : () => _togglePublish(context, ref),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(LucideIcons.chartColumn),
+            label: Text(context.l10n.quizResults),
+            onPressed: () => context.push(Routes.quizStats(groupId, quiz.id)),
+          ),
+        ] else if (quiz.isPublished)
           FilledButton.icon(
             icon: const Icon(LucideIcons.play),
             label: Text(context.l10n.startQuiz),

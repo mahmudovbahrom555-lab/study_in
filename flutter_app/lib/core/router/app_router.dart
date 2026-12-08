@@ -15,6 +15,7 @@ import '../../features/groups/presentation/pages/group_search_page.dart';
 import '../../features/groups/presentation/pages/join_group_page.dart';
 import '../../features/groups/presentation/pending_join.dart';
 import '../../features/parents/presentation/parent_invite.dart';
+import '../../features/quizzes/presentation/pages/quiz_stats_page.dart';
 import '../../features/quizzes/presentation/pages/quizzes_page.dart';
 import '../../features/quizzes/presentation/pages/quiz_detail_page.dart';
 import '../../features/quizzes/presentation/pages/quiz_attempt_page.dart';
@@ -147,6 +148,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/groups/:groupId/quizzes/:quizId',
         builder: (_, state) => QuizDetailPage(
+          groupId: state.pathParameters['groupId']!,
+          quizId: state.pathParameters['quizId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/quizzes/:quizId/stats',
+        builder: (_, state) => QuizStatsPage(
           groupId: state.pathParameters['groupId']!,
           quizId: state.pathParameters['quizId']!,
         ),
