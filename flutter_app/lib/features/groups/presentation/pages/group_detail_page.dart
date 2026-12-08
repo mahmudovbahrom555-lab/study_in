@@ -359,11 +359,13 @@ class _ActionTile extends StatelessWidget {
             children: [
               Icon(icon, size: 22, color: theme.colorScheme.primary),
               const SizedBox(width: 12),
+              // Узкий экран (720 px): длинное слово «Посещаемость» не
+              // обрезаем, а чуть уменьшаем.
               Expanded(
-                child: Text(
-                  label,
-                  style: theme.textTheme.titleSmall,
-                  overflow: TextOverflow.ellipsis,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(label, style: theme.textTheme.titleSmall),
                 ),
               ),
             ],
