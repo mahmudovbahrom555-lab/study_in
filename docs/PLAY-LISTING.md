@@ -36,7 +36,55 @@
 > Вход по номеру телефона (код приходит в Telegram) или через Google.
 > Без рекламы. Данные не продаём. Можно пожаловаться на неуместный контент.
 
-Нужны ещё версии на узбекском и английском — **[решить]**, переводить ли сейчас.
+## Тексты (EN)
+
+Short description:
+
+> Tutors, students and parents in one place: homework, grades, attendance
+
+Full description:
+
+> MaMu Learn is an app for tutors, students and parents.
+>
+> For tutors: student groups, invites by link or QR code, requests to join open
+> groups, homework with files, checking work and grading, a gradebook for each
+> student, attendance, a group feed, each student's payment status.
+>
+> For students: join a group by link, code or QR, see assignments, hand in work
+> with photos and files, get grades, see your own attendance.
+>
+> For parents: after an invitation, see your child's groups, grades and
+> attendance; allow your child to join groups.
+>
+> Sign in with your phone number (the code arrives in Telegram) or with Google.
+> No ads. We don't sell data. You can report inappropriate content.
+
+## Тексты (UZ, латиница)
+
+Перевод мой — **[проверить]** носителем языка перед публикацией.
+
+Qisqa tavsif:
+
+> Repetitor, o‘quvchilar va ota-onalar bir joyda: vazifalar, baholar, davomat
+
+To‘liq tavsif:
+
+> MaMu Learn — repetitorlar, o‘quvchilar va ota-onalar uchun ilova.
+>
+> Repetitorga: o‘quvchilar guruhlari, havola yoki QR-kod orqali taklif, ochiq
+> guruhlarga arizalar, fayl biriktirilgan uy vazifalari, ishlarni tekshirish va
+> baholash, har bir o‘quvchi bo‘yicha baholar jurnali, davomat, guruh lentasi,
+> o‘quvchining to‘lov holati.
+>
+> O‘quvchiga: havola, kod yoki QR orqali guruhga qo‘shilish, vazifalarni
+> ko‘rish, rasm va fayllar bilan ish yuborish, baho olish, o‘z davomatini ko‘rish.
+>
+> Ota-onaga: taklif orqali farzandning guruhlari, baholari va davomatini
+> ko‘rish; farzandga guruhlarga qo‘shilishga ruxsat berish.
+>
+> Telefon raqami orqali kirish (kod Telegramga keladi) yoki Google orqali.
+> Reklamasiz. Ma’lumotlarni sotmaymiz. Nomaqbul kontent ustidan shikoyat qilish
+> mumkin.
 
 ## Графика
 
@@ -62,8 +110,8 @@
 
 ## Целевая аудитория
 
-Смешанная: среди учеников есть дети младше 13. Возрастные группы — **[решить]**
-(например, 6–8, 9–12, 13–15, 16–17, 18+). Ребёнок вступает в группу только с
+Смешанная: среди учеников есть дети младше 13. Возрастные группы (решение
+владельцев 2026-12-08): **6–12, 13–17, 18+** — все. Ребёнок вступает в группу только с
 согласия родителя; жалобы на контент приходят модераторам в Telegram. Значит, действует политика Google Play
 для семей. Уже сделано: нейтральный возрастной экран, детям не предлагается вход
 через Google, рекламы нет. Чат группы не анонимный (имена, модерирует репетитор).
@@ -99,9 +147,11 @@
 ## Перед подачей
 
 1. ~~SMS (Eskiz)~~ — заменено входом через Telegram-бота (2026-11-27).
-   **[решить]** дети младше 13 без своего Telegram: правила Telegram о
-   минимальном возрасте не проверены — гипотеза: вход по номеру родителя или
-   родитель создаёт аккаунт ребёнку.
+   Дети младше 13 без своего Telegram (в условиях Telegram возраста нет, по
+   сторонним источникам 16+ в ЕС/UK, 13+ в остальных странах, без проверки) —
+   решение владельцев 2026-12-08: **оба варианта** — ребёнок входит по номеру
+   родителя (код приходит родителю) и родитель сам создаёт аккаунт ребёнку.
+   Отдельный PR.
 2. Загрузить AAB (workflow «Play Release (AAB, manual)») в закрытое тестирование.
    Пробная сборка 2026-12-08 прошла: подписанный AAB, ~50 МБ (запуск 47963787631).
 3. Взять в Play Console ключ подписи приложения (Setup → App signing):
@@ -109,6 +159,5 @@
      MaMuLearn), иначе вход через Google в версии из Play не работает;
    - SHA-256 — добавить в `deploy/site/.well-known/assetlinks.json`, иначе
      ссылки и QR откроются в браузере, а не в приложении.
-4. Версия для людей: `version:` в `flutter_app/pubspec.yaml` — сейчас 0.1.0,
-   **[решить]** 1.0.0 для первого релиза.
+4. Версия для людей: 1.0.0 (решение владельцев 2026-12-08), `flutter_app/pubspec.yaml`.
 5. 12+ тестировщиков, 14 дней подряд, затем запрос доступа к Production.
