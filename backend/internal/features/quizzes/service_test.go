@@ -268,6 +268,39 @@ func TestPublish_TeacherOnly(t *testing.T) {
 	assert.True(t, updated.IsPublished)
 }
 
+type recPublish struct {
+	quizID uuid.UUID
+	final  []domain.QuizSnapshotQuestion
+	calls  int
+}
+
+func (r *recPublish) OnPublish(_ context.Context, quizID uuid.UUID, final []domain.QuizSnapshotQuestion) {
+	r.quizID, r.final, r.calls = quizID, final, r.calls+1
+}
+
+func TestPublish_SendsSnapshotToObserver(t *testing.T) {
+	svc, _, gid := buildSvc()
+	rec := &recPublish{}
+	svc.SetPublishObserver(rec)
+	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
+		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
+	addQuestionWithCorrectOption(t, svc, q.ID)
+
+	_, err := svc.Publish(context.Background(), q.ID, teacherID, true)
+	require.NoError(t, err)
+	require.Equal(t, 1, rec.calls)
+	assert.Equal(t, q.ID, rec.quizID)
+	// memRepo keeps options in a map: order is random here, by position in Postgres.
+	require.Len(t, rec.final, 1)
+	assert.Equal(t, "2+2=?", rec.final[0].Text)
+	assert.ElementsMatch(t, []domain.QuizSnapshotOption{
+		{Text: "4", IsCorrect: true}, {Text: "3", IsCorrect: false}}, rec.final[0].Options)
+
+	_, err = svc.Publish(context.Background(), q.ID, teacherID, false)
+	require.NoError(t, err)
+	assert.Equal(t, 1, rec.calls, "unpublish is not a final version")
+}
+
 func TestStartAttempt_StudentSuccess(t *testing.T) {
 	svc, _, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,

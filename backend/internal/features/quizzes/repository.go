@@ -59,3 +59,9 @@ type GroupChecker interface {
 type AnswerObserver interface {
 	OnAnswer(ctx context.Context, studentID, questionID uuid.UUID, correct bool)
 }
+
+// PublishObserver receives the quiz as published so the AI layer can keep the
+// pair "generated → published" for quizzes it generated. Fire-and-forget.
+type PublishObserver interface {
+	OnPublish(ctx context.Context, quizID uuid.UUID, final []domain.QuizSnapshotQuestion)
+}

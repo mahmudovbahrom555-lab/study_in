@@ -14,7 +14,8 @@ import (
 type Service struct {
 	repo     Repository
 	groups   GroupChecker
-	observer AnswerObserver // optional; nil = no SM-2 updates
+	observer AnswerObserver  // optional; nil = no SM-2 updates
+	publish  PublishObserver // optional; nil = published versions not recorded
 }
 
 func NewService(repo Repository, groups GroupChecker, observer AnswerObserver) *Service {
@@ -23,6 +24,9 @@ func NewService(repo Repository, groups GroupChecker, observer AnswerObserver) *
 
 // SetObserver wires in the SM-2 observer after construction (breaks circular init order).
 func (s *Service) SetObserver(o AnswerObserver) { s.observer = o }
+
+// SetPublishObserver wires in the recorder of published quiz versions.
+func (s *Service) SetPublishObserver(o PublishObserver) { s.publish = o }
 
 // CreateQuiz creates a new quiz (teacher only, unpublished by default).
 func (s *Service) CreateQuiz(ctx context.Context, teacherID, groupID uuid.UUID, req CreateQuizRequest) (*domain.Quiz, error) {
@@ -217,7 +221,35 @@ func (s *Service) Publish(ctx context.Context, quizID, teacherID uuid.UUID, publ
 		return nil, fmt.Errorf("quizzes.Publish: %w", err)
 	}
 	q.IsPublished = published
+	if published && s.publish != nil {
+		if snap, err := s.snapshot(ctx, quizID); err == nil {
+			s.publish.OnPublish(ctx, quizID, snap)
+		} else {
+			fmt.Printf("quizzes.Publish snapshot %s: %v\n", quizID, err)
+		}
+	}
 	return q, nil
+}
+
+// snapshot — the quiz as students will see it, in the generator's JSON shape.
+func (s *Service) snapshot(ctx context.Context, quizID uuid.UUID) ([]domain.QuizSnapshotQuestion, error) {
+	qs, err := s.repo.ListQuestions(ctx, quizID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]domain.QuizSnapshotQuestion, 0, len(qs))
+	for _, q := range qs {
+		opts, err := s.repo.ListOptions(ctx, q.ID)
+		if err != nil {
+			return nil, err
+		}
+		sq := domain.QuizSnapshotQuestion{Text: q.Body, Options: make([]domain.QuizSnapshotOption, 0, len(opts))}
+		for _, o := range opts {
+			sq.Options = append(sq.Options, domain.QuizSnapshotOption{Text: o.Body, IsCorrect: o.IsCorrect})
+		}
+		out = append(out, sq)
+	}
+	return out, nil
 }
 
 // StartAttempt begins a new quiz attempt for a student.
