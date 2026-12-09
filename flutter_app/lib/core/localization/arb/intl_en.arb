@@ -521,5 +521,19 @@
   "@lessonsLeftChip": {"placeholders": {"left": {"type": "int"}, "total": {"type": "int"}}},
   "noticeLate": "Running late",
   "noticeAbsent": "Won’t come",
-  "noticeSent": "The tutor has been told"
+  "noticeSent": "The tutor has been told",
+  "aiQuizOpen": "Create with AI",
+  "aiQuizTitle": "AI quiz",
+  "aiQuizSourceLabel": "Topic or text",
+  "aiQuizSourceHint": "E.g. Present Simple, A1 — or paste a text from the textbook",
+  "aiQuizCount": "Number of questions",
+  "aiQuizLanguage": "Quiz language",
+  "aiQuizQuota": "This month: {used} of {limit}",
+  "@aiQuizQuota": {"placeholders": {"used": {"type": "int"}, "limit": {"type": "int"}}},
+  "aiQuizWorking": "AI is writing the quiz, up to a minute…",
+  "aiQuizCheckNote": "AI can make mistakes: check questions and answers before saving.",
+  "aiQuizCreate": "Create",
+  "errAiLimit": "This month's AI quiz limit is used up. It renews on the 1st.",
+  "errAiEmptyDraft": "AI couldn't write a quiz. Make the topic clearer or paste a study text.",
+  "errAiDisabled": "Creating quizzes with AI is unavailable right now."
 }

@@ -44,6 +44,23 @@ type Handler struct {
 	upload  DocumentUploader
 	enqueue QueueEnqueuer
 	maxSize int64
+	drafter *QuizDrafter // nil = no drafts (route answers AI_DISABLED)
+}
+
+// WithDrafter wires in quiz drafts by topic or text.
+func (h *Handler) WithDrafter(d *QuizDrafter) *Handler {
+	h.drafter = d
+	return h
+}
+
+// allow — общий шлюз ИИ для обработчика; false — ответ уже записан.
+func (h *Handler) allow(w http.ResponseWriter, r *http.Request, feature string) bool {
+	ctx := r.Context()
+	if err := h.svc.gate.Check(ctx, mw.UserIDFromCtx(ctx), mw.RoleFromCtx(ctx), feature); err != nil {
+		response.Error(w, err)
+		return false
+	}
+	return true
 }
 
 func NewHandler(svc *Service, upload DocumentUploader, enqueue QueueEnqueuer, maxDocSize int64) *Handler {
@@ -59,6 +76,9 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 
 		// Quiz generation (async)
 		r.Post("/documents/{docID}/generate-quiz", h.generateQuiz)
+		// Quiz draft by topic or text (sync) + this month's usage
+		r.Post("/quizzes/{quizID}/draft", h.draftQuiz)
+		r.Get("/me/quota", h.quota)
 		r.Get("/jobs/{jobID}", h.getJob)
 
 		// Quiz question feedback (Teacher Acceptance Rate)
@@ -95,6 +115,9 @@ func (h *Handler) uploadDocument(w http.ResponseWriter, r *http.Request) {
 	callerID := mw.UserIDFromCtx(r.Context())
 	if mw.RoleFromCtx(r.Context()) != domain.RoleTeacher {
 		response.Error(w, domain.NewError("FORBIDDEN", "only teachers can upload documents", domain.ErrForbidden))
+		return
+	}
+	if !h.allow(w, r, FeatureQuizFromDoc) {
 		return
 	}
 
@@ -216,6 +239,9 @@ func (h *Handler) generateQuiz(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, domain.NewError("FORBIDDEN", "only teachers can generate quizzes", domain.ErrForbidden))
 		return
 	}
+	if !h.allow(w, r, FeatureQuizFromDoc) {
+		return
+	}
 
 	docID, err := uuid.Parse(chi.URLParam(r, "docID"))
 	if err != nil {
@@ -290,6 +316,9 @@ func (h *Handler) getJob(w http.ResponseWriter, r *http.Request) {
 // ─── Sessions ─────────────────────────────────────────────────────────────────
 
 func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
+	if !h.allow(w, r, FeatureMentor) {
+		return
+	}
 	callerID := mw.UserIDFromCtx(r.Context())
 
 	var req struct {
@@ -345,6 +374,9 @@ func (h *Handler) getSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) sendMessage(w http.ResponseWriter, r *http.Request) {
+	if !h.allow(w, r, FeatureMentor) {
+		return
+	}
 	callerID := mw.UserIDFromCtx(r.Context())
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
@@ -375,6 +407,9 @@ func (h *Handler) sendMessage(w http.ResponseWriter, r *http.Request) {
 // ─── Writing ──────────────────────────────────────────────────────────────────
 
 func (h *Handler) checkWriting(w http.ResponseWriter, r *http.Request) {
+	if !h.allow(w, r, FeatureWriting) {
+		return
+	}
 	callerID := mw.UserIDFromCtx(r.Context())
 
 	var req struct {
@@ -570,4 +605,52 @@ func (h *Handler) recommendationExplain(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	response.OK(w, map[string]string{"explanation": text})
+}
+
+// ─── Quiz drafts ──────────────────────────────────────────────────────────────
+
+// POST /ai/quizzes/{quizID}/draft — черновик теста в формате вставки.
+func (h *Handler) draftQuiz(w http.ResponseWriter, r *http.Request) {
+	if h.drafter == nil {
+		response.Error(w, ErrAIDisabled)
+		return
+	}
+	quizID, err := uuid.Parse(chi.URLParam(r, "quizID"))
+	if err != nil {
+		response.Error(w, domain.NewError("VALIDATION", "invalid quiz id", domain.ErrValidation))
+		return
+	}
+	var req DraftRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.Error(w, domain.NewError("VALIDATION", "invalid body", domain.ErrValidation))
+		return
+	}
+	ctx := r.Context()
+	res, err := h.drafter.Draft(ctx, mw.UserIDFromCtx(ctx), mw.RoleFromCtx(ctx), quizID, req)
+	if err != nil {
+		response.Error(w, err)
+		return
+	}
+	response.OK(w, res)
+}
+
+type quotaItem struct {
+	Enabled bool `json:"enabled"`
+	Used    int  `json:"used"`
+	Limit   int  `json:"limit"`
+}
+
+// GET /ai/me/quota — включённые функции ИИ и использование лимита в этом месяце.
+func (h *Handler) quota(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	item := quotaItem{Enabled: h.drafter != nil && h.svc.gate.Enabled(FeatureQuizDraft)}
+	if item.Enabled {
+		used, limit, err := h.svc.gate.Quota(ctx, mw.UserIDFromCtx(ctx), FeatureQuizDraft)
+		if err != nil {
+			response.Error(w, err)
+			return
+		}
+		item.Used, item.Limit = used, limit
+	}
+	response.OK(w, map[string]quotaItem{FeatureQuizDraft: item})
 }

@@ -57,6 +57,19 @@ class QuizzesRepositoryImpl implements QuizzesRepository {
   );
 
   @override
+  Future<AiQuizDraft> draftWithAi(
+    String quizId, {
+    required String source,
+    required int count,
+    required String lang,
+  }) async => AiQuizDraft.fromJson(
+    await _api.draftWithAi(quizId, source: source, count: count, lang: lang),
+  );
+
+  @override
+  Future<AiQuota> aiQuota() async => AiQuota.fromJson(await _api.aiQuota());
+
+  @override
   Future<QuizStats> stats(String quizId) async =>
       QuizStats.fromJson(await _api.stats(_currentGroupId, quizId));
 

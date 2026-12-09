@@ -274,6 +274,12 @@ func (s *Server) setupRouter() {
 		aiObjectStore = noopAIStore{}
 	}
 
+	// Шлюз ИИ: функция работает, только если включена флагом APP_FEATURES и
+	// задан ключ OpenAI; лимиты — в месяц на пользователя.
+	aiGate := aifeature.NewGate(s.cfg.App.Features,
+		map[string]int{aifeature.FeatureQuizDraft: s.cfg.AI.QuizMonthlyLimit},
+		aiTokenRepo, openaiClient.IsConfigured)
+
 	s.aiSvc = aifeature.NewService(
 		aiDocRepo, aiJobRepo, aiSessRepo, aiTokenRepo,
 		aiMasteryRepo, aiGamifRepo, aiTopicRepo, aiQuizCreator, aiObjectStore,
@@ -285,7 +291,7 @@ func (s *Server) setupRouter() {
 			ChunkSize:        s.cfg.AI.ChunkSize,
 			ChunkOverlap:     s.cfg.AI.ChunkOverlap,
 		},
-	)
+	).WithGate(aiGate)
 
 	// Wire SM-2 observer now that aiService is ready.
 	quizService.SetObserver(s.aiSvc)
@@ -295,7 +301,8 @@ func (s *Server) setupRouter() {
 	if minioClient != nil {
 		aiUploader = minioClient
 	}
-	aiHandler := aifeature.NewHandler(s.aiSvc, aiUploader, &aiQueueEnqueuerAdapter{q: queueClient}, s.cfg.AI.MaxDocSizeBytes)
+	aiHandler := aifeature.NewHandler(s.aiSvc, aiUploader, &aiQueueEnqueuerAdapter{q: queueClient}, s.cfg.AI.MaxDocSizeBytes).
+		WithDrafter(aifeature.NewQuizDrafter(aiGate, openaiClient, quizRepo, aiTokenRepo, aiGenSessRepo))
 
 	// --- Маршруты ---
 	r.Handle("/metrics", promhttp.Handler())

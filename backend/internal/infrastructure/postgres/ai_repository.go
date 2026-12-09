@@ -239,6 +239,14 @@ func (r *AITokenRepository) MonthlyTokens(ctx context.Context, userID uuid.UUID)
 	return total, err
 }
 
+func (r *AITokenRepository) MonthlyCount(ctx context.Context, userID uuid.UUID, feature string) (int, error) {
+	var n int
+	err := r.db.GetContext(ctx, &n,
+		`SELECT COUNT(*) FROM ai_token_usage
+		 WHERE user_id=$1 AND feature=$2 AND created_at >= date_trunc('month', NOW())`, userID, feature)
+	return n, err
+}
+
 // ─── AIMasteryRepository ──────────────────────────────────────────────────────
 
 type AIMasteryRepository struct{ db *sqlx.DB }

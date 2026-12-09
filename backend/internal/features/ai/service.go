@@ -33,6 +33,13 @@ type Service struct {
 	recRepo  RecommendationRepository
 	ai       *oai.Client
 	cfg      ServiceConfig
+	gate     *Gate // nil = all AI features off
+}
+
+// WithGate wires in the AI gate (feature flags, roles, monthly limits).
+func (s *Service) WithGate(g *Gate) *Service {
+	s.gate = g
+	return s
 }
 
 type ServiceConfig struct {
@@ -796,7 +803,7 @@ func (s *Service) ExplainRecommendation(ctx context.Context, recID, teacherID uu
 		return "", domain.ErrForbidden
 	}
 
-	if !s.ai.IsConfigured() {
+	if !s.gate.Enabled(FeatureRecExplain) {
 		return rec.Reason, nil
 	}
 

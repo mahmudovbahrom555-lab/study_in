@@ -10,9 +10,10 @@ import (
 
 // Client is a thin wrapper over go-openai with cost tracking helpers.
 type Client struct {
-	c     *goopenai.Client
-	model string
-	embed string
+	c      *goopenai.Client
+	apiKey string
+	model  string
+	embed  string
 }
 
 // NewClient creates a new Client. model and embed default to gpt-4o-mini /
@@ -24,12 +25,13 @@ func NewClient(apiKey, model, embedModel string) *Client {
 	if embedModel == "" {
 		embedModel = ModelEmbedSmall
 	}
-	return &Client{c: goopenai.NewClient(apiKey), model: model, embed: embedModel}
+	return &Client{c: goopenai.NewClient(apiKey), apiKey: apiKey, model: model, embed: embedModel}
 }
 
 // IsConfigured returns false when the API key is not set (graceful degradation).
+// The SDK client itself is always built, so the key is what decides.
 func (c *Client) IsConfigured() bool {
-	return c != nil && c.c != nil
+	return c != nil && c.c != nil && c.apiKey != ""
 }
 
 // ─── Chat ─────────────────────────────────────────────────────────────────────
