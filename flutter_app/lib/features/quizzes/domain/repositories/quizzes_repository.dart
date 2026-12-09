@@ -25,6 +25,10 @@ abstract class QuizzesRepository {
     required bool isCorrect,
     int position,
   });
+
+  /// Тест, вставленный текстом: [dryRun] — только разбор для проверки.
+  Future<QuizImport> importText(String quizId, String text, {bool dryRun});
+  Future<QuizStats> stats(String quizId);
   Future<QuizAttempt> startAttempt(String quizId);
   Future<QuizResult> submitAttempt({
     required String quizId,

@@ -15,6 +15,8 @@ abstract class Routes {
   static String groupQuizzes(String id) => '/groups/$id/quizzes';
   static String quiz(String groupId, String quizId) =>
       '/groups/$groupId/quizzes/$quizId';
+  static String quizStats(String groupId, String quizId) =>
+      '/groups/$groupId/quizzes/$quizId/stats';
   static String quizAttempt(String groupId, String quizId) =>
       '/groups/$groupId/quizzes/$quizId/attempt';
   static String groupGrades(String groupId) => '/groups/$groupId/grades';

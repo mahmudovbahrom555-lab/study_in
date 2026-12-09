@@ -15,6 +15,8 @@ const (
 	// GradeKindHomework — оценка за ДЗ: ставится при проверке работы,
 	// меняется только там же (журнал её не правит и не удаляет).
 	GradeKindHomework GradeKind = "homework"
+	// GradeKindQuiz — результат теста: лучшая попытка, ставится автоматически.
+	GradeKindQuiz GradeKind = "quiz"
 )
 
 type Grade struct {
@@ -28,6 +30,7 @@ type Grade struct {
 	Comment      *string    `db:"comment"`
 	Kind         GradeKind  `db:"kind"`
 	AssignmentID *uuid.UUID `db:"assignment_id"`
+	QuizID       *uuid.UUID `db:"quiz_id"`
 	GradedAt     time.Time  `db:"graded_at"`
 	CreatedAt    time.Time  `db:"created_at"`
 	// StudentName заполняется в списках журнала (JOIN users).

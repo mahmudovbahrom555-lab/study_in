@@ -395,6 +395,10 @@ class _GradeTile extends StatelessWidget {
             const SizedBox(width: 8),
             _KindChip(label: l10n.homeworkShort),
           ],
+          if (grade.isQuiz) ...[
+            const SizedBox(width: 8),
+            _KindChip(label: l10n.quizShort),
+          ],
         ],
       ),
       subtitle: Column(

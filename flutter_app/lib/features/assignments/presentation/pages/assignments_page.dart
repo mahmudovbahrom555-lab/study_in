@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/remote_config/remote_config.dart';
+import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -35,7 +37,20 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
     final isTeacher = ref.watch(authProvider).user?.role == 'teacher';
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.tabAssignments)),
+      appBar: AppBar(
+        title: Text(context.l10n.tabAssignments),
+        actions: [
+          // Тесты — рядом с домашкой (владельцы 2026-12-09), пока функция
+          // включена на сервере (APP_FEATURES=quizzes).
+          if (ref.watch(remoteConfigProvider).isEnabled(Feature.quizzes))
+            TextButton.icon(
+              icon: const Icon(LucideIcons.clipboardCheck, size: 18),
+              label: Text(context.l10n.tabQuizzes),
+              onPressed: () =>
+                  context.push(Routes.groupQuizzes(widget.groupId)),
+            ),
+        ],
+      ),
       floatingActionButton: isTeacher
           ? FloatingActionButton(
               tooltip: context.l10n.createAssignment,

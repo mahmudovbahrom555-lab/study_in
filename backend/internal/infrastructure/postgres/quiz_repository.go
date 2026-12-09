@@ -196,15 +196,37 @@ func (r *QuizRepository) CountAttempts(ctx context.Context, quizID, studentID uu
 	return count, nil
 }
 
+// FinishAttempt завершает попытку и ставит результат в журнал оценок одной
+// транзакцией. В журнале — лучшая попытка ученика по этому тесту.
 func (r *QuizRepository) FinishAttempt(ctx context.Context, id uuid.UUID, score, maxScore int16) error {
-	now := time.Now()
-	_, err := r.db.ExecContext(ctx,
-		`UPDATE quiz_attempts SET finished_at=$1, score=$2, max_score=$3 WHERE id=$4`,
-		now, score, maxScore, id)
+	tx, err := r.db.BeginTxx(ctx, nil)
 	if err != nil {
+		return fmt.Errorf("QuizRepository.FinishAttempt begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }() // после Commit — no-op
+	now := time.Now()
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE quiz_attempts SET finished_at=$1, score=$2, max_score=$3 WHERE id=$4`,
+		now, score, maxScore, id); err != nil {
 		return fmt.Errorf("QuizRepository.FinishAttempt: %w", err)
 	}
-	return nil
+	if maxScore > 0 {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO grades (id, group_id, student_id, teacher_id, subject, value, max_value,
+			                    kind, quiz_id, graded_at, created_at)
+			SELECT gen_random_uuid(), q.group_id, a.student_id, q.teacher_id, LEFT(q.title, 100),
+			       $1::numeric, $2::numeric, 'quiz', q.id, $3, $3
+			FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id
+			WHERE a.id = $4
+			ON CONFLICT (quiz_id, student_id) WHERE quiz_id IS NOT NULL
+			DO UPDATE SET value = EXCLUDED.value, max_value = EXCLUDED.max_value,
+			              subject = EXCLUDED.subject, graded_at = EXCLUDED.graded_at
+			WHERE EXCLUDED.value / EXCLUDED.max_value >= grades.value / NULLIF(grades.max_value, 0)`,
+			score, maxScore, now, id); err != nil {
+			return fmt.Errorf("QuizRepository.FinishAttempt journal: %w", err)
+		}
+	}
+	return tx.Commit()
 }
 
 func (r *QuizRepository) SaveAnswers(ctx context.Context, answers []*domain.StudentAnswer) error {
@@ -229,4 +251,52 @@ func (r *QuizRepository) GetAnswers(ctx context.Context, attemptID uuid.UUID) ([
 		return nil, fmt.Errorf("QuizRepository.GetAnswers: %w", err)
 	}
 	return ans, nil
+}
+
+func (r *QuizRepository) StudentResults(ctx context.Context, quizID uuid.UUID) ([]quizzes.StudentResult, error) {
+	var out []quizzes.StudentResult
+	err := r.db.SelectContext(ctx, &out, `
+		SELECT a.student_id, u.name, MAX(a.score) AS best, MAX(a.max_score) AS max_score, COUNT(*) AS attempts
+		FROM quiz_attempts a JOIN users u ON u.id = a.student_id
+		WHERE a.quiz_id = $1 AND a.finished_at IS NOT NULL
+		GROUP BY a.student_id, u.name
+		ORDER BY u.name`, quizID)
+	if err != nil {
+		return nil, fmt.Errorf("QuizRepository.StudentResults: %w", err)
+	}
+	return out, nil
+}
+
+// QuestionStats считает по лучшей попытке каждого ученика — иначе ученик с
+// тремя попытками весил бы втрое больше.
+func (r *QuizRepository) QuestionStats(ctx context.Context, quizID uuid.UUID) ([]quizzes.QuestionStat, error) {
+	var out []quizzes.QuestionStat
+	err := r.db.SelectContext(ctx, &out, `
+		WITH best AS (
+			SELECT DISTINCT ON (student_id) id
+			FROM quiz_attempts
+			WHERE quiz_id = $1 AND finished_at IS NOT NULL
+			ORDER BY student_id, score DESC, finished_at DESC
+		)
+		SELECT q.id AS question_id, q.body,
+		       COUNT(sa.attempt_id) AS answered,
+		       COUNT(*) FILTER (WHERE o.is_correct) AS correct
+		FROM questions q
+		LEFT JOIN student_answers sa ON sa.question_id = q.id AND sa.attempt_id IN (SELECT id FROM best)
+		LEFT JOIN options o ON o.id = sa.option_id
+		WHERE q.quiz_id = $1
+		GROUP BY q.id, q.body, q.position
+		ORDER BY q.position, q.id`, quizID)
+	if err != nil {
+		return nil, fmt.Errorf("QuizRepository.QuestionStats: %w", err)
+	}
+	return out, nil
+}
+
+func (r *QuizRepository) CountGroupStudents(ctx context.Context, groupID uuid.UUID) (int, error) {
+	var n int
+	if err := r.db.GetContext(ctx, &n, `SELECT COUNT(*) FROM group_members WHERE group_id = $1`, groupID); err != nil {
+		return 0, fmt.Errorf("QuizRepository.CountGroupStudents: %w", err)
+	}
+	return n, nil
 }

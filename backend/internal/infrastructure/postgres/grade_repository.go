@@ -25,11 +25,13 @@ func NewGradeRepository(db *sqlx.DB) grades.Repository {
 // задания не показываются; при восстановлении задания вернутся.
 const gradeSelect = `
 	SELECT g.id, g.group_id, g.student_id, g.teacher_id, g.subject, g.value, g.max_value,
-	       g.comment, g.kind, g.assignment_id, g.graded_at, g.created_at, u.name AS student_name
+	       g.comment, g.kind, g.assignment_id, g.quiz_id, g.graded_at, g.created_at, u.name AS student_name
 	FROM grades g
 	JOIN users u ON u.id = g.student_id
 	LEFT JOIN assignments a ON a.id = g.assignment_id
-	WHERE (g.assignment_id IS NULL OR a.deleted_at IS NULL)`
+	LEFT JOIN quizzes qz ON qz.id = g.quiz_id
+	WHERE (g.assignment_id IS NULL OR a.deleted_at IS NULL)
+	  AND (g.quiz_id IS NULL OR qz.deleted_at IS NULL)`
 
 func (r *GradeRepository) Create(ctx context.Context, g *domain.Grade) error {
 	_, err := r.db.NamedExecContext(ctx, `

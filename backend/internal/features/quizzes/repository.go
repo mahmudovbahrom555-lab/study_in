@@ -30,6 +30,12 @@ type Repository interface {
 	ListOptions(ctx context.Context, questionID uuid.UUID) ([]*domain.Option, error)
 	DeleteOption(ctx context.Context, id uuid.UUID) error
 
+	// Stats — сводка для репетитора: лучшая попытка каждого ученика и доля
+	// верных ответов по каждому вопросу.
+	StudentResults(ctx context.Context, quizID uuid.UUID) ([]StudentResult, error)
+	QuestionStats(ctx context.Context, quizID uuid.UUID) ([]QuestionStat, error)
+	CountGroupStudents(ctx context.Context, groupID uuid.UUID) (int, error)
+
 	// Attempts
 	CreateAttempt(ctx context.Context, a *domain.QuizAttempt) error
 	GetAttempt(ctx context.Context, id uuid.UUID) (*domain.QuizAttempt, error)
