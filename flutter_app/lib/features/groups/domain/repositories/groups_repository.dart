@@ -50,6 +50,9 @@ abstract class GroupsRepository {
     PaymentStatus status,
   );
 
+  /// Ученик сообщает репетитору о сегодняшнем уроке: [kind] — late / absent.
+  Future<void> lessonNotice(String groupId, String kind);
+
   /// Абонемент: [lessons] оплаченных занятий с сегодняшнего дня; 0 — снять.
   Future<void> setPackage(String groupId, String studentId, int lessons);
 }

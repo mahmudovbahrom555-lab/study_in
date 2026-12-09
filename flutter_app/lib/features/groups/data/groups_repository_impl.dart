@@ -137,6 +137,10 @@ class GroupsRepositoryImpl implements GroupsRepository {
   ) => _api.updatePayment(groupId, studentId, status.toJson());
 
   @override
+  Future<void> lessonNotice(String groupId, String kind) =>
+      _api.lessonNotice(groupId, kind);
+
+  @override
   Future<void> setPackage(String groupId, String studentId, int lessons) =>
       _api.setPackage(groupId, studentId, lessons);
 }
