@@ -20,6 +20,7 @@ const maxFileSize = 50 << 20 // 50 MB — вложения учителя к з�
 const MaxSubmissionFiles = 5
 
 type Service struct {
+	events EventNotifier
 	repo   Repository
 	groups GroupChecker
 	signer Signer
@@ -62,6 +63,13 @@ func (s *Service) CreateAssignment(ctx context.Context, teacherID, groupID uuid.
 	}
 	if err := s.repo.CreateAssignment(ctx, a); err != nil {
 		return nil, fmt.Errorf("assignments.CreateAssignment: %w", err)
+	}
+	if s.events != nil {
+		if members, err := s.groups.ListMembers(ctx, groupID); err == nil {
+			for _, m := range members {
+				s.notify(ctx, m.StudentID, "new_assignment", map[string]string{"group": g.Name, "title": a.Title})
+			}
+		}
 	}
 	return a, nil
 }
@@ -271,6 +279,10 @@ func (s *Service) Submit(ctx context.Context, assignmentID, studentID uuid.UUID,
 	if err := s.repo.SaveSubmission(ctx, sub, req.FileIDs); err != nil {
 		return nil, fmt.Errorf("assignments.Submit: %w", err)
 	}
+	// Только первая сдача: правки той же работы не засыпают репетитора сообщениями.
+	if existing == nil && s.events != nil {
+		s.notifySubmitted(ctx, a, studentID)
+	}
 	return sub, nil
 }
 
@@ -356,6 +368,9 @@ func (s *Service) Grade(ctx context.Context, submissionID, teacherID uuid.UUID, 
 	sub.Grade = &req.Grade
 	sub.TeacherNote = req.Note
 	sub.GradedAt = &now
+	s.notify(ctx, sub.StudentID, "homework_graded", map[string]string{
+		"title": a.Title, "score": fmt.Sprintf("%d/100", req.Grade),
+	})
 	return sub, nil
 }
 
@@ -423,4 +438,20 @@ func sanitizeFilename(name string) string {
 	name = filepath.Base(name)
 	name = strings.ReplaceAll(name, "..", "")
 	return name
+}
+
+func (s *Service) notifySubmitted(ctx context.Context, a *domain.Assignment, studentID uuid.UUID) {
+	g, err := s.groups.GetGroupByID(ctx, a.GroupID)
+	if err != nil || g == nil {
+		return
+	}
+	name := ""
+	if members, err := s.groups.ListMembers(ctx, a.GroupID); err == nil {
+		for _, m := range members {
+			if m.StudentID == studentID {
+				name = m.Name
+			}
+		}
+	}
+	s.notify(ctx, a.TeacherID, "homework_submitted", map[string]string{"student": name, "group": g.Name, "title": a.Title})
 }

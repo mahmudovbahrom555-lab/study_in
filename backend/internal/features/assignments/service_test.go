@@ -217,6 +217,15 @@ func (mg *memGroups) GetGroupByID(_ context.Context, id uuid.UUID) (*domain.Grou
 	cp := *g
 	return &cp, nil
 }
+func (mg *memGroups) ListMembers(_ context.Context, gid uuid.UUID) ([]*domain.GroupMemberDetail, error) {
+	var out []*domain.GroupMemberDetail
+	for _, m := range mg.members {
+		if m.GroupID == gid {
+			out = append(out, &domain.GroupMemberDetail{GroupMember: *m, Name: "Ali"})
+		}
+	}
+	return out, nil
+}
 func (mg *memGroups) GetMember(_ context.Context, gid, uid uuid.UUID) (*domain.GroupMember, error) {
 	m, ok := mg.members[gid.String()+":"+uid.String()]
 	if !ok {
@@ -503,4 +512,47 @@ func TestMySubmission_ReturnsFiles(t *testing.T) {
 	require.NotNil(t, sub)
 	require.Len(t, files, 1)
 	assert.Equal(t, f, files[0].ID)
+}
+
+type event struct {
+	user uuid.UUID
+	kind string
+	p    map[string]string
+}
+
+type recNotifier struct{ events []event }
+
+func (r *recNotifier) Notify(_ context.Context, u uuid.UUID, kind string, p map[string]string) error {
+	r.events = append(r.events, event{u, kind, p})
+	return nil
+}
+
+func TestEvents_AssignmentSubmitGrade(t *testing.T) {
+	svc, _, gid := buildSvc()
+	rec := &recNotifier{}
+	svc.WithEvents(rec)
+	ctx := context.Background()
+
+	a, err := svc.CreateAssignment(ctx, teacherID, gid, assignments.CreateAssignmentRequest{Title: "Essay"})
+	require.NoError(t, err)
+	require.Len(t, rec.events, 1)
+	assert.Equal(t, event{studentID, "new_assignment", map[string]string{"group": "", "title": "Essay"}}, rec.events[0])
+
+	c := "done"
+	sub, err := svc.Submit(ctx, a.ID, studentID, assignments.SubmitRequest{Comment: &c})
+	require.NoError(t, err)
+	require.Len(t, rec.events, 2)
+	assert.Equal(t, teacherID, rec.events[1].user)
+	assert.Equal(t, "homework_submitted", rec.events[1].kind)
+	assert.Equal(t, "Ali", rec.events[1].p["student"])
+
+	c2 := "fixed"
+	_, err = svc.Submit(ctx, a.ID, studentID, assignments.SubmitRequest{Comment: &c2})
+	require.NoError(t, err)
+	assert.Len(t, rec.events, 2, "правка работы не дублирует уведомление")
+
+	_, err = svc.Grade(ctx, sub.ID, teacherID, assignments.GradeRequest{Grade: 90})
+	require.NoError(t, err)
+	require.Len(t, rec.events, 3)
+	assert.Equal(t, event{studentID, "homework_graded", map[string]string{"title": "Essay", "score": "90/100"}}, rec.events[2])
 }

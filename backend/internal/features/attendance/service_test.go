@@ -99,6 +99,11 @@ type memGroups struct {
 	groups  map[uuid.UUID]*domain.Group
 	members map[memberKey]struct{}
 	names   map[uuid.UUID]string
+	parents map[uuid.UUID][]domain.ParentRef
+}
+
+func (mg *memGroups) ListParents(_ context.Context, sid uuid.UUID) ([]domain.ParentRef, error) {
+	return mg.parents[sid], nil
 }
 
 func (mg *memGroups) add(gid, sid uuid.UUID, name string) {
@@ -326,4 +331,28 @@ func TestDelete_ForbiddenForOtherTeacher(t *testing.T) {
 	svc, gid, _, _ := buildSvc()
 	a := mark(t, svc, gid, studentID, domain.AttendanceAbsent)
 	assert.ErrorIs(t, svc.Delete(context.Background(), a.ID, uuid.New()), domain.ErrForbidden)
+}
+
+type rec struct{ got []string }
+
+func (r *rec) Notify(_ context.Context, u uuid.UUID, kind string, p map[string]string) error {
+	r.got = append(r.got, u.String()+"|"+kind+"|"+p["student"]+"|"+p["status"])
+	return nil
+}
+
+func TestEvents_ParentToldOnceAboutAbsence(t *testing.T) {
+	svc, gid, mg, _ := buildSvc()
+	parent := uuid.New()
+	mg.parents = map[uuid.UUID][]domain.ParentRef{studentID: {{ID: parent}}}
+	r := &rec{}
+	svc.WithEvents(r)
+
+	mark(t, svc, gid, studentID, domain.AttendancePresent)
+	assert.Empty(t, r.got, "присутствовал — молчим")
+	mark(t, svc, gid, studentID, domain.AttendanceAbsent)
+	assert.Equal(t, []string{parent.String() + "|child_absent|Bekzod|absent"}, r.got)
+	mark(t, svc, gid, studentID, domain.AttendanceAbsent)
+	assert.Len(t, r.got, 1, "повторная отметка того же пропуска — без второго сообщения")
+	mark(t, svc, gid, student2, domain.AttendanceAbsent)
+	assert.Len(t, r.got, 1, "у Азизы нет привязанного родителя")
 }

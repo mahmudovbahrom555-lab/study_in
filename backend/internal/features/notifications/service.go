@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -13,8 +14,23 @@ const timeFormat = "2006-01-02T15:04:05Z07:00"
 
 // Service handles in-app notifications and push delivery.
 type Service struct {
-	repo    Repository
-	enqueue TaskEnqueuer
+	repo     Repository
+	enqueue  TaskEnqueuer
+	telegram TelegramSender
+	openURL  string
+}
+
+// TelegramSender — бот MaMu: сообщение в чат человека, который входил через
+// него (чат найден по номеру телефона). false — такого чата нет.
+type TelegramSender interface {
+	SendToPhone(ctx context.Context, phone, text, buttonURL string) (bool, error)
+}
+
+// WithTelegram дублирует уведомления в Telegram — push в приложении пока нет,
+// а бот у большинства уже открыт (через него приходит код входа).
+func (s *Service) WithTelegram(t TelegramSender, openURL string) *Service {
+	s.telegram, s.openURL = t, openURL
+	return s
 }
 
 func NewService(repo Repository, enqueue TaskEnqueuer) *Service {
@@ -56,7 +72,42 @@ func (s *Service) Send(ctx context.Context, userID uuid.UUID, title, body string
 	for _, tok := range tokens {
 		_ = s.enqueue.EnqueuePush(ctx, tok, title, body, data)
 	}
+	s.toTelegram(ctx, userID, title, body)
 	return nil
+}
+
+// Notify — событие для пользователя: текст на его языке, в приложении и в
+// Telegram. Ошибка доставки не должна ломать действие, которое его вызвало —
+// вызывающие её только журналируют.
+func (s *Service) Notify(ctx context.Context, userID uuid.UUID, kind string, params map[string]string) error {
+	lang, _, err := s.repo.Contact(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if kind == string(KindChildAbsent) {
+		params["status"] = StatusWord(params["status"], string(lang))
+	}
+	title, body, ok := render(Kind(kind), string(lang), params)
+	if !ok {
+		return fmt.Errorf("notifications: unknown kind %q", kind)
+	}
+	return s.Send(ctx, userID, title, body, map[string]string{"type": string(kind)})
+}
+
+// toTelegram отправляет в фоне: медленный Telegram не задерживает запрос.
+func (s *Service) toTelegram(ctx context.Context, userID uuid.UUID, title, body string) {
+	if s.telegram == nil {
+		return
+	}
+	_, phone, err := s.repo.Contact(ctx, userID)
+	if err != nil || phone == nil || *phone == "" {
+		return
+	}
+	go func(phone string) {
+		tctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		_, _ = s.telegram.SendToPhone(tctx, phone, title+"\n"+body, s.openURL)
+	}(*phone)
 }
 
 // List returns unread notifications for the caller.

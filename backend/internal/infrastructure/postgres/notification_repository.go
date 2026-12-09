@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -87,4 +89,20 @@ func (r *NotificationRepository) ListDeviceTokens(ctx context.Context, userID uu
 		return nil, fmt.Errorf("postgres ListDeviceTokens: %w", err)
 	}
 	return tokens, nil
+}
+
+func (r *NotificationRepository) Contact(ctx context.Context, userID uuid.UUID) (domain.Language, *string, error) {
+	var row struct {
+		Language domain.Language `db:"language"`
+		Phone    *string         `db:"phone"`
+	}
+	err := r.db.GetContext(ctx, &row,
+		`SELECT language, phone FROM users WHERE id = $1 AND deleted_at IS NULL AND is_active`, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil, nil
+	}
+	if err != nil {
+		return "", nil, fmt.Errorf("NotificationRepository.Contact: %w", err)
+	}
+	return row.Language, row.Phone, nil
 }

@@ -16,6 +16,8 @@ type Repository interface {
 	MarkRead(ctx context.Context, notificationID, userID uuid.UUID) error
 	MarkAllRead(ctx context.Context, userID uuid.UUID) error
 	CountUnread(ctx context.Context, userID uuid.UUID) (int, error)
+	// Contact — язык уведомлений и телефон (по нему находим чат Telegram).
+	Contact(ctx context.Context, userID uuid.UUID) (lang domain.Language, phone *string, err error)
 
 	// Device tokens
 	UpsertDeviceToken(ctx context.Context, userID uuid.UUID, token, platform string) error
