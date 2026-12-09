@@ -166,7 +166,11 @@ class ParsedQuestion {
 
 /// Черновик теста от ИИ — текст в формате вставки — и лимит на месяц.
 class AiQuizDraft {
-  const AiQuizDraft({required this.text, required this.used, required this.limit});
+  const AiQuizDraft({
+    required this.text,
+    required this.used,
+    required this.limit,
+  });
 
   factory AiQuizDraft.fromJson(Map<String, dynamic> j) => AiQuizDraft(
     text: j['text'] as String? ?? '',
@@ -183,7 +187,11 @@ class AiQuizDraft {
 
 /// Сколько тестов от ИИ использовано в этом месяце. [limit] 0 — без лимита.
 class AiQuota {
-  const AiQuota({required this.enabled, required this.used, required this.limit});
+  const AiQuota({
+    required this.enabled,
+    required this.used,
+    required this.limit,
+  });
 
   factory AiQuota.fromJson(Map<String, dynamic> j) {
     final q = j['quiz_draft'] as Map<String, dynamic>? ?? const {};
