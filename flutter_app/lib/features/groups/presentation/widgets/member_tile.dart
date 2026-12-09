@@ -111,7 +111,10 @@ class _PaymentChip extends StatelessWidget {
     // Есть абонемент — показываем остаток: это и есть статус оплаты.
     final (label, color) = left != null
         ? (
-            context.l10n.lessonsLeftChip(left < 0 ? 0 : left, packageLessons ?? 0),
+            context.l10n.lessonsLeftChip(
+              left < 0 ? 0 : left,
+              packageLessons ?? 0,
+            ),
             left <= 1
                 ? AppColors.error
                 : left <= 3
