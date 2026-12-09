@@ -452,7 +452,7 @@
   "quizHardQuestions": "Самые трудные вопросы",
   "quizCorrectOf": "Верно: {correct} из {answered}",
   "quizStudents": "Ученики",
-  "lessonsLeftChip": "Осталось {left} из {total}",
+  "lessonsLeftChip": "{left} из {total}",
   "lessonPackage": "Абонемент",
   "lessonPackageHint": "Сколько занятий оплачено — остаток приложение считает само",
   "lessonPackageDialogHint": "Оплаченные занятия с сегодняшнего дня. «Был» и «опоздал» списываются сами; 0 — снять абонемент.",
