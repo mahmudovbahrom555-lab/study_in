@@ -112,8 +112,10 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
             ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      // Вся страница прокручивается: шапка группы (описание, расписание,
+      // плитки) на узком экране выше самого экрана — раньше прокручивался
+      // только список участников, и шапка обрезалась (Redmi, 2026-12-09).
+      body: ListView(
         children: [
           _GroupInfoCard(group: group, isOwner: isOwner),
           ScheduleCard(group: group, isOwner: isOwner),
@@ -128,51 +130,62 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          Expanded(
-            child: membersAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => ErrorView(
+          ...membersAsync.when(
+            loading: () => const [
+              Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ],
+            error: (e, _) => [
+              ErrorView(
                 error: e,
                 onRetry: () => ref.invalidate(membersProvider(widget.groupId)),
               ),
-              data: (members) => members.isEmpty
-                  ? Center(child: Text(context.l10n.noMembers))
-                  : ListView.builder(
-                      itemCount: members.length,
-                      itemBuilder: (context, i) => MemberTile(
-                        member: members[i],
+            ],
+            data: (members) => members.isEmpty
+                ? [
+                    Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Center(child: Text(context.l10n.noMembers)),
+                    ),
+                  ]
+                : [
+                    for (final m in members)
+                      MemberTile(
+                        member: m,
                         isOwner: isOwner,
                         onRemove: isOwner
-                            ? () => _confirmRemove(context, members[i])
+                            ? () => _confirmRemove(context, m)
                             : null,
                         onReport:
                             isOwner ||
-                                members[i].studentId == authState.user?.id
+                                m.studentId == authState.user?.id
                             ? null
                             : () => showReportSheet(
                                 context,
                                 ref,
                                 target: ReportTarget.user,
-                                targetId: members[i].studentId,
+                                targetId: m.studentId,
                               ),
                         onPaymentTap: isOwner
                             ? (status) => ref
                                   .read(
                                     membersProvider(widget.groupId).notifier,
                                   )
-                                  .updatePayment(members[i].studentId, status)
+                                  .updatePayment(m.studentId, status)
                             : null,
                         onPackage: isOwner
                             ? (n) => ref
                                   .read(
                                     membersProvider(widget.groupId).notifier,
                                   )
-                                  .setPackage(members[i].studentId, n)
+                                  .setPackage(m.studentId, n)
                             : null,
                       ),
-                    ),
-            ),
+                  ],
           ),
+          const SizedBox(height: 24),
         ],
       ),
     );
