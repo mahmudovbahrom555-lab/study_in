@@ -28,6 +28,17 @@ abstract class QuizzesRepository {
 
   /// Тест, вставленный текстом: [dryRun] — только разбор для проверки.
   Future<QuizImport> importText(String quizId, String text, {bool dryRun});
+
+  /// Черновик теста от ИИ по теме или тексту [source]; [lang] — ru | uz | en.
+  Future<AiQuizDraft> draftWithAi(
+    String quizId, {
+    required String source,
+    required int count,
+    required String lang,
+  });
+
+  /// Лимит тестов от ИИ на этот месяц.
+  Future<AiQuota> aiQuota();
   Future<QuizStats> stats(String quizId);
   Future<QuizAttempt> startAttempt(String quizId);
   Future<QuizResult> submitAttempt({

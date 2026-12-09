@@ -56,6 +56,26 @@ class QuizzesApi {
     return resp.data!['data'] as Map<String, dynamic>;
   }
 
+  /// ИИ отвечает дольше обычного запроса: 20 вопросов — до минуты.
+  Future<Map<String, dynamic>> draftWithAi(
+    String quizId, {
+    required String source,
+    required int count,
+    required String lang,
+  }) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/ai/quizzes/$quizId/draft',
+      data: {'source': source, 'count': count, 'lang': lang},
+      options: Options(receiveTimeout: const Duration(seconds: 90)),
+    );
+    return resp.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> aiQuota() async {
+    final resp = await _dio.get<Map<String, dynamic>>('/ai/me/quota');
+    return resp.data!['data'] as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> stats(String groupId, String quizId) async {
     final resp = await _dio.get<Map<String, dynamic>>(
       '/groups/$groupId/quizzes/$quizId/stats',
