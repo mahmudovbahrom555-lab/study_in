@@ -194,6 +194,9 @@ class GroupsApi {
   Future<void> removeMember(String groupId, String studentId) =>
       _dio.delete<void>('/groups/$groupId/members/$studentId');
 
+  Future<void> lessonNotice(String groupId, String kind) =>
+      _dio.post<void>('/groups/$groupId/lesson-notice', data: {'kind': kind});
+
   Future<void> setPackage(String groupId, String studentId, int lessons) =>
       _dio.put<void>(
         '/groups/$groupId/members/$studentId/package',

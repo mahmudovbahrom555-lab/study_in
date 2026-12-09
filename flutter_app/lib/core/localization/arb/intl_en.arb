@@ -518,5 +518,8 @@
   "lessonPackageCount": "Number of lessons",
   "absenceBurns": "A missed lesson is deducted",
   "absenceBurnsHint": "For lesson packages: an absence without a good reason counts as a lesson",
-  "@lessonsLeftChip": {"placeholders": {"left": {"type": "int"}, "total": {"type": "int"}}}
+  "@lessonsLeftChip": {"placeholders": {"left": {"type": "int"}, "total": {"type": "int"}}},
+  "noticeLate": "Running late",
+  "noticeAbsent": "Won’t come",
+  "noticeSent": "The tutor has been told"
 }

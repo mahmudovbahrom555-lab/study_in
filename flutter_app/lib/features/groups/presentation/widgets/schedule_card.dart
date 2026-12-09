@@ -54,6 +54,29 @@ class ScheduleCard extends ConsumerWidget {
                   )
                 : null,
           ),
+          // Урок сегодня — ученик может предупредить репетитора (идея Асили №5).
+          if (!isOwner && hasSlots && _lessonToday(slots)) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(LucideIcons.clock, size: 18),
+                    label: Text(l10n.noticeLate),
+                    onPressed: () => _notice(context, ref, group.id, 'late'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(LucideIcons.calendarX, size: 18),
+                    label: Text(l10n.noticeAbsent),
+                    onPressed: () => _notice(context, ref, group.id, 'absent'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           if (url != null)
             FilledButton.icon(
               icon: const Icon(LucideIcons.video),
@@ -66,6 +89,28 @@ class ScheduleCard extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// Есть ли занятие сегодня по Ташкенту (расписание хранится в его времени).
+bool _lessonToday(List<ScheduleSlot> slots) {
+  final weekday = DateTime.now().toUtc().add(const Duration(hours: 5)).weekday;
+  return slots.any((s) => s.weekday == weekday);
+}
+
+Future<void> _notice(
+  BuildContext context,
+  WidgetRef ref,
+  String groupId,
+  String kind,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final sent = context.l10n.noticeSent;
+  try {
+    await ref.read(groupsRepositoryProvider).lessonNotice(groupId, kind);
+    messenger.showSnackBar(SnackBar(content: Text(sent)));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
   }
 }
 
