@@ -142,6 +142,7 @@ func (s *Server) setupRouter() {
 
 	// Telegram-бот: коды входа бесплатно, вместо SMS.
 	var tgHandler *tgbot.Handler
+	var tgNotify *tgbot.Service // уведомления дублируются в бот (ниже, с notifications)
 	// Жалобы сохраняются всегда; сообщение владельцам с кнопками — если настроен бот.
 	complaintService := complaints.NewService(postgres.NewComplaintRepository(s.db))
 	if tc := s.cfg.Telegram; tc.BotToken != "" && tc.WebhookSecret != "" {
@@ -150,6 +151,7 @@ func (s *Server) setupRouter() {
 			WithAdmins(tc.AdminChatIDs).
 			WithCallbacks(complaintService)
 		complaintService.WithNotifier(tgService)
+		tgNotify = tgService
 		authService.WithTelegram(tgService, "https://t.me/"+tc.BotUsername)
 		tgHandler = tgbot.NewHandler(tgService, tc.WebhookSecret)
 		if tc.WebhookURL != "" {
@@ -231,6 +233,14 @@ func (s *Server) setupRouter() {
 	notifRepo := postgres.NewNotificationRepository(s.db)
 	notifService := notifications.NewService(notifRepo, &pushEnqueuer{q: queueClient})
 	groupService.WithNotifier(notifService) // заявка ребёнка → родителю
+	if tgNotify != nil {
+		notifService.WithTelegram(tgNotify, "https://mamu.education")
+	}
+	// События: заявка → репетитору, задание и проверка → ученику, сдача →
+	// репетитору, пропуск/опоздание → родителю.
+	groupService.WithEvents(notifService)
+	assignService.WithEvents(notifService)
+	attendanceService.WithEvents(notifService)
 	notifHandler := notifications.NewHandler(notifService)
 
 	// ── AI layer ────────────────────────────────────────────────────────────────

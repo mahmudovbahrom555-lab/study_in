@@ -18,6 +18,11 @@ type mockRepo struct {
 	tokens        map[string][]string // userID → tokens
 }
 
+func (r *mockRepo) Contact(_ context.Context, _ uuid.UUID) (domain.Language, *string, error) {
+	phone := "+998901112233"
+	return domain.LanguageRu, &phone, nil
+}
+
 func newMockRepo() *mockRepo {
 	return &mockRepo{tokens: map[string][]string{}}
 }

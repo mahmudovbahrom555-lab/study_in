@@ -48,6 +48,7 @@ type FileGetter interface {
 type GroupChecker interface {
 	GetGroupByID(ctx context.Context, id uuid.UUID) (*domain.Group, error)
 	GetMember(ctx context.Context, groupID, userID uuid.UUID) (*domain.GroupMember, error)
+	ListMembers(ctx context.Context, groupID uuid.UUID) ([]*domain.GroupMemberDetail, error)
 }
 
 // Signer генерирует подписанные URL для MinIO.

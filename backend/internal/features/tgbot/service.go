@@ -228,3 +228,20 @@ func (s *Service) handleCallback(ctx context.Context, q *CallbackQuery) error {
 	text := q.Message.Text + "\n\n" + res.Note
 	return s.bot.EditMessageText(ctx, q.Message.Chat.ID, q.Message.MessageID, text, keyboard)
 }
+
+// SendToPhone — сообщение пользователю, который делился номером с ботом, с
+// кнопкой «Открыть MaMu». false — бот этого номера не знает.
+func (s *Service) SendToPhone(ctx context.Context, phone, text, buttonURL string) (bool, error) {
+	chatID, ok, err := s.repo.ChatByPhone(ctx, NormalizePhone(phone))
+	if err != nil || !ok {
+		return false, err
+	}
+	var markup any
+	if buttonURL != "" {
+		markup = map[string]any{"inline_keyboard": [][]map[string]string{{{"text": "MaMu Learn", "url": buttonURL}}}}
+	}
+	if err := s.bot.SendMessage(ctx, chatID, text, markup); err != nil {
+		return false, err
+	}
+	return true, nil
+}

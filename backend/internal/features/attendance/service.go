@@ -11,6 +11,7 @@ import (
 )
 
 type Service struct {
+	events EventNotifier
 	repo   Repository
 	groups GroupChecker
 }
@@ -36,11 +37,13 @@ func (s *Service) Mark(ctx context.Context, teacherID, groupID uuid.UUID, req Ma
 		return nil, err
 	}
 
+	before := s.statusesOn(ctx, groupID, date)
 	a := newRecord(groupID, req.StudentID, teacherID, date, req.Status)
 	a.Note = req.Note
 	if err := s.repo.Upsert(ctx, a); err != nil {
 		return nil, fmt.Errorf("attendance.Mark: %w", err)
 	}
+	s.notifyParents(ctx, groupID, date, before, []*domain.Attendance{a})
 	return a, nil
 }
 
@@ -77,9 +80,11 @@ func (s *Service) MarkMany(ctx context.Context, teacherID, groupID uuid.UUID, re
 		list = append(list, newRecord(groupID, mk.StudentID, teacherID, date, mk.Status))
 	}
 
+	before := s.statusesOn(ctx, groupID, date)
 	if err := s.repo.UpsertMany(ctx, list); err != nil {
 		return nil, fmt.Errorf("attendance.MarkMany: %w", err)
 	}
+	s.notifyParents(ctx, groupID, date, before, list)
 	return list, nil
 }
 
@@ -181,5 +186,62 @@ func newRecord(groupID, studentID, teacherID uuid.UUID, date time.Time, status d
 		Status:     status,
 		CreatedAt:  now,
 		UpdatedAt:  now,
+	}
+}
+
+// statusesOn — отметки за день до изменения: родителю сообщаем только о новом
+// пропуске или опоздании, а не при каждой правке журнала.
+func (s *Service) statusesOn(ctx context.Context, groupID uuid.UUID, date time.Time) map[uuid.UUID]domain.AttendanceStatus {
+	out := map[uuid.UUID]domain.AttendanceStatus{}
+	if s.events == nil {
+		return out
+	}
+	roster, err := s.repo.Roster(ctx, groupID, date)
+	if err != nil {
+		return out
+	}
+	for _, r := range roster {
+		if r.Status != nil {
+			out[r.StudentID] = *r.Status
+		}
+	}
+	return out
+}
+
+// notifyParents — родителям учеников, у которых появился пропуск или опоздание.
+func (s *Service) notifyParents(ctx context.Context, groupID uuid.UUID, date time.Time, before map[uuid.UUID]domain.AttendanceStatus, marks []*domain.Attendance) {
+	if s.events == nil {
+		return
+	}
+	var changed []*domain.Attendance
+	for _, a := range marks {
+		if (a.Status == domain.AttendanceAbsent || a.Status == domain.AttendanceLate) && before[a.StudentID] != a.Status {
+			changed = append(changed, a)
+		}
+	}
+	if len(changed) == 0 {
+		return
+	}
+	g, err := s.groups.GetGroupByID(ctx, groupID)
+	if err != nil || g == nil {
+		return
+	}
+	names := map[uuid.UUID]string{}
+	if members, err := s.groups.ListMembers(ctx, groupID); err == nil {
+		for _, m := range members {
+			names[m.StudentID] = m.Name
+		}
+	}
+	for _, a := range changed {
+		parents, err := s.groups.ListParents(ctx, a.StudentID)
+		if err != nil {
+			continue
+		}
+		for _, p := range parents {
+			s.notify(ctx, p.ID, "child_absent", map[string]string{
+				"student": names[a.StudentID], "status": string(a.Status),
+				"group": g.Name, "date": date.Format("02.01.2006"),
+			})
+		}
 	}
 }

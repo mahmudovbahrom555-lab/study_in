@@ -22,6 +22,7 @@ const safeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 const inviteCodeLen = 8
 
 type Service struct {
+	events   EventNotifier
 	repo     Repository
 	unread   UnreadCounter
 	avatars  AvatarSigner
@@ -273,6 +274,10 @@ func (s *Service) JoinGroup(ctx context.Context, studentID uuid.UUID, req JoinGr
 	}
 	if len(parents) > 0 {
 		s.notifyParents(ctx, parents, applicant.Name, g)
+	}
+	// Ребёнок ждёт родителя — репетитору сообщим, когда родитель разрешит.
+	if jr.Status == domain.JoinRequestPending {
+		s.notify(ctx, g.TeacherID, "join_request", map[string]string{"student": applicant.Name, "group": g.Name})
 	}
 	return &JoinRequestResponse{
 		ID: jr.ID, GroupID: g.ID, GroupName: g.Name, Status: jr.Status,
