@@ -4,8 +4,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/error_message.dart';
+import '../../../../core/remote_config/remote_config.dart';
+import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../domain/entities/quiz.dart';
 import '../providers/quizzes_provider.dart';
+import 'ai_quiz_draft_dialog.dart';
 
 /// Вставка теста текстом: «Проверить» показывает разбор (правильный ответ
 /// подсвечен, ошибки отмечены), «Сохранить» дописывает вопросы в тест.
@@ -65,6 +68,21 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
     }
   }
 
+  /// Черновик от ИИ заменяет текст в поле и сразу проверяется — дальше
+  /// репетитор правит и сохраняет его так же, как вставленный вручную.
+  Future<void> _draftWithAi() async {
+    final draft = await showDialog<AiQuizDraft>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) =>
+          AiQuizDraftDialog(groupId: widget.groupId, quizId: widget.quizId),
+    );
+    if (draft == null || !mounted) return;
+    _text.text = draft.text;
+    setState(() => _preview = null);
+    await _run(dryRun: true);
+  }
+
   String _problem(String code) {
     final l10n = context.l10n;
     return switch (code) {
@@ -94,6 +112,14 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
           const SizedBox(height: 4),
           Text(l10n.quizImportHint, style: theme.textTheme.bodySmall),
           const SizedBox(height: 12),
+          if (ref.watch(remoteConfigProvider).isEnabled(Feature.aiQuizzes)) ...[
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _draftWithAi,
+              icon: const Icon(LucideIcons.sparkles, size: 18),
+              label: Text(l10n.aiQuizOpen),
+            ),
+            const SizedBox(height: 12),
+          ],
           TextField(
             controller: _text,
             minLines: 6,

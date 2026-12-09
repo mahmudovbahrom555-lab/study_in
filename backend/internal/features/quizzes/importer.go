@@ -1,6 +1,7 @@
 package quizzes
 
 import (
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -204,4 +205,37 @@ func appendOnce(list []string, v string) []string {
 		}
 	}
 	return append(list, v)
+}
+
+// optionLetters — буквы, которые понимает ParseQuizText (a–f).
+const optionLetters = "abcdef"
+
+// FormatQuizText — обратное к ParseQuizText: вопросы в том же текстовом виде,
+// в каком репетитор вставляет тест. Так тест от ИИ открывается в обычном окне
+// вставки, и репетитор правит и проверяет его тем же способом. Переносы строк
+// внутри текста заменяются пробелами, лишние варианты (больше шести) отброшены.
+func FormatQuizText(qs []ParsedQuestion) string {
+	var b strings.Builder
+	for i, q := range qs {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		fmt.Fprintf(&b, "%d. %s\n", i+1, oneLine(q.Body))
+		for j, o := range q.Options {
+			if j >= len(optionLetters) {
+				break
+			}
+			body, _ := stripCorrectMark(oneLine(o.Body))
+			mark := ""
+			if o.IsCorrect {
+				mark = "*"
+			}
+			fmt.Fprintf(&b, "%c) %s%s\n", optionLetters[j], mark, body)
+		}
+	}
+	return b.String()
+}
+
+func oneLine(s string) string {
+	return strings.Join(strings.Fields(s), " ")
 }

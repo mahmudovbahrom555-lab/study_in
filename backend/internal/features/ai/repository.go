@@ -43,6 +43,8 @@ type SessionRepository interface {
 type TokenRepository interface {
 	LogUsage(ctx context.Context, u *domain.AITokenUsage) error
 	MonthlyTokens(ctx context.Context, userID uuid.UUID) (int, error)
+	// MonthlyCount — calls of one feature by the user this calendar month (gate limits).
+	MonthlyCount(ctx context.Context, userID uuid.UUID, feature string) (int, error)
 }
 
 // MasteryRepository manages spaced-repetition state per student/topic.

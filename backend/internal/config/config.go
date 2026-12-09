@@ -139,6 +139,8 @@ type AIConfig struct {
 	MaxDocSizeBytes int64 // max PDF size
 	ChunkSize       int   // words per chunk
 	ChunkOverlap    int   // words overlapping between chunks
+	// QuizMonthlyLimit — тестов от ИИ по теме/тексту в месяц на репетитора (0 — без лимита).
+	QuizMonthlyLimit int
 }
 
 // Load читает .env (если есть) и переменные окружения, возвращает Config.
@@ -174,6 +176,7 @@ func Load() (*Config, error) {
 	v.SetDefault("AI_MAX_DOC_SIZE_BYTES", 10485760) // 10 MB
 	v.SetDefault("AI_CHUNK_SIZE", 400)              // words
 	v.SetDefault("AI_CHUNK_OVERLAP", 50)            // words
+	v.SetDefault("AI_QUIZ_MONTHLY_LIMIT", 20)       // бесплатно: 20 тестов от ИИ в месяц
 	v.SetDefault("APP_MIN_VERSION", "0.0.0")
 
 	// .env не обязателен — переменные окружения тоже работают
@@ -241,9 +244,10 @@ func Load() (*Config, error) {
 				EmbeddingModel:   v.GetString("OPENAI_EMBEDDING_MODEL"),
 				MonthlyTokensMax: v.GetInt("AI_MONTHLY_TOKENS_MAX"),
 			},
-			MaxDocSizeBytes: v.GetInt64("AI_MAX_DOC_SIZE_BYTES"),
-			ChunkSize:       v.GetInt("AI_CHUNK_SIZE"),
-			ChunkOverlap:    v.GetInt("AI_CHUNK_OVERLAP"),
+			MaxDocSizeBytes:  v.GetInt64("AI_MAX_DOC_SIZE_BYTES"),
+			ChunkSize:        v.GetInt("AI_CHUNK_SIZE"),
+			ChunkOverlap:     v.GetInt("AI_CHUNK_OVERLAP"),
+			QuizMonthlyLimit: v.GetInt("AI_QUIZ_MONTHLY_LIMIT"),
 		},
 		App: AppConfig{
 			MinVersion: v.GetString("APP_MIN_VERSION"),

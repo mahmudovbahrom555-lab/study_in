@@ -100,3 +100,30 @@ func TestParse_MultilineQuestionAndWindowsNewlines(t *testing.T) {
 	assert.Equal(t, "Read the text:\nTom has a cat.\nWhat does Tom have?", qs[0].Body)
 	assert.Equal(t, 1, correctIndex(qs[0]))
 }
+
+func TestFormatQuizText_RoundTrip(t *testing.T) {
+	in := []ParsedQuestion{
+		{Body: "She ___ to school\nevery day.", Options: []ParsedOption{{Body: "go"}, {Body: "goes", IsCorrect: true}, {Body: "going"}}},
+		{Body: "Столица Узбекистана?", Options: []ParsedOption{{Body: "Ташкент", IsCorrect: true}, {Body: "Самарканд"}}},
+		{Body: "O‘zbekiston poytaxti?", Options: []ParsedOption{{Body: "Buxoro"}, {Body: "* Toshkent", IsCorrect: true}}},
+	}
+	got := ParseQuizText(FormatQuizText(in))
+	if len(got) != len(in) {
+		t.Fatalf("got %d questions, want %d:\n%s", len(got), len(in), FormatQuizText(in))
+	}
+	want := []ParsedQuestion{
+		{Body: "She ___ to school every day.", Options: []ParsedOption{{Body: "go"}, {Body: "goes", IsCorrect: true}, {Body: "going"}}},
+		in[1],
+		{Body: "O‘zbekiston poytaxti?", Options: []ParsedOption{{Body: "Buxoro"}, {Body: "Toshkent", IsCorrect: true}}},
+	}
+	for i := range want {
+		if got[i].Body != want[i].Body || len(got[i].Problems) > 0 || len(got[i].Options) != len(want[i].Options) {
+			t.Fatalf("q%d: got %+v, want %+v", i, got[i], want[i])
+		}
+		for j := range want[i].Options {
+			if got[i].Options[j] != want[i].Options[j] {
+				t.Errorf("q%d opt%d: got %+v, want %+v", i, j, got[i].Options[j], want[i].Options[j])
+			}
+		}
+	}
+}

@@ -144,6 +144,9 @@ func (m *mockTokenRepo) LogUsage(_ context.Context, u *domain.AITokenUsage) erro
 func (m *mockTokenRepo) MonthlyTokens(_ context.Context, _ uuid.UUID) (int, error) {
 	return m.total, nil
 }
+func (m *mockTokenRepo) MonthlyCount(_ context.Context, _ uuid.UUID, _ string) (int, error) {
+	return 0, nil
+}
 
 type mockMasteryRepo struct {
 	entries map[string]*domain.TopicMastery
