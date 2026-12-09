@@ -133,7 +133,11 @@ class _PaymentChip extends StatelessWidget {
             ),
           };
 
+    // Абонемент — значок билета и «7 из 8»: короче, имя ученика не обрезается.
     final chip = Chip(
+      avatar: left != null
+          ? Icon(LucideIcons.ticket, size: 14, color: color)
+          : null,
       label: Text(label, style: const TextStyle(fontSize: 12)),
       backgroundColor: color.withValues(alpha: 0.15),
       side: BorderSide(color: color.withValues(alpha: 0.4)),

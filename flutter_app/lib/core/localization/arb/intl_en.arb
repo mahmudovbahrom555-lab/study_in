@@ -511,7 +511,7 @@
   "@quizPassedCount": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
   "@quizAverage": {"placeholders": {"pct": {"type": "int"}}},
   "@quizCorrectOf": {"placeholders": {"correct": {"type": "int"}, "answered": {"type": "int"}}},
-  "lessonsLeftChip": "{left} of {total} left",
+  "lessonsLeftChip": "{left} of {total}",
   "lessonPackage": "Lesson package",
   "lessonPackageHint": "How many lessons are paid — the app counts what is left",
   "lessonPackageDialogHint": "Paid lessons from today. Attended and late lessons are deducted automatically; 0 removes the package.",
