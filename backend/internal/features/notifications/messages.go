@@ -13,6 +13,7 @@ const (
 	KindNewAssignment     Kind = "new_assignment"     // ученику: новое задание
 	KindHomeworkGraded    Kind = "homework_graded"    // ученику: работа проверена
 	KindChildAbsent       Kind = "child_absent"       // родителю: пропуск/опоздание
+	KindPackageLow        Kind = "package_low"        // ученику и родителю: абонемент заканчивается
 )
 
 type text struct{ title, body string }
@@ -37,6 +38,11 @@ var messages = map[Kind]map[string]text{
 		"ru": {"Работа проверена", "«{title}» — {score}. Комментарий репетитора — в MaMu."},
 		"uz": {"Ish tekshirildi", "«{title}» — {score}. Repetitor izohi — MaMu ilovasida."},
 		"en": {"Your work was graded", "“{title}” — {score}. The tutor’s comment is in MaMu."},
+	},
+	KindPackageLow: {
+		"ru": {"Абонемент заканчивается", "{student}, группа «{group}»: осталось занятий — {left}. Пора продлить оплату."},
+		"uz": {"Abonement tugayapti", "{student}, «{group}» guruhi: qolgan darslar — {left}. To‘lovni uzaytirish vaqti keldi."},
+		"en": {"Lesson package is running out", "{student}, “{group}”: lessons left — {left}. Time to renew the payment."},
 	},
 	KindChildAbsent: {
 		"ru": {"{student}: {status}", "{date}, группа «{group}»."},

@@ -22,6 +22,7 @@ class _GroupFormSheetState extends ConsumerState<GroupFormSheet> {
   late final _descCtrl = TextEditingController(text: widget.group?.description);
   late final _urlCtrl = TextEditingController(text: widget.group?.onlineUrl);
   late bool _isPublic = widget.group?.isPublic ?? false;
+  late bool _absenceBurns = widget.group?.absenceBurns ?? false;
 
   bool get _isEdit => widget.group != null;
 
@@ -99,6 +100,15 @@ class _GroupFormSheetState extends ConsumerState<GroupFormSheet> {
               value: _isPublic,
               onChanged: (v) => setState(() => _isPublic = v),
             ),
+            // Правило абонемента — только у существующей группы (в форме создания лишнее).
+            if (_isEdit)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.l10n.absenceBurns),
+                subtitle: Text(context.l10n.absenceBurnsHint),
+                value: _absenceBurns,
+                onChanged: (v) => setState(() => _absenceBurns = v),
+              ),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: isLoading ? null : _submit,
@@ -132,6 +142,7 @@ class _GroupFormSheetState extends ConsumerState<GroupFormSheet> {
         description: description,
         isPublic: _isPublic,
         onlineUrl: onlineUrl,
+        absenceBurns: _absenceBurns,
       );
     } else {
       await notifier.createGroup(

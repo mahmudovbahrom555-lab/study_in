@@ -3,6 +3,7 @@ package groups
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -34,6 +35,8 @@ type Repository interface {
 	SearchPublicGroups(ctx context.Context, pattern, username string, limit int) ([]*domain.GroupPreview, error)
 	GetApplicant(ctx context.Context, studentID uuid.UUID) (*domain.Applicant, error)
 	ListParents(ctx context.Context, studentID uuid.UUID) ([]domain.ParentRef, error)
+	// SetPackage — абонемент ученика: nil — снять.
+	SetPackage(ctx context.Context, groupID, studentID uuid.UUID, lessons *int16, started *time.Time) error
 	ListParentConsents(ctx context.Context, parentID uuid.UUID) ([]*domain.ParentConsent, error)
 	DecideParentConsent(ctx context.Context, requestID, parentID uuid.UUID, approve bool) (bool, error)
 	GetGroupPreviewByCode(ctx context.Context, code string) (*domain.GroupPreview, error)

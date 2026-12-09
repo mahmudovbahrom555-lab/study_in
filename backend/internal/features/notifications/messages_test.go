@@ -8,7 +8,7 @@ import (
 )
 
 func TestRender_AllKindsAllLanguagesNoPlaceholdersLeft(t *testing.T) {
-	p := map[string]string{"student": "Ali", "group": "English A1", "title": "Essay", "score": "90/100", "status": "пропуск занятия", "date": "09.12.2026"}
+	p := map[string]string{"student": "Ali", "group": "English A1", "title": "Essay", "score": "90/100", "status": "пропуск занятия", "date": "09.12.2026", "left": "1"}
 	for kind := range messages {
 		for _, lang := range []string{"ru", "uz", "en", "xx"} {
 			title, body, ok := render(kind, lang, p)

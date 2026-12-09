@@ -28,6 +28,7 @@ class Group {
     this.memberCount = 0,
     this.isPublic = false,
     this.onlineUrl,
+    this.absenceBurns = false,
   });
 
   final String id;
@@ -45,6 +46,9 @@ class Group {
 
   /// Ссылка на онлайн-урок (Zoom, Meet, Telegram); видят участники группы.
   final String? onlineUrl;
+
+  /// Абонемент: пропуск без уважительной причины списывает занятие.
+  final bool absenceBurns;
 
   Group copyWith({
     String? name,
@@ -64,6 +68,7 @@ class Group {
     createdAt: createdAt,
     isPublic: isPublic,
     onlineUrl: onlineUrl,
+    absenceBurns: absenceBurns,
   );
 }
 
@@ -77,6 +82,8 @@ class GroupMember {
     required this.paymentStatus,
     this.avatarUrl,
     this.avatarPreset,
+    this.packageLessons,
+    this.lessonsLeft,
   });
 
   final String studentId;
@@ -86,4 +93,9 @@ class GroupMember {
   final String? avatarPreset;
   final DateTime joinedAt;
   final PaymentStatus paymentStatus;
+
+  /// Абонемент (видит только репетитор): сколько занятий оплачено и сколько
+  /// осталось. null — абонемента нет.
+  final int? packageLessons;
+  final int? lessonsLeft;
 }

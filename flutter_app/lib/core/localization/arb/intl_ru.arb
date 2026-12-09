@@ -451,5 +451,12 @@
   "quizAverage": "Средний результат: {pct}%",
   "quizHardQuestions": "Самые трудные вопросы",
   "quizCorrectOf": "Верно: {correct} из {answered}",
-  "quizStudents": "Ученики"
+  "quizStudents": "Ученики",
+  "lessonsLeftChip": "Осталось {left} из {total}",
+  "lessonPackage": "Абонемент",
+  "lessonPackageHint": "Сколько занятий оплачено — остаток приложение считает само",
+  "lessonPackageDialogHint": "Оплаченные занятия с сегодняшнего дня. «Был» и «опоздал» списываются сами; 0 — снять абонемент.",
+  "lessonPackageCount": "Количество занятий",
+  "absenceBurns": "Пропуск списывает занятие",
+  "absenceBurnsHint": "Для абонементов: пропуск без уважительной причины считается занятием"
 }

@@ -33,6 +33,8 @@ type Group struct {
 	// Чат класса (миграция 000026).
 	ChatTTLSeconds int      `db:"chat_ttl_seconds"`
 	ChatMode       ChatMode `db:"chat_mode"`
+	// Пропуск без уважительной причины списывает занятие абонемента (миграция 000038).
+	AbsenceBurns bool `db:"absence_burns"`
 }
 
 type GroupMember struct {
@@ -41,6 +43,9 @@ type GroupMember struct {
 	JoinedAt      time.Time     `db:"joined_at"`
 	PaymentStatus PaymentStatus `db:"payment_status"`
 	ChatMuted     bool          `db:"chat_muted"` // репетитор запретил писать в чат класса
+	// Абонемент (миграция 000038): размер пакета и день оплаты.
+	PackageLessons *int16     `db:"package_lessons"`
+	PackageStarted *time.Time `db:"package_started"`
 }
 
 // GroupMemberDetail — GroupMember + данные пользователя (для списка участников).
@@ -50,6 +55,8 @@ type GroupMemberDetail struct {
 	Phone        *string `db:"phone"`
 	AvatarURL    *string `db:"avatar_url"`
 	AvatarPreset *string `db:"avatar_preset"`
+	// LessonsLeft — остаток абонемента (nil — абонемента нет).
+	LessonsLeft *int `db:"lessons_left"`
 }
 
 // JoinRequestStatus — состояние заявки ученика в группу.

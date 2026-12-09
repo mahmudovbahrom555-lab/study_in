@@ -510,5 +510,13 @@
   "@quizImportSaved": {"placeholders": {"count": {"type": "int"}}},
   "@quizPassedCount": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
   "@quizAverage": {"placeholders": {"pct": {"type": "int"}}},
-  "@quizCorrectOf": {"placeholders": {"correct": {"type": "int"}, "answered": {"type": "int"}}}
+  "@quizCorrectOf": {"placeholders": {"correct": {"type": "int"}, "answered": {"type": "int"}}},
+  "lessonsLeftChip": "{left} of {total} left",
+  "lessonPackage": "Lesson package",
+  "lessonPackageHint": "How many lessons are paid — the app counts what is left",
+  "lessonPackageDialogHint": "Paid lessons from today. Attended and late lessons are deducted automatically; 0 removes the package.",
+  "lessonPackageCount": "Number of lessons",
+  "absenceBurns": "A missed lesson is deducted",
+  "absenceBurnsHint": "For lesson packages: an absence without a good reason counts as a lesson",
+  "@lessonsLeftChip": {"placeholders": {"left": {"type": "int"}, "total": {"type": "int"}}}
 }

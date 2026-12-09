@@ -85,6 +85,7 @@ class GroupsNotifier extends StateNotifier<GroupsState> {
     required String description,
     required bool isPublic,
     String? onlineUrl,
+    bool? absenceBurns,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
@@ -95,6 +96,7 @@ class GroupsNotifier extends StateNotifier<GroupsState> {
         description: description,
         isPublic: isPublic,
         onlineUrl: onlineUrl,
+        absenceBurns: absenceBurns,
       );
       state = state.copyWith(
         isLoading: false,
@@ -210,6 +212,12 @@ class MembersNotifier extends StateNotifier<AsyncValue<List<GroupMember>>> {
     );
   }
 
+  /// Абонемент: остаток считает сервер по посещаемости — перечитываем список.
+  Future<void> setPackage(String studentId, int lessons) async {
+    await _repo.setPackage(_groupId, studentId, lessons);
+    await load();
+  }
+
   Future<void> updatePayment(String studentId, PaymentStatus status) async {
     await _repo.updatePayment(_groupId, studentId, status);
     final current = state.valueOrNull ?? [];
@@ -223,6 +231,8 @@ class MembersNotifier extends StateNotifier<AsyncValue<List<GroupMember>>> {
                     phone: m.phone,
                     avatarUrl: m.avatarUrl,
                     avatarPreset: m.avatarPreset,
+                    packageLessons: m.packageLessons,
+                    lessonsLeft: m.lessonsLeft,
                     joinedAt: m.joinedAt,
                     paymentStatus: status,
                   )

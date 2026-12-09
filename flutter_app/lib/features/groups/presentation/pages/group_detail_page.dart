@@ -162,6 +162,13 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                                   )
                                   .updatePayment(members[i].studentId, status)
                             : null,
+                        onPackage: isOwner
+                            ? (n) => ref
+                                  .read(
+                                    membersProvider(widget.groupId).notifier,
+                                  )
+                                  .setPackage(members[i].studentId, n)
+                            : null,
                       ),
                     ),
             ),

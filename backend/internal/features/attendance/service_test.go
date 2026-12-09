@@ -39,6 +39,11 @@ func (r *memRepo) Upsert(_ context.Context, a *domain.Attendance) error {
 	}
 	cp := *a
 	r.records[a.ID] = &cp
+	// Новая отметка «был» списывает занятие абонемента (как считает база).
+	if l := r.groups.left[a.StudentID]; l != nil && a.Status == domain.AttendancePresent {
+		n := *l - 1
+		r.groups.left[a.StudentID] = &n
+	}
 	return nil
 }
 func (r *memRepo) UpsertMany(ctx context.Context, list []*domain.Attendance) error {
@@ -100,6 +105,7 @@ type memGroups struct {
 	members map[memberKey]struct{}
 	names   map[uuid.UUID]string
 	parents map[uuid.UUID][]domain.ParentRef
+	left    map[uuid.UUID]*int // остаток абонемента (подменяем в тесте)
 }
 
 func (mg *memGroups) ListParents(_ context.Context, sid uuid.UUID) ([]domain.ParentRef, error) {
@@ -132,6 +138,7 @@ func (mg *memGroups) ListMembers(_ context.Context, gid uuid.UUID) ([]*domain.Gr
 			out = append(out, &domain.GroupMemberDetail{
 				GroupMember: domain.GroupMember{GroupID: gid, StudentID: key.sid},
 				Name:        mg.names[key.sid],
+				LessonsLeft: mg.left[key.sid],
 			})
 		}
 	}
@@ -355,4 +362,23 @@ func TestEvents_ParentToldOnceAboutAbsence(t *testing.T) {
 	assert.Len(t, r.got, 1, "повторная отметка того же пропуска — без второго сообщения")
 	mark(t, svc, gid, student2, domain.AttendanceAbsent)
 	assert.Len(t, r.got, 1, "у Азизы нет привязанного родителя")
+}
+
+// Хранилище в тесте уменьшает остаток абонемента при отметке «был» — так же,
+// как его считает база (пакет минус занятия с дня оплаты).
+func TestEvents_PackageLowOnlyOnTheWayDown(t *testing.T) {
+	svc, gid, mg, _ := buildSvc()
+	parent := uuid.New()
+	mg.parents = map[uuid.UUID][]domain.ParentRef{studentID: {{ID: parent}}}
+	r := &rec{}
+	svc.WithEvents(r)
+	two := 2
+	mg.left = map[uuid.UUID]*int{studentID: &two}
+
+	mark(t, svc, gid, studentID, domain.AttendancePresent) // 2 → 1
+	require.Len(t, r.got, 2, "ученику и родителю")
+	assert.Equal(t, studentID.String()+"|package_low|Bekzod|", r.got[0])
+
+	mark(t, svc, gid, studentID, domain.AttendancePresent) // тот же день: 1 → 1
+	assert.Len(t, r.got, 2, "повторная отметка того же дня — без нового сообщения")
 }
