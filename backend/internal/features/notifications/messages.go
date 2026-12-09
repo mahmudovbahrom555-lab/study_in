@@ -14,6 +14,9 @@ const (
 	KindHomeworkGraded    Kind = "homework_graded"    // ученику: работа проверена
 	KindChildAbsent       Kind = "child_absent"       // родителю: пропуск/опоздание
 	KindPackageLow        Kind = "package_low"        // ученику и родителю: абонемент заканчивается
+	KindLessonSoon        Kind = "lesson_soon"        // ученику: урок через час
+	KindStudentLate       Kind = "student_late"       // репетитору: ученик опаздывает
+	KindStudentAbsent     Kind = "student_absent"     // репетитору: ученик не придёт
 )
 
 type text struct{ title, body string }
@@ -38,6 +41,21 @@ var messages = map[Kind]map[string]text{
 		"ru": {"Работа проверена", "«{title}» — {score}. Комментарий репетитора — в MaMu."},
 		"uz": {"Ish tekshirildi", "«{title}» — {score}. Repetitor izohi — MaMu ilovasida."},
 		"en": {"Your work was graded", "“{title}” — {score}. The tutor’s comment is in MaMu."},
+	},
+	KindLessonSoon: {
+		"ru": {"Урок через час", "«{group}» в {time}. Если опаздываете или не сможете прийти — сообщите репетитору в MaMu."},
+		"uz": {"Dars bir soatdan keyin", "«{group}» soat {time}da. Kechiksangiz yoki kela olmasangiz — MaMu orqali repetitorga xabar bering."},
+		"en": {"Lesson in an hour", "“{group}” at {time}. Running late or can’t come? Let the tutor know in MaMu."},
+	},
+	KindStudentLate: {
+		"ru": {"{student} опаздывает", "Группа «{group}», {date}."},
+		"uz": {"{student} kechikmoqda", "«{group}» guruhi, {date}."},
+		"en": {"{student} is running late", "“{group}”, {date}."},
+	},
+	KindStudentAbsent: {
+		"ru": {"{student} не придёт", "Группа «{group}», {date}."},
+		"uz": {"{student} kelmaydi", "«{group}» guruhi, {date}."},
+		"en": {"{student} won’t come", "“{group}”, {date}."},
 	},
 	KindPackageLow: {
 		"ru": {"Абонемент заканчивается", "{student}, группа «{group}»: осталось занятий — {left}. Пора продлить оплату."},

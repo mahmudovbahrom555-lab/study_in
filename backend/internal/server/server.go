@@ -32,6 +32,7 @@ import (
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/files"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/grades"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/groups"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/lessons"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/notifications"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/parents"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/quizzes"
@@ -61,6 +62,8 @@ type Server struct {
 	aiSvc    *aifeature.Service
 	filesSvc *files.Service
 	chatSvc  *chat.Service
+	// lessonsSvc — напоминания «урок через час» (RunLessonReminders).
+	lessonsSvc *lessons.Service
 }
 
 // New создаёт сервер с подключёнными middleware и роутами.
@@ -242,6 +245,8 @@ func (s *Server) setupRouter() {
 	assignService.WithEvents(notifService)
 	attendanceService.WithEvents(notifService)
 	notifHandler := notifications.NewHandler(notifService)
+	s.lessonsSvc = lessons.NewService(postgres.NewLessonRepository(s.db), notifService)
+	lessonsHandler := lessons.NewHandler(s.lessonsSvc)
 
 	// ── AI layer ────────────────────────────────────────────────────────────────
 	openaiClient := openaiinfra.NewClient(
@@ -323,6 +328,7 @@ func (s *Server) setupRouter() {
 			attendanceHandler.RegisterRoutes(r)
 			parentHandler.RegisterRoutes(r)
 			notifHandler.RegisterRoutes(r)
+			lessonsHandler.RegisterRoutes(r)
 			aiHandler.RegisterRoutes(r)
 			reportHandler.RegisterRoutes(r)
 		})
@@ -584,4 +590,10 @@ func (s *Server) Start() error {
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.log.Info("shutting down http server")
 	return s.server.Shutdown(ctx)
+}
+
+// RunLessonReminders раз в минуту напоминает ученикам о занятии через час.
+// Блокирует до отмены ctx.
+func (s *Server) RunLessonReminders(ctx context.Context) {
+	s.lessonsSvc.Run(ctx, s.log)
 }
