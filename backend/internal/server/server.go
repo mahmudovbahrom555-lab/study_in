@@ -289,6 +289,7 @@ func (s *Server) setupRouter() {
 
 	// Wire SM-2 observer now that aiService is ready.
 	quizService.SetObserver(s.aiSvc)
+	quizService.SetPublishObserver(s.aiSvc)
 
 	var aiUploader aifeature.DocumentUploader
 	if minioClient != nil {

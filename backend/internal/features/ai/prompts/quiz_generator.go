@@ -1,5 +1,10 @@
 package prompts
 
+// QuizGeneratorVersion пишется в ai_generation_sessions.prompt_version.
+// Меняйте его при любой правке промпта: пары «ответ модели → итог репетитора»
+// разных версий промпта нельзя смешивать при оценке и обучении.
+const QuizGeneratorVersion = "quiz-gen-1"
+
 // QuizGeneratorSystem instructs GPT to return deterministic JSON only.
 // The model must never deviate from the schema — JSONMode must be enabled.
 const QuizGeneratorSystem = `You are an educational quiz generator.

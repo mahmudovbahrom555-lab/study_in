@@ -166,8 +166,24 @@ type AIGenerationSession struct {
 	ModelUsed        string     `db:"model_used"`
 	PromptTokens     int        `db:"prompt_tokens"`
 	CompletionTokens int        `db:"completion_tokens"`
+	PromptVersion    *string    `db:"prompt_version"`
+	RawOutput        *string    `db:"raw_output"`
 	CreatedAt        time.Time  `db:"created_at"`
 	CompletedAt      *time.Time `db:"completed_at"`
+}
+
+// QuizSnapshotQuestion — вопрос в том же JSON-формате, что выдаёт генератор
+// (text, options[text, is_correct]): так ответ модели и опубликованная
+// репетитором версия сравниваются и складываются в пары для обучения.
+type QuizSnapshotQuestion struct {
+	Text    string               `json:"text"`
+	Options []QuizSnapshotOption `json:"options"`
+}
+
+// QuizSnapshotOption — вариант ответа в снимке теста.
+type QuizSnapshotOption struct {
+	Text      string `json:"text"`
+	IsCorrect bool   `json:"is_correct"`
 }
 
 // TeacherGenerationStats aggregates all generation sessions for one teacher.

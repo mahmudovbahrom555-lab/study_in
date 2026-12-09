@@ -282,6 +282,8 @@ func (s *Service) GenerateQuiz(ctx context.Context, req GenerateQuizRequest, job
 		if req.Subject != "" {
 			subjectPtr = &req.Subject
 		}
+		promptVersion := prompts.QuizGeneratorVersion
+		rawOutput := resp.Content
 		gSess := &domain.AIGenerationSession{
 			TeacherID:        req.TeacherID,
 			SourceDocumentID: &req.DocumentID,
@@ -292,6 +294,8 @@ func (s *Service) GenerateQuiz(ctx context.Context, req GenerateQuizRequest, job
 			ModelUsed:        resp.Model,
 			PromptTokens:     resp.TokensIn,
 			CompletionTokens: resp.TokensOut,
+			PromptVersion:    &promptVersion,
+			RawOutput:        &rawOutput,
 			CreatedAt:        time.Now(),
 		}
 		if err2 := s.genSess.CreateSession(ctx, gSess); err2 == nil {

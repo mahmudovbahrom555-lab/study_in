@@ -424,10 +424,12 @@ func (r *AIGenerationSessionRepository) CreateSession(ctx context.Context, s *do
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO ai_generation_sessions
 		    (id, teacher_id, source_document_id, group_id, generated_count,
-		     cefr_level, subject, model_used, prompt_tokens, completion_tokens, created_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+		     cefr_level, subject, model_used, prompt_tokens, completion_tokens,
+		     prompt_version, raw_output, created_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
 		s.ID, s.TeacherID, s.SourceDocumentID, s.GroupID, s.GeneratedCount,
-		s.CEFRLevel, s.Subject, s.ModelUsed, s.PromptTokens, s.CompletionTokens, s.CreatedAt)
+		s.CEFRLevel, s.Subject, s.ModelUsed, s.PromptTokens, s.CompletionTokens,
+		s.PromptVersion, s.RawOutput, s.CreatedAt)
 	return err
 }
 
@@ -450,6 +452,37 @@ func (r *AIGenerationSessionRepository) LinkQuiz(ctx context.Context, sessionID,
 	_, err := r.db.ExecContext(ctx,
 		`UPDATE ai_generation_sessions SET quiz_id=$1, completed_at=NOW() WHERE id=$2`,
 		quizID, sessionID)
+	return err
+}
+
+// RawOutputByQuiz возвращает сессию генерации, из которой создан тест, и ответ
+// модели. ok=false — тест сделан не ИИ (вставлен текстом, набран руками).
+func (r *AIGenerationSessionRepository) RawOutputByQuiz(ctx context.Context, quizID uuid.UUID) (uuid.UUID, string, bool, error) {
+	var row struct {
+		ID  uuid.UUID `db:"id"`
+		Raw *string   `db:"raw_output"`
+	}
+	err := r.db.GetContext(ctx, &row,
+		`SELECT id, raw_output FROM ai_generation_sessions WHERE quiz_id=$1 ORDER BY created_at DESC LIMIT 1`, quizID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return uuid.Nil, "", false, nil
+	}
+	if err != nil {
+		return uuid.Nil, "", false, err
+	}
+	raw := ""
+	if row.Raw != nil {
+		raw = *row.Raw
+	}
+	return row.ID, raw, true, nil
+}
+
+// SaveFinal записывает опубликованную версию теста. Повторная публикация
+// перезаписывает её: в пару попадает то, что ученики увидели последним.
+func (r *AIGenerationSessionRepository) SaveFinal(ctx context.Context, sessionID uuid.UUID, snapshot []byte, edited int) error {
+	_, err := r.db.ExecContext(ctx,
+		`UPDATE ai_generation_sessions SET final_snapshot=$1, edited_count=$2, finalized_at=NOW() WHERE id=$3`,
+		string(snapshot), edited, sessionID)
 	return err
 }
 
