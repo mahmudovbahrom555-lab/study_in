@@ -50,6 +50,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 			r.Delete("/members/{studentID}", h.removeMember)
 			r.Post("/members/leave", h.leaveGroup)
 			r.Patch("/members/{studentID}/payment", h.updatePayment)
+			r.Put("/members/{studentID}/package", h.setPackage)
 
 			r.Get("/requests", h.listJoinRequests)
 			r.Post("/requests/{requestID}/accept", h.decideJoinRequest(true))
@@ -540,4 +541,30 @@ func writeServiceError(w http.ResponseWriter, err error) {
 	default:
 		writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error")
 	}
+}
+
+// PUT /groups/{groupID}/members/{studentID}/package — абонемент ученика.
+func (h *Handler) setPackage(w http.ResponseWriter, r *http.Request) {
+	groupID, ok := parseUUID(w, chi.URLParam(r, "groupID"))
+	if !ok {
+		return
+	}
+	studentID, ok := parseUUID(w, chi.URLParam(r, "studentID"))
+	if !ok {
+		return
+	}
+	var req SetPackageRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "BAD_REQUEST", "invalid JSON")
+		return
+	}
+	if err := h.validate.Struct(req); err != nil {
+		writeValidationError(w, err)
+		return
+	}
+	if err := h.svc.SetPackage(r.Context(), groupID, studentID, apimw.UserIDFromCtx(r.Context()), req); err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

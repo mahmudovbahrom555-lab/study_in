@@ -192,6 +192,9 @@ func (s *Service) UpdateGroup(ctx context.Context, id, teacherID uuid.UUID, req 
 			return nil, err
 		}
 	}
+	if req.AbsenceBurns != nil {
+		g.AbsenceBurns = *req.AbsenceBurns
+	}
 	g.UpdatedAt = time.Now()
 
 	if err := s.repo.UpdateGroup(ctx, g); err != nil {
@@ -783,4 +786,34 @@ func (s *Service) SetSchedule(ctx context.Context, groupID, teacherID uuid.UUID,
 		return nil, fmt.Errorf("groups.SetSchedule: %w", err)
 	}
 	return s.repo.ListSchedule(ctx, groupID)
+}
+
+// SetPackage — репетитор отмечает оплату абонемента: N занятий с сегодняшнего
+// дня (по Ташкенту), статус оплаты — «оплачено». 0 — снять абонемент.
+func (s *Service) SetPackage(ctx context.Context, groupID, studentID, teacherID uuid.UUID, req SetPackageRequest) error {
+	if err := s.assertOwner(ctx, groupID, teacherID); err != nil {
+		return err
+	}
+	m, err := s.repo.GetMember(ctx, groupID, studentID)
+	if err != nil {
+		return fmt.Errorf("groups.SetPackage member: %w", err)
+	}
+	if m == nil {
+		return domain.ErrNotMember
+	}
+	if req.Lessons == 0 {
+		return s.repo.SetPackage(ctx, groupID, studentID, nil, nil)
+	}
+	n := int16(req.Lessons)
+	today := todayTashkent()
+	return s.repo.SetPackage(ctx, groupID, studentID, &n, &today)
+}
+
+func todayTashkent() time.Time {
+	loc, err := time.LoadLocation("Asia/Tashkent")
+	if err != nil {
+		loc = time.FixedZone("UZT", 5*3600)
+	}
+	y, m, d := time.Now().In(loc).Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 }

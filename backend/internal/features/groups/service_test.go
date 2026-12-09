@@ -42,6 +42,10 @@ func newMemRepo() *memRepo {
 	}
 }
 
+func (r *memRepo) SetPackage(_ context.Context, _, _ uuid.UUID, _ *int16, _ *time.Time) error {
+	return nil
+}
+
 func (r *memRepo) ListSchedule(_ context.Context, groupID uuid.UUID) ([]domain.ScheduleSlot, error) {
 	return r.schedule[groupID], nil
 }

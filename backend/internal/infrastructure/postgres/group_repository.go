@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
@@ -87,7 +88,8 @@ func (r *GroupRepository) UpdateGroup(ctx context.Context, g *domain.Group) erro
 	query := `
 		UPDATE groups
 		SET name=:name, subject=:subject, description=:description,
-		    is_archived=:is_archived, is_public=:is_public, online_url=:online_url, updated_at=:updated_at
+		    is_archived=:is_archived, is_public=:is_public, online_url=:online_url,
+		    absence_burns=:absence_burns, updated_at=:updated_at
 		WHERE id=:id AND deleted_at IS NULL`
 	_, err := r.db.NamedExecContext(ctx, query, g)
 	if err != nil {
@@ -159,12 +161,16 @@ func (r *GroupRepository) ListMembers(ctx context.Context, groupID uuid.UUID) ([
 			gm.joined_at,
 			gm.payment_status,
 			gm.chat_muted,
+			gm.package_lessons,
+			gm.package_started,
 			u.name,
 			u.phone,
 			u.avatar_url,
-			u.avatar_preset
+			u.avatar_preset,
+			`+lessonsLeftSQL+` AS lessons_left
 		FROM group_members gm
 		JOIN users u ON u.id = gm.student_id
+		JOIN groups g ON g.id = gm.group_id
 		WHERE gm.group_id=$1 AND u.deleted_at IS NULL
 		ORDER BY gm.joined_at ASC`,
 		groupID)
@@ -413,4 +419,31 @@ func (r *GroupRepository) ReplaceSchedule(ctx context.Context, groupID uuid.UUID
 		}
 	}
 	return tx.Commit()
+}
+
+// lessonsLeftSQL — остаток абонемента: пакет минус занятия с дня оплаты.
+// Списываются «был» и «опоздал», а «не был» — если в группе включено
+// правило «пропуск сгорает». «По уважительной» не списывается никогда.
+const lessonsLeftSQL = `CASE WHEN gm.package_lessons IS NULL THEN NULL ELSE
+	gm.package_lessons - (
+		SELECT COUNT(*) FROM attendance a
+		WHERE a.group_id = gm.group_id AND a.student_id = gm.student_id
+		  AND a.lesson_date >= gm.package_started
+		  AND (a.status IN ('present', 'late') OR (a.status = 'absent' AND g.absence_burns))
+	) END`
+
+func (r *GroupRepository) SetPackage(ctx context.Context, groupID, studentID uuid.UUID, lessons *int16, started *time.Time) error {
+	status := "trial"
+	if lessons != nil {
+		status = "paid"
+	}
+	_, err := r.db.ExecContext(ctx, `
+		UPDATE group_members
+		SET package_lessons = $3, package_started = $4,
+		    payment_status = CASE WHEN $3::smallint IS NULL THEN payment_status ELSE $5 END
+		WHERE group_id = $1 AND student_id = $2`, groupID, studentID, lessons, started, status)
+	if err != nil {
+		return fmt.Errorf("GroupRepository.SetPackage: %w", err)
+	}
+	return nil
 }

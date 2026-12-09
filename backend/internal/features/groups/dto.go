@@ -25,6 +25,14 @@ type UpdateGroupRequest struct {
 	IsPublic    *bool   `json:"is_public"`
 	// "" — убрать ссылку.
 	OnlineURL *string `json:"online_url"`
+	// AbsenceBurns — пропуск списывает занятие абонемента.
+	AbsenceBurns *bool `json:"absence_burns"`
+}
+
+// SetPackageRequest — абонемент ученика: число оплаченных занятий с сегодня;
+// 0 — снять абонемент.
+type SetPackageRequest struct {
+	Lessons int `json:"lessons" validate:"min=0,max=200"`
 }
 
 // SetScheduleRequest — расписание группы целиком.
@@ -58,7 +66,9 @@ type GroupResponse struct {
 	IsArchived  bool      `json:"is_archived"`
 	IsPublic    bool      `json:"is_public"`
 	OnlineURL   *string   `json:"online_url"`
-	MemberCount int       `json:"member_count,omitempty"`
+	// AbsenceBurns — правило абонемента: пропуск списывает занятие.
+	AbsenceBurns bool `json:"absence_burns"`
+	MemberCount  int  `json:"member_count,omitempty"`
 	// Чат класса (docs/design/CHAT.md): непрочитанные — только в списке своих классов.
 	UnreadCount    int       `json:"unread_count"`
 	ChatTTLSeconds int       `json:"chat_ttl_seconds"`
@@ -75,6 +85,9 @@ type MemberResponse struct {
 	JoinedAt      time.Time            `json:"joined_at"`
 	PaymentStatus domain.PaymentStatus `json:"payment_status,omitempty"` // только репетитору группы
 	ChatMuted     bool                 `json:"chat_muted,omitempty"`     // только репетитору группы
+	// Абонемент — только репетитору группы.
+	PackageLessons *int16 `json:"package_lessons,omitempty"`
+	LessonsLeft    *int   `json:"lessons_left,omitempty"`
 }
 
 func groupToResponse(g *domain.Group) GroupResponse {
@@ -88,6 +101,7 @@ func groupToResponse(g *domain.Group) GroupResponse {
 		IsArchived:     g.IsArchived,
 		IsPublic:       g.IsPublic,
 		OnlineURL:      g.OnlineURL,
+		AbsenceBurns:   g.AbsenceBurns,
 		ChatTTLSeconds: g.ChatTTLSeconds,
 		ChatMode:       string(g.ChatMode),
 		CreatedAt:      g.CreatedAt,
@@ -100,13 +114,15 @@ func memberToResponse(m *domain.GroupMemberDetail) MemberResponse {
 		phone = *m.Phone
 	}
 	return MemberResponse{
-		StudentID:     m.StudentID,
-		Name:          m.Name,
-		Phone:         phone,
-		AvatarPreset:  m.AvatarPreset,
-		JoinedAt:      m.JoinedAt,
-		PaymentStatus: m.PaymentStatus,
-		ChatMuted:     m.ChatMuted,
+		StudentID:      m.StudentID,
+		Name:           m.Name,
+		Phone:          phone,
+		AvatarPreset:   m.AvatarPreset,
+		JoinedAt:       m.JoinedAt,
+		PaymentStatus:  m.PaymentStatus,
+		ChatMuted:      m.ChatMuted,
+		PackageLessons: m.PackageLessons,
+		LessonsLeft:    m.LessonsLeft,
 	}
 }
 

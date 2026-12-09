@@ -3,6 +3,7 @@ package attendance
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -191,34 +192,42 @@ func newRecord(groupID, studentID, teacherID uuid.UUID, date time.Time, status d
 
 // statusesOn — отметки за день до изменения: родителю сообщаем только о новом
 // пропуске или опоздании, а не при каждой правке журнала.
-func (s *Service) statusesOn(ctx context.Context, groupID uuid.UUID, date time.Time) map[uuid.UUID]domain.AttendanceStatus {
-	out := map[uuid.UUID]domain.AttendanceStatus{}
+func (s *Service) statusesOn(ctx context.Context, groupID uuid.UUID, date time.Time) snapshot {
+	out := snapshot{statuses: map[uuid.UUID]domain.AttendanceStatus{}}
 	if s.events == nil {
 		return out
 	}
+	out.left = s.lessonsLeft(ctx, groupID)
 	roster, err := s.repo.Roster(ctx, groupID, date)
 	if err != nil {
 		return out
 	}
 	for _, r := range roster {
 		if r.Status != nil {
-			out[r.StudentID] = *r.Status
+			out.statuses[r.StudentID] = *r.Status
 		}
 	}
 	return out
 }
 
+// snapshot — отметки дня и остатки абонементов до изменения.
+type snapshot struct {
+	statuses map[uuid.UUID]domain.AttendanceStatus
+	left     map[uuid.UUID]int
+}
+
 // notifyParents — родителям учеников, у которых появился пропуск или опоздание.
-func (s *Service) notifyParents(ctx context.Context, groupID uuid.UUID, date time.Time, before map[uuid.UUID]domain.AttendanceStatus, marks []*domain.Attendance) {
+func (s *Service) notifyParents(ctx context.Context, groupID uuid.UUID, date time.Time, before snapshot, marks []*domain.Attendance) {
 	if s.events == nil {
 		return
 	}
 	var changed []*domain.Attendance
 	for _, a := range marks {
-		if (a.Status == domain.AttendanceAbsent || a.Status == domain.AttendanceLate) && before[a.StudentID] != a.Status {
+		if (a.Status == domain.AttendanceAbsent || a.Status == domain.AttendanceLate) && before.statuses[a.StudentID] != a.Status {
 			changed = append(changed, a)
 		}
 	}
+	s.notifyPackages(ctx, groupID, before.left, marks)
 	if len(changed) == 0 {
 		return
 	}
@@ -242,6 +251,54 @@ func (s *Service) notifyParents(ctx context.Context, groupID uuid.UUID, date tim
 				"student": names[a.StudentID], "status": string(a.Status),
 				"group": g.Name, "date": date.Format("02.01.2006"),
 			})
+		}
+	}
+}
+
+// lessonsLeft — остатки абонементов в группе (только у кого абонемент есть).
+func (s *Service) lessonsLeft(ctx context.Context, groupID uuid.UUID) map[uuid.UUID]int {
+	out := map[uuid.UUID]int{}
+	members, err := s.groups.ListMembers(ctx, groupID)
+	if err != nil {
+		return out
+	}
+	for _, m := range members {
+		if m.LessonsLeft != nil {
+			out[m.StudentID] = *m.LessonsLeft
+		}
+	}
+	return out
+}
+
+// notifyPackages — «пора оплатить» ученику и его родителям, когда после
+// отметки остаток абонемента стал 1 или 0 (только при уменьшении, один раз).
+func (s *Service) notifyPackages(ctx context.Context, groupID uuid.UUID, leftBefore map[uuid.UUID]int, marks []*domain.Attendance) {
+	after := s.lessonsLeft(ctx, groupID)
+	g, err := s.groups.GetGroupByID(ctx, groupID)
+	if err != nil || g == nil {
+		return
+	}
+	names := map[uuid.UUID]string{}
+	if members, err := s.groups.ListMembers(ctx, groupID); err == nil {
+		for _, m := range members {
+			names[m.StudentID] = m.Name
+		}
+	}
+	for _, a := range marks {
+		left, ok := after[a.StudentID]
+		prev, had := leftBefore[a.StudentID]
+		if !ok || left > 1 || (had && prev <= left) {
+			continue
+		}
+		if left < 0 {
+			left = 0
+		}
+		p := map[string]string{"student": names[a.StudentID], "group": g.Name, "left": strconv.Itoa(left)}
+		s.notify(ctx, a.StudentID, "package_low", p)
+		if parents, err := s.groups.ListParents(ctx, a.StudentID); err == nil {
+			for _, pr := range parents {
+				s.notify(ctx, pr.ID, "package_low", p)
+			}
 		}
 	}
 }
