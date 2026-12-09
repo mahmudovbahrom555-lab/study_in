@@ -55,7 +55,7 @@ class ScheduleCard extends ConsumerWidget {
                 : null,
           ),
           // Урок сегодня — ученик может предупредить репетитора (идея Асили №5).
-          if (!isOwner && hasSlots && _lessonToday(slots ?? const [])) ...[
+          if (!isOwner && hasSlots && _lessonToday(slots)) ...[
             Row(
               children: [
                 Expanded(
