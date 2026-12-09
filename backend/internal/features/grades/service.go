@@ -162,7 +162,8 @@ func (s *Service) UpdateGrade(ctx context.Context, gradeID, teacherID uuid.UUID,
 	if grade.TeacherID != teacherID {
 		return nil, domain.ErrForbidden
 	}
-	if grade.Kind == domain.GradeKindHomework {
+	// Оценку за ДЗ меняют при проверке работы, за тест — ставит сам тест.
+	if grade.Kind == domain.GradeKindHomework || grade.Kind == domain.GradeKindQuiz {
 		return nil, errHomeworkReadonly
 	}
 

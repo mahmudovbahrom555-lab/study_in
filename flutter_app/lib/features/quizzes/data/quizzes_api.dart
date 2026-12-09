@@ -43,6 +43,26 @@ class QuizzesApi {
     return QuizDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
   }
 
+  Future<Map<String, dynamic>> importText(
+    String groupId,
+    String quizId,
+    String text, {
+    bool dryRun = false,
+  }) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/groups/$groupId/quizzes/$quizId/import',
+      data: {'text': text, 'dry_run': dryRun},
+    );
+    return resp.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> stats(String groupId, String quizId) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/groups/$groupId/quizzes/$quizId/stats',
+    );
+    return resp.data!['data'] as Map<String, dynamic>;
+  }
+
   Future<QuizDto> publishQuiz(String groupId, String quizId) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/groups/$groupId/quizzes/$quizId/publish',

@@ -61,6 +61,7 @@ class GradeDto {
     comment: comment,
     assignmentId: assignmentId,
     isHomework: kind == 'homework',
+    isQuiz: kind == 'quiz',
     gradedAt: gradedAt,
     createdAt: createdAt,
   );

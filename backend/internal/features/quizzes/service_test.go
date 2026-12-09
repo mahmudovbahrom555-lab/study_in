@@ -122,6 +122,16 @@ func (r *memRepo) ListOptions(_ context.Context, questionID uuid.UUID) ([]*domai
 	}
 	return out, nil
 }
+func (r *memRepo) StudentResults(_ context.Context, _ uuid.UUID) ([]quizzes.StudentResult, error) {
+	return nil, nil
+}
+
+func (r *memRepo) QuestionStats(_ context.Context, _ uuid.UUID) ([]quizzes.QuestionStat, error) {
+	return nil, nil
+}
+
+func (r *memRepo) CountGroupStudents(_ context.Context, _ uuid.UUID) (int, error) { return 1, nil }
+
 func (r *memRepo) DeleteOption(_ context.Context, id uuid.UUID) error {
 	delete(r.options, id)
 	return nil
@@ -437,4 +447,46 @@ func TestSubmitAttempt_QuestionWithNoCorrectOption(t *testing.T) {
 	assert.Nil(t, item.CorrectOptionID,
 		"when no option is correct, CorrectOptionID must be nil (omitted from JSON), not zero UUID")
 	assert.False(t, item.IsCorrect, "selecting an option where none is correct must return IsCorrect=false")
+}
+
+func TestImport_DryRunThenSave(t *testing.T) {
+	svc, _, gid := buildSvc()
+	ctx := context.Background()
+	q, err := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "Present Simple", MaxAttempts: 1})
+	require.NoError(t, err)
+	text := "1. She ___ every day.\na) go\nb) *goes\n\n2. They ___ tea.\na) drinks\nb) drink\n\nОтветы: 2-b"
+
+	_, err = svc.Import(ctx, q.ID, uuid.New(), quizzes.ImportRequest{Text: text, DryRun: true})
+	assert.ErrorIs(t, err, domain.ErrForbidden, "чужой репетитор")
+
+	dry, err := svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: text, DryRun: true})
+	require.NoError(t, err)
+	assert.Len(t, dry.Questions, 2)
+	assert.Zero(t, dry.Added)
+	_, qs, _, err := svc.GetQuiz(ctx, q.ID, teacherID, domain.RoleTeacher)
+	require.NoError(t, err)
+	assert.Empty(t, qs, "черновик ничего не сохраняет")
+
+	saved, err := svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: text})
+	require.NoError(t, err)
+	assert.Equal(t, 2, saved.Added)
+	_, qs, opts, err := svc.GetQuiz(ctx, q.ID, teacherID, domain.RoleTeacher)
+	require.NoError(t, err)
+	require.Len(t, qs, 2)
+	correct := 0
+	for _, o := range opts[qs[1].ID] {
+		if o.IsCorrect {
+			correct++
+			assert.Equal(t, "drink", o.Body)
+		}
+	}
+	assert.Equal(t, 1, correct)
+}
+
+func TestImport_RefusesToSaveWithProblems(t *testing.T) {
+	svc, _, gid := buildSvc()
+	ctx := context.Background()
+	q, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "T", MaxAttempts: 1})
+	_, err := svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: "1. Q?\na) x\nb) y"})
+	assert.ErrorIs(t, err, domain.ErrValidation, "нет правильного ответа — не сохраняем")
 }

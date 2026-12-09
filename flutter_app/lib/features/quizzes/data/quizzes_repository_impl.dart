@@ -48,6 +48,19 @@ class QuizzesRepositoryImpl implements QuizzesRepository {
   }
 
   @override
+  Future<QuizImport> importText(
+    String quizId,
+    String text, {
+    bool dryRun = false,
+  }) async => QuizImport.fromJson(
+    await _api.importText(_currentGroupId, quizId, text, dryRun: dryRun),
+  );
+
+  @override
+  Future<QuizStats> stats(String quizId) async =>
+      QuizStats.fromJson(await _api.stats(_currentGroupId, quizId));
+
+  @override
   Future<Quiz> publishQuiz(String quizId) async {
     final dto = await _api.publishQuiz(_currentGroupId, quizId);
     return dto.toDomain();
