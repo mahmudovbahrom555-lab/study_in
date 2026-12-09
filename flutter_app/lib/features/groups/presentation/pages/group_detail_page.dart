@@ -158,9 +158,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                         onRemove: isOwner
                             ? () => _confirmRemove(context, m)
                             : null,
-                        onReport:
-                            isOwner ||
-                                m.studentId == authState.user?.id
+                        onReport: isOwner || m.studentId == authState.user?.id
                             ? null
                             : () => showReportSheet(
                                 context,
