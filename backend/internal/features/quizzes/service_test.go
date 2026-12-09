@@ -290,8 +290,11 @@ func TestPublish_SendsSnapshotToObserver(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 1, rec.calls)
 	assert.Equal(t, q.ID, rec.quizID)
-	assert.Equal(t, []domain.QuizSnapshotQuestion{{Text: "2+2=?", Options: []domain.QuizSnapshotOption{
-		{Text: "4", IsCorrect: true}, {Text: "3", IsCorrect: false}}}}, rec.final)
+	// memRepo keeps options in a map: order is random here, by position in Postgres.
+	require.Len(t, rec.final, 1)
+	assert.Equal(t, "2+2=?", rec.final[0].Text)
+	assert.ElementsMatch(t, []domain.QuizSnapshotOption{
+		{Text: "4", IsCorrect: true}, {Text: "3", IsCorrect: false}}, rec.final[0].Options)
 
 	_, err = svc.Publish(context.Background(), q.ID, teacherID, false)
 	require.NoError(t, err)
