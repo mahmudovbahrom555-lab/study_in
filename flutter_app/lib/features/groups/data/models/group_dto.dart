@@ -14,6 +14,7 @@ class GroupDto {
     createdAt: DateTime.parse(json['created_at'] as String),
     isPublic: json['is_public'] as bool? ?? false,
     onlineUrl: json['online_url'] as String?,
+    absenceBurns: json['absence_burns'] as bool? ?? false,
   );
 
   const GroupDto({
@@ -28,6 +29,7 @@ class GroupDto {
     this.memberCount = 0,
     this.isPublic = false,
     this.onlineUrl,
+    this.absenceBurns = false,
   });
 
   final String id;
@@ -41,6 +43,7 @@ class GroupDto {
   final DateTime createdAt;
   final bool isPublic;
   final String? onlineUrl;
+  final bool absenceBurns;
 
   Group toDomain() => Group(
     id: id,
@@ -54,6 +57,7 @@ class GroupDto {
     createdAt: createdAt,
     isPublic: isPublic,
     onlineUrl: onlineUrl,
+    absenceBurns: absenceBurns,
   );
 }
 
@@ -69,6 +73,8 @@ class GroupMemberDto {
     paymentStatus: PaymentStatus.fromJson(
       json['payment_status'] as String? ?? '',
     ),
+    packageLessons: json['package_lessons'] as int?,
+    lessonsLeft: json['lessons_left'] as int?,
   );
 
   const GroupMemberDto({
@@ -79,6 +85,8 @@ class GroupMemberDto {
     required this.paymentStatus,
     this.avatarUrl,
     this.avatarPreset,
+    this.packageLessons,
+    this.lessonsLeft,
   });
 
   final String studentId;
@@ -88,6 +96,8 @@ class GroupMemberDto {
   final String? avatarPreset;
   final DateTime joinedAt;
   final PaymentStatus paymentStatus;
+  final int? packageLessons;
+  final int? lessonsLeft;
 
   GroupMember toDomain() => GroupMember(
     studentId: studentId,
@@ -97,5 +107,7 @@ class GroupMemberDto {
     avatarPreset: avatarPreset,
     joinedAt: joinedAt,
     paymentStatus: paymentStatus,
+    packageLessons: packageLessons,
+    lessonsLeft: lessonsLeft,
   );
 }

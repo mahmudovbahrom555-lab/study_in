@@ -19,6 +19,7 @@ abstract class GroupsRepository {
     String? description,
     bool? isPublic,
     String? onlineUrl,
+    bool? absenceBurns,
   });
   Future<List<ScheduleSlot>> schedule(String groupId);
   Future<List<ScheduleSlot>> setSchedule(
@@ -48,4 +49,7 @@ abstract class GroupsRepository {
     String studentId,
     PaymentStatus status,
   );
+
+  /// Абонемент: [lessons] оплаченных занятий с сегодняшнего дня; 0 — снять.
+  Future<void> setPackage(String groupId, String studentId, int lessons);
 }

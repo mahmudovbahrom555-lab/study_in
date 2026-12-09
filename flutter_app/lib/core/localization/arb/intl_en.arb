@@ -486,5 +486,13 @@
   "childDeviceSignIn": "Sign in on the child's phone",
   "childDeviceSignInHint": "On the child's phone: MaMu Learn → “I have a code from my parent” → enter this code. It works once, for 10 minutes.",
   "errNotAChild": "Sign-in codes are only for children under 13",
-  "errChildCodeInvalid": "The code is wrong or expired — ask your parent for a new one"
+  "errChildCodeInvalid": "The code is wrong or expired — ask your parent for a new one",
+  "lessonsLeftChip": "{left} of {total} left",
+  "lessonPackage": "Lesson package",
+  "lessonPackageHint": "How many lessons are paid — the app counts what is left",
+  "lessonPackageDialogHint": "Paid lessons from today. Attended and late lessons are deducted automatically; 0 removes the package.",
+  "lessonPackageCount": "Number of lessons",
+  "absenceBurns": "A missed lesson is deducted",
+  "absenceBurnsHint": "For lesson packages: an absence without a good reason counts as a lesson",
+  "@lessonsLeftChip": {"placeholders": {"left": {"type": "int"}, "total": {"type": "int"}}}
 }

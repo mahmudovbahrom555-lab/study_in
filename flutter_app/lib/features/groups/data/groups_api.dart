@@ -50,6 +50,7 @@ class GroupsApi {
     String? description,
     bool? isPublic,
     String? onlineUrl,
+    bool? absenceBurns,
   }) async {
     final resp = await _dio.patch<Map<String, dynamic>>(
       '/groups/$id',
@@ -59,6 +60,7 @@ class GroupsApi {
         if (description != null) 'description': description,
         if (isPublic != null) 'is_public': isPublic,
         if (onlineUrl != null) 'online_url': onlineUrl,
+        if (absenceBurns != null) 'absence_burns': absenceBurns,
       },
     );
     return GroupDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
@@ -191,6 +193,12 @@ class GroupsApi {
 
   Future<void> removeMember(String groupId, String studentId) =>
       _dio.delete<void>('/groups/$groupId/members/$studentId');
+
+  Future<void> setPackage(String groupId, String studentId, int lessons) =>
+      _dio.put<void>(
+        '/groups/$groupId/members/$studentId/package',
+        data: {'lessons': lessons},
+      );
 
   Future<void> updatePayment(String groupId, String studentId, String status) =>
       _dio.patch<void>(

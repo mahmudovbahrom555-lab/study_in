@@ -47,6 +47,7 @@ class GroupsRepositoryImpl implements GroupsRepository {
     String? description,
     bool? isPublic,
     String? onlineUrl,
+    bool? absenceBurns,
   }) async {
     final dto = await _api.updateGroup(
       id,
@@ -55,6 +56,7 @@ class GroupsRepositoryImpl implements GroupsRepository {
       description: description,
       isPublic: isPublic,
       onlineUrl: onlineUrl,
+      absenceBurns: absenceBurns,
     );
     return dto.toDomain();
   }
@@ -133,4 +135,8 @@ class GroupsRepositoryImpl implements GroupsRepository {
     String studentId,
     PaymentStatus status,
   ) => _api.updatePayment(groupId, studentId, status.toJson());
+
+  @override
+  Future<void> setPackage(String groupId, String studentId, int lessons) =>
+      _api.setPackage(groupId, studentId, lessons);
 }
