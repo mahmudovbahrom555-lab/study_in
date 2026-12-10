@@ -1,3 +1,5 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/router/routes.dart';
 import '../../domain/entities/quiz.dart';
 import '../providers/quizzes_provider.dart';
+import '../widgets/quiz_audio_player.dart';
 import '../widgets/quiz_import_sheet.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/error_message.dart';
@@ -138,6 +141,18 @@ class _QuizBody extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 24),
+        if (isOwner) _AudioSection(quiz: quiz, groupId: groupId),
+        if (!isOwner && quiz.audioUrl != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                const Icon(LucideIcons.headphones, size: 18),
+                const SizedBox(width: 8),
+                Text(context.l10n.quizHasAudio),
+              ],
+            ),
+          ),
         if (isOwner) ...[
           // Опубликованный тест менять нельзя (сервер): вставка — только в черновик.
           if (!quiz.isPublished)
@@ -286,6 +301,79 @@ class _QuestionTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Запись к тесту у репетитора: послушать, добавить или убрать (только в
+/// черновике — ученики опубликованного теста уже слушают эту запись).
+class _AudioSection extends ConsumerStatefulWidget {
+  const _AudioSection({required this.quiz, required this.groupId});
+
+  final Quiz quiz;
+  final String groupId;
+
+  @override
+  ConsumerState<_AudioSection> createState() => _AudioSectionState();
+}
+
+class _AudioSectionState extends ConsumerState<_AudioSection> {
+  bool _busy = false;
+
+  Future<void> _set({String? path, Uint8List? bytes, String? name}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(quizzesRepositoryProvider(widget.groupId))
+          .setAudio(widget.quiz.id, path: path, bytes: bytes, name: name);
+      ref.invalidate(
+        quizDetailProvider((groupId: widget.groupId, quizId: widget.quiz.id)),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pick() async {
+    final res = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['mp3', 'm4a', 'ogg', 'wav'],
+      withData: kIsWeb,
+    );
+    final f = res?.files.single;
+    if (f == null) return;
+    await _set(path: kIsWeb ? null : f.path, bytes: f.bytes, name: f.name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final audio = widget.quiz.audioUrl;
+    final draft = !widget.quiz.isPublished;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (audio != null) QuizAudioPlayer(key: ValueKey(audio), url: audio),
+        if (draft)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: audio == null
+                ? OutlinedButton.icon(
+                    icon: const Icon(LucideIcons.headphones),
+                    label: Text(l10n.quizAddAudio),
+                    onPressed: _busy ? null : _pick,
+                  )
+                : TextButton.icon(
+                    icon: const Icon(LucideIcons.trash2, size: 18),
+                    label: Text(l10n.quizRemoveAudio),
+                    onPressed: _busy ? null : () => _set(),
+                  ),
+          ),
+        if (_busy) const LinearProgressIndicator(),
+      ],
     );
   }
 }

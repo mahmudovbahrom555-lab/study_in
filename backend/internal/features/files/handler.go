@@ -42,12 +42,16 @@ type FileResponse struct {
 
 func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	purpose := domain.FilePurpose(r.FormValue("purpose"))
-	// Пока единственное назначение — сдача ДЗ, и загружает её только ученик.
-	if purpose != domain.FilePurposeSubmission {
+	// Сдачу ДЗ загружает ученик, запись к тесту — репетитор.
+	want, known := map[domain.FilePurpose]domain.Role{
+		domain.FilePurposeSubmission: domain.RoleStudent,
+		domain.FilePurposeQuizAudio:  domain.RoleTeacher,
+	}[purpose]
+	if !known {
 		response.Error(w, domain.NewError("PURPOSE_INVALID", "Неизвестное назначение файла", domain.ErrValidation))
 		return
 	}
-	if apimw.RoleFromCtx(r.Context()) != domain.RoleStudent {
+	if apimw.RoleFromCtx(r.Context()) != want {
 		response.Error(w, domain.ErrForbidden)
 		return
 	}

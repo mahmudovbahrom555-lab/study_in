@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../domain/entities/quiz.dart';
 import '../domain/repositories/quizzes_repository.dart';
 import 'quizzes_api.dart';
@@ -165,6 +167,21 @@ class QuizzesRepositoryImpl implements QuizzesRepository {
       questionId: questionId,
       answer: answer,
     );
+    return dto.toDomain();
+  }
+
+  @override
+  Future<Quiz> setAudio(
+    String quizId, {
+    String? path,
+    Uint8List? bytes,
+    String? name,
+  }) async {
+    String? fileId;
+    if (name != null && (path != null || bytes != null)) {
+      fileId = await _api.uploadAudio(path: path, bytes: bytes, name: name);
+    }
+    final dto = await _api.setAudio(_currentGroupId, quizId, fileId);
     return dto.toDomain();
   }
 }

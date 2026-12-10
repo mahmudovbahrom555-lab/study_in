@@ -9,7 +9,10 @@ import (
 // FilePurpose — для чего загружен файл. Определяет, кто и куда может его прикрепить.
 type FilePurpose string
 
-const FilePurposeSubmission FilePurpose = "submission"
+const (
+	FilePurposeSubmission FilePurpose = "submission" // сдача ДЗ (ученик)
+	FilePurposeQuizAudio  FilePurpose = "quiz_audio" // запись к тесту (репетитор)
+)
 
 // FileStatus — прикреплён ли файл к сущности. Неприкреплённые удаляются очисткой.
 type FileStatus string

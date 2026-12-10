@@ -121,6 +121,7 @@ class QuizDto {
         .map((e) => QuizAttempt.fromJson(e as Map<String, dynamic>))
         .toList(),
     instantFeedback: json['instant_feedback'] as bool? ?? false,
+    audioUrl: json['audio_url'] as String?,
   );
 
   const QuizDto({
@@ -138,6 +139,7 @@ class QuizDto {
     this.questions = const [],
     this.myAttempts = const [],
     this.instantFeedback = false,
+    this.audioUrl,
   });
 
   final String id;
@@ -154,6 +156,7 @@ class QuizDto {
   final List<QuestionDto> questions;
   final List<QuizAttempt> myAttempts;
   final bool instantFeedback;
+  final String? audioUrl;
 
   Quiz toDomain() => Quiz(
     id: id,
@@ -170,6 +173,7 @@ class QuizDto {
     questions: questions.map((q) => q.toDomain()).toList(),
     myAttempts: myAttempts,
     instantFeedback: instantFeedback,
+    audioUrl: audioUrl,
   );
 }
 

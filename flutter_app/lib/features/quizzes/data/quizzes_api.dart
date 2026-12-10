@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import 'models/quiz_dto.dart';
@@ -169,5 +171,35 @@ class QuizzesApi {
     return QuestionResultDto.fromJson(
       resp.data!['data'] as Map<String, dynamic>,
     );
+  }
+
+  /// Загрузить запись к тесту (mp3, m4a, ogg, wav до 10 МБ); вернёт id файла.
+  /// Файл передаётся путём (телефон) или содержимым (веб).
+  Future<String> uploadAudio({
+    String? path,
+    Uint8List? bytes,
+    required String name,
+  }) async {
+    final file = bytes != null
+        ? MultipartFile.fromBytes(bytes, filename: name)
+        : await MultipartFile.fromFile(path!, filename: name);
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/files',
+      data: FormData.fromMap({'purpose': 'quiz_audio', 'file': file}),
+    );
+    return (resp.data!['data'] as Map<String, dynamic>)['id'] as String;
+  }
+
+  /// Прикрепить запись к черновику теста (null — убрать).
+  Future<QuizDto> setAudio(
+    String groupId,
+    String quizId,
+    String? fileId,
+  ) async {
+    final resp = await _dio.put<Map<String, dynamic>>(
+      '/groups/$groupId/quizzes/$quizId/audio',
+      data: {'file_id': fileId},
+    );
+    return QuizDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
   }
 }

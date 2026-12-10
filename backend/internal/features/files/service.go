@@ -69,7 +69,14 @@ func (s *Service) Upload(ctx context.Context, ownerID uuid.UUID, purpose domain.
 		return nil, domain.NewError("FILE_EMPTY", "Пустой файл", domain.ErrValidation)
 	}
 	d, ok := detect(name, data)
+	// Запись к тесту — только звук; сдача ДЗ — только фото, PDF и Word.
+	if ok && (purpose == domain.FilePurposeQuizAudio) != IsAudio(d.mime) {
+		ok = false
+	}
 	if !ok {
+		if purpose == domain.FilePurposeQuizAudio {
+			return nil, domain.NewError("FILE_TYPE_NOT_ALLOWED", "Разрешены записи MP3, M4A, OGG и WAV", domain.ErrValidation)
+		}
 		return nil, domain.NewError("FILE_TYPE_NOT_ALLOWED", "Разрешены фото JPG и PNG, PDF и Word", domain.ErrValidation)
 	}
 

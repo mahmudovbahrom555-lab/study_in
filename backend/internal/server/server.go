@@ -219,7 +219,8 @@ func (s *Server) setupRouter() {
 	// observer wired after aiService is constructed below
 	quizService := quizzes.NewService(quizRepo, groupRepo, nil).
 		WithKinds(slices.Contains(s.cfg.App.Features, "quiz_kinds")).
-		WithKindsV2(slices.Contains(s.cfg.App.Features, "quiz_kinds_v2"))
+		WithKindsV2(slices.Contains(s.cfg.App.Features, "quiz_kinds_v2")).
+		WithAudio(quizAudioAdapter{repo: fileRepo, svc: s.filesSvc})
 	quizHandler := quizzes.NewHandler(quizService)
 
 	gradeRepo := postgres.NewGradeRepository(s.db)
@@ -630,4 +631,26 @@ func (s *Server) RunWeeklyDigests(ctx context.Context) {
 // Блокирует до отмены ctx.
 func (s *Server) RunLessonReminders(ctx context.Context) {
 	s.lessonsSvc.Run(ctx, s.log)
+}
+
+// quizAudioAdapter — записи к тестам из модуля files для quizzes.AudioFiles.
+type quizAudioAdapter struct {
+	repo *postgres.FileRepository
+	svc  *files.Service
+}
+
+func (a quizAudioAdapter) GetFile(ctx context.Context, id uuid.UUID) (*domain.File, error) {
+	fs, err := a.repo.GetByIDs(ctx, []uuid.UUID{id})
+	if err != nil || len(fs) == 0 {
+		return nil, err
+	}
+	return fs[0], nil
+}
+
+func (a quizAudioAdapter) MarkAttached(ctx context.Context, id uuid.UUID) error {
+	return a.repo.MarkAttached(ctx, id)
+}
+
+func (a quizAudioAdapter) SignedURL(ctx context.Context, f *domain.File) (string, error) {
+	return a.svc.SignedURL(ctx, f)
 }

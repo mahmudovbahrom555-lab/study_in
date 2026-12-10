@@ -313,6 +313,15 @@ func (r *QuizRepository) CountGroupStudents(ctx context.Context, groupID uuid.UU
 	return n, nil
 }
 
+// SetQuizAudio — запись к тесту (nil — убрать).
+func (r *QuizRepository) SetQuizAudio(ctx context.Context, quizID uuid.UUID, fileID *uuid.UUID) error {
+	if _, err := r.db.ExecContext(ctx,
+		`UPDATE quizzes SET audio_file_id = $2, updated_at = NOW() WHERE id = $1`, quizID, fileID); err != nil {
+		return fmt.Errorf("QuizRepository.SetQuizAudio: %w", err)
+	}
+	return nil
+}
+
 // LockCheck фиксирует ответ на вопрос при «Проверить». Повторная проверка
 // возвращает первый ответ: подсказку не обойти новым ответом.
 func (r *QuizRepository) LockCheck(ctx context.Context, attemptID, questionID uuid.UUID, answer string) (string, error) {
