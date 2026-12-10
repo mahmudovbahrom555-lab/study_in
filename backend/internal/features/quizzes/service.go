@@ -491,6 +491,19 @@ func (s *Service) Import(ctx context.Context, quizID, teacherID uuid.UUID, req I
 	return resp, nil
 }
 
+// MyAttempts — попытки ученика в тесте, который он может видеть.
+func (s *Service) MyAttempts(ctx context.Context, quizID, studentID uuid.UUID) ([]AttemptResponse, error) {
+	attempts, err := s.repo.ListAttempts(ctx, quizID, &studentID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]AttemptResponse, 0, len(attempts))
+	for _, a := range attempts {
+		out = append(out, attemptToResponse(a))
+	}
+	return out, nil
+}
+
 // Stats — сводка по тесту для репетитора.
 func (s *Service) Stats(ctx context.Context, quizID, teacherID uuid.UUID) (*StatsResponse, error) {
 	q, err := s.ownedQuiz(ctx, quizID, teacherID)
@@ -508,6 +521,17 @@ func (s *Service) Stats(ctx context.Context, quizID, teacherID uuid.UUID) (*Stat
 	total, err := s.repo.CountGroupStudents(ctx, q.GroupID)
 	if err != nil {
 		return nil, err
+	}
+	attempts, err := s.repo.ListAttempts(ctx, quizID, nil)
+	if err != nil {
+		return nil, err
+	}
+	byStudent := map[uuid.UUID][]AttemptResponse{}
+	for _, a := range attempts {
+		byStudent[a.StudentID] = append(byStudent[a.StudentID], attemptToResponse(a))
+	}
+	for i := range students {
+		students[i].History = byStudent[students[i].StudentID]
 	}
 	resp := &StatsResponse{GroupStudents: total, Students: students, Questions: questions}
 	if resp.Students == nil {

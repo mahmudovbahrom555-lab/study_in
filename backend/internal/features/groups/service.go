@@ -295,7 +295,9 @@ func (s *Service) JoinGroup(ctx context.Context, studentID uuid.UUID, req JoinGr
 	}
 	// Ребёнок ждёт родителя — репетитору сообщим, когда родитель разрешит.
 	if jr.Status == domain.JoinRequestPending {
-		s.notify(ctx, g.TeacherID, "join_request", map[string]string{"student": applicant.Name, "group": g.Name})
+		s.notify(ctx, g.TeacherID, "join_request", map[string]string{
+			"student": applicant.Name, "group": g.Name, "group_id": g.ID.String(),
+		})
 	}
 	return &JoinRequestResponse{
 		ID: jr.ID, GroupID: g.ID, GroupName: g.Name, Status: jr.Status,

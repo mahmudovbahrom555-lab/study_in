@@ -71,7 +71,8 @@ class QuizCard extends StatelessWidget {
                             label: context.l10n.notStarted,
                             color: Colors.blue,
                           )
-                        else
+                        // Черновик/опубликован — забота репетитора, ученику не нужно.
+                        else if (onTogglePublish != null)
                           _Chip(
                             icon: quiz.isPublished
                                 ? LucideIcons.eye

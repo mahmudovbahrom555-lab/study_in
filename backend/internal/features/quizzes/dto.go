@@ -101,7 +101,9 @@ type QuizResponse struct {
 	CloseAt     *time.Time         `json:"close_at"`
 	IsPublished bool               `json:"is_published"`
 	Questions   []QuestionResponse `json:"questions,omitempty"`
-	CreatedAt   time.Time          `json:"created_at"`
+	// MyAttempts — попытки ученика, который смотрит тест (репетитору не приходит).
+	MyAttempts []AttemptResponse `json:"my_attempts,omitempty"`
+	CreatedAt  time.Time         `json:"created_at"`
 }
 
 type AttemptResponse struct {
@@ -161,6 +163,8 @@ type StudentResult struct {
 	Best      int16     `db:"best"       json:"best"`
 	MaxScore  int16     `db:"max_score"  json:"max_score"`
 	Attempts  int       `db:"attempts"   json:"attempts"`
+	// History — все попытки ученика по порядку, с баллом каждой.
+	History []AttemptResponse `db:"-" json:"history"`
 }
 
 // QuestionStat — сколько учеников ответили на вопрос и сколько верно.

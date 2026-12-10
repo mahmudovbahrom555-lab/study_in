@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/utils/due_format.dart';
 import '../../../../core/remote_config/remote_config.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/routes.dart';
@@ -149,7 +150,7 @@ class _AssignmentCard extends ConsumerWidget {
                     if (a.dueDate != null)
                       Text(
                         l10n.dueDate(
-                          DateFormat('dd.MM.yyyy HH:mm').format(a.dueDate!),
+                          formatDue(l10n, l10n.localeName, a.dueDate!),
                         ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: a.isOverdue ? theme.colorScheme.error : null,

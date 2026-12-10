@@ -536,7 +536,10 @@ func TestEvents_AssignmentSubmitGrade(t *testing.T) {
 	a, err := svc.CreateAssignment(ctx, teacherID, gid, assignments.CreateAssignmentRequest{Title: "Essay"})
 	require.NoError(t, err)
 	require.Len(t, rec.events, 1)
-	assert.Equal(t, event{studentID, "new_assignment", map[string]string{"group": "", "title": "Essay"}}, rec.events[0])
+	links := map[string]string{"group_id": gid.String(), "assignment_id": a.ID.String()}
+	assert.Equal(t, event{studentID, "new_assignment", map[string]string{
+		"group": "", "title": "Essay", "group_id": links["group_id"], "assignment_id": links["assignment_id"],
+	}}, rec.events[0])
 
 	c := "done"
 	sub, err := svc.Submit(ctx, a.ID, studentID, assignments.SubmitRequest{Comment: &c})
@@ -545,6 +548,7 @@ func TestEvents_AssignmentSubmitGrade(t *testing.T) {
 	assert.Equal(t, teacherID, rec.events[1].user)
 	assert.Equal(t, "homework_submitted", rec.events[1].kind)
 	assert.Equal(t, "Ali", rec.events[1].p["student"])
+	assert.Equal(t, links["assignment_id"], rec.events[1].p["assignment_id"])
 
 	c2 := "fixed"
 	_, err = svc.Submit(ctx, a.ID, studentID, assignments.SubmitRequest{Comment: &c2})
@@ -554,5 +558,7 @@ func TestEvents_AssignmentSubmitGrade(t *testing.T) {
 	_, err = svc.Grade(ctx, sub.ID, teacherID, assignments.GradeRequest{Grade: 90})
 	require.NoError(t, err)
 	require.Len(t, rec.events, 3)
-	assert.Equal(t, event{studentID, "homework_graded", map[string]string{"title": "Essay", "score": "90/100"}}, rec.events[2])
+	assert.Equal(t, event{studentID, "homework_graded", map[string]string{
+		"title": "Essay", "score": "90/100", "group_id": links["group_id"], "assignment_id": links["assignment_id"],
+	}}, rec.events[2])
 }

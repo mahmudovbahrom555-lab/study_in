@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/notification.dart';
+import '../notification_target.dart';
 import '../providers/notifications_provider.dart';
 import '../../../../core/localization/l10n.dart';
 
@@ -73,6 +76,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               if (!n.isRead) {
                 ref.read(notificationsProvider.notifier).markRead(n.id);
               }
+              final target = notificationTarget(
+                n,
+                role: ref.read(authProvider).user?.role,
+              );
+              if (target != null) context.push(target);
             },
           );
         },
@@ -130,11 +138,15 @@ class _NotificationTile extends StatelessWidget {
   }
 
   IconData _iconForType(String? type) => switch (type) {
-    'quiz_published' => LucideIcons.clipboardCheck,
-    'assignment_due' => LucideIcons.fileCheck,
-    'grade_posted' => LucideIcons.chartColumn,
-    'at_risk' => LucideIcons.triangleAlert,
-    'celebrate' => LucideIcons.partyPopper,
+    'new_assignment' => LucideIcons.fileText,
+    'homework_submitted' => LucideIcons.fileCheck,
+    'homework_graded' => LucideIcons.chartColumn,
+    'join_request' => LucideIcons.userPlus,
+    'child_absent' || 'student_absent' => LucideIcons.userX,
+    'student_late' => LucideIcons.clock,
+    'package_low' => LucideIcons.ticket,
+    'lesson_soon' => LucideIcons.alarmClock,
+    'parent_consent' => LucideIcons.shieldCheck,
     _ => LucideIcons.bell,
   };
 }

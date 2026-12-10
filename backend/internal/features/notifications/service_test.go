@@ -2,6 +2,8 @@ package notifications_test
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -129,6 +131,39 @@ func TestSend_CreatesNotificationAndEnqueuesPush(t *testing.T) {
 	}
 	if len(enq.sent) != 1 || enq.sent[0] != "tok-abc" {
 		t.Fatalf("expected push to tok-abc, got %v", enq.sent)
+	}
+}
+
+func TestNotify_KeepsLinksInDataNotInText(t *testing.T) {
+	repo := newMockRepo()
+	svc := notifications.NewService(repo, &mockEnqueuer{})
+	userID, groupID, assignmentID := uuid.New(), uuid.New(), uuid.New()
+
+	err := svc.Notify(context.Background(), userID, "homework_graded", map[string]string{
+		"title": "Эссе", "score": "90/100",
+		"group_id": groupID.String(), "assignment_id": assignmentID.String(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := repo.notifications[0]
+	if strings.Contains(n.Body, groupID.String()) || strings.Contains(n.Title, assignmentID.String()) {
+		t.Errorf("ids leaked into text: %q / %q", n.Title, n.Body)
+	}
+	var got map[string]string
+	if err := json.Unmarshal([]byte(n.Data), &got); err != nil {
+		t.Fatalf("data %q: %v", n.Data, err)
+	}
+	want := map[string]string{"type": "homework_graded", "group_id": groupID.String(), "assignment_id": assignmentID.String()}
+	if len(got) != len(want) || got["group_id"] != want["group_id"] ||
+		got["assignment_id"] != want["assignment_id"] || got["type"] != want["type"] {
+		t.Errorf("data = %v, want %v", got, want)
+	}
+
+	// Send без данных — пустой объект, а не "null".
+	_ = svc.Send(context.Background(), userID, "A", "b", nil)
+	if d := repo.notifications[1].Data; d != "{}" {
+		t.Errorf("nil data stored as %q", d)
 	}
 }
 

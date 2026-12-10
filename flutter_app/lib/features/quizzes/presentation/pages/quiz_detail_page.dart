@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/router/routes.dart';
@@ -159,12 +160,49 @@ class _QuizBody extends ConsumerWidget {
             label: Text(context.l10n.quizResults),
             onPressed: () => context.push(Routes.quizStats(groupId, quiz.id)),
           ),
-        ] else if (quiz.isPublished)
-          FilledButton.icon(
-            icon: const Icon(LucideIcons.play),
-            label: Text(context.l10n.startQuiz),
-            onPressed: () => context.push(Routes.quizAttempt(groupId, quiz.id)),
-          ),
+        ] else if (quiz.isPublished) ...[
+          if (quiz.myAttempts.isNotEmpty) ...[
+            Text(
+              context.l10n.quizMyAttempts(
+                quiz.myAttempts.length,
+                quiz.maxAttempts,
+              ),
+              style: theme.textTheme.titleMedium,
+            ),
+            for (final (i, a) in quiz.myAttempts.indexed)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(child: Text('${i + 1}')),
+                title: Text(
+                  a.percent == null
+                      ? context.l10n.quizAttemptUnfinished
+                      : '${a.percent}% · ${a.score} / ${a.maxScore}',
+                ),
+                subtitle: Text(
+                  DateFormat(
+                    'dd.MM.yyyy HH:mm',
+                  ).format((a.finishedAt ?? a.startedAt).toLocal()),
+                ),
+              ),
+            const SizedBox(height: 12),
+          ],
+          if (quiz.attemptsLeft > 0)
+            FilledButton.icon(
+              icon: const Icon(LucideIcons.play),
+              label: Text(
+                quiz.myAttempts.isEmpty
+                    ? context.l10n.startQuiz
+                    : context.l10n.quizTryAgain(quiz.attemptsLeft),
+              ),
+              onPressed: () =>
+                  context.push(Routes.quizAttempt(groupId, quiz.id)),
+            )
+          else
+            Text(
+              context.l10n.quizNoAttemptsLeft,
+              style: theme.textTheme.bodyMedium,
+            ),
+        ],
       ],
     );
   }

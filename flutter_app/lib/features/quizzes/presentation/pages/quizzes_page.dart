@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/router/routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/quizzes_provider.dart';
 import '../widgets/create_quiz_sheet.dart';
 import '../widgets/quiz_card.dart';
@@ -31,14 +32,18 @@ class _QuizzesPageState extends ConsumerState<QuizzesPage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(quizzesProvider(widget.groupId));
+    // Создаёт и публикует тесты только репетитор; ученик их проходит.
+    final isTeacher = ref.watch(authProvider).user?.role == 'teacher';
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.tabQuizzes)),
-      floatingActionButton: FloatingActionButton(
-        tooltip: context.l10n.createQuiz,
-        onPressed: () => _showCreate(context),
-        child: const Icon(LucideIcons.plus),
-      ),
+      floatingActionButton: isTeacher
+          ? FloatingActionButton(
+              tooltip: context.l10n.createQuiz,
+              onPressed: () => _showCreate(context),
+              child: const Icon(LucideIcons.plus),
+            )
+          : null,
       body: Builder(
         builder: (_) {
           if (state.isLoading && state.quizzes.isEmpty) {
@@ -65,9 +70,11 @@ class _QuizzesPageState extends ConsumerState<QuizzesPage> {
                 onTap: () => context.push(
                   Routes.quiz(widget.groupId, state.quizzes[i].id),
                 ),
-                onTogglePublish: () => ref
-                    .read(quizzesProvider(widget.groupId).notifier)
-                    .togglePublish(state.quizzes[i]),
+                onTogglePublish: isTeacher
+                    ? () => ref
+                          .read(quizzesProvider(widget.groupId).notifier)
+                          .togglePublish(state.quizzes[i])
+                    : null,
               ),
             ),
           );
