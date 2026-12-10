@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/remote_config/remote_config_provider.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../providers/auth_provider.dart';
@@ -22,13 +25,21 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   }
 
   Future<void> _init() async {
-    await Future.wait([
-      ref.read(remoteConfigProvider.notifier).refresh(),
-      ref.read(authProvider.notifier).checkAuth(),
-    ]);
+    final appVersion = ref.read(appInfoProvider).version;
+    final router = ref.read(routerProvider);
+    // Настройки сервера — из кэша, свежие подтянутся в фоне: ждать их на
+    // старте — лишний запрос через океан. Потребовал обновиться — уводим.
+    unawaited(
+      // ref после ухода со splash недоступен — только результат и router.
+      ref.read(remoteConfigProvider.notifier).refresh().then((config) {
+        if (config.requiresUpdate(appVersion)) {
+          router.go(Routes.updateRequired);
+        }
+      }),
+    );
+    await ref.read(authProvider.notifier).checkAuth();
     if (!mounted) return;
 
-    final appVersion = ref.read(appInfoProvider).version;
     if (ref.read(remoteConfigProvider).requiresUpdate(appVersion)) {
       context.go(Routes.updateRequired);
       return;
