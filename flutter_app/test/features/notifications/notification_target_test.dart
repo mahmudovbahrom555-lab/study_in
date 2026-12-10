@@ -33,6 +33,7 @@ void main() {
 
   test('parent goes to the child screen, never into the group', () {
     expect(notificationTarget(n('child_absent', {'group_id': g}), role: 'parent'), Routes.home);
+    expect(notificationTarget(n('weekly_digest', {}), role: 'parent'), Routes.home);
     expect(notificationTarget(n('new_assignment', {'group_id': g, 'assignment_id': a}), role: 'parent'), isNull);
   });
 

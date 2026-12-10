@@ -16,6 +16,7 @@ type Service struct {
 	attendance  AttendanceReader
 	groupMember GroupMemberLister
 	homework    HomeworkReader // nil — экрана заданий у родителя нет
+	notify      Notifier       // nil — итог недели не рассылается
 }
 
 func NewService(

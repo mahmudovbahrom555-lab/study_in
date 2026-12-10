@@ -65,6 +65,8 @@ type Server struct {
 	chatSvc  *chat.Service
 	// lessonsSvc — напоминания «урок через час» (RunLessonReminders).
 	lessonsSvc *lessons.Service
+	// parentSvc — итог недели родителям (RunWeeklyDigests).
+	parentSvc *parents.Service
 }
 
 // New создаёт сервер с подключёнными middleware и роутами.
@@ -240,7 +242,8 @@ func (s *Server) setupRouter() {
 
 	notifRepo := postgres.NewNotificationRepository(s.db)
 	notifService := notifications.NewService(notifRepo, &pushEnqueuer{q: queueClient})
-	groupService.WithNotifier(notifService) // заявка ребёнка → родителю
+	groupService.WithNotifier(notifService)                // заявка ребёнка → родителю
+	s.parentSvc = parentService.WithNotifier(notifService) // итог недели родителю
 	if tgNotify != nil {
 		notifService.WithTelegram(tgNotify, "https://mamu.education")
 	}
@@ -611,6 +614,15 @@ func (s *Server) Start() error {
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.log.Info("shutting down http server")
 	return s.server.Shutdown(ctx)
+}
+
+// RunWeeklyDigests по воскресеньям после 19:00 (Ташкент) шлёт родителям итог недели.
+func (s *Server) RunWeeklyDigests(ctx context.Context) {
+	loc, err := time.LoadLocation("Asia/Tashkent")
+	if err != nil {
+		loc = time.FixedZone("UZT", 5*3600)
+	}
+	s.parentSvc.RunWeeklyDigests(ctx, s.log, loc)
 }
 
 // RunLessonReminders раз в минуту напоминает ученикам о занятии через час.

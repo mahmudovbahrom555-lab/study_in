@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
@@ -65,6 +66,30 @@ func (r *ParentRepository) ListChildren(ctx context.Context, parentID uuid.UUID)
 		return nil, fmt.Errorf("ParentRepository.ListChildren: %w", err)
 	}
 	return links, nil
+}
+
+func (r *ParentRepository) ListAllChildren(ctx context.Context) ([]*domain.ChildLink, error) {
+	var links []*domain.ChildLink
+	err := r.db.SelectContext(ctx, &links, `
+		SELECT pl.id, pl.parent_id, pl.student_id, pl.created_at, u.name AS student_name
+		FROM parent_links pl
+		JOIN users u ON u.id = pl.student_id AND u.deleted_at IS NULL
+		JOIN users p ON p.id = pl.parent_id AND p.deleted_at IS NULL`)
+	if err != nil {
+		return nil, fmt.Errorf("ParentRepository.ListAllChildren: %w", err)
+	}
+	return links, nil
+}
+
+func (r *ParentRepository) ClaimDigest(ctx context.Context, parentID, studentID uuid.UUID, weekStart time.Time) (bool, error) {
+	res, err := r.db.ExecContext(ctx, `
+		INSERT INTO weekly_digests (parent_id, student_id, week_start) VALUES ($1, $2, $3)
+		ON CONFLICT DO NOTHING`, parentID, studentID, weekStart.Format("2006-01-02"))
+	if err != nil {
+		return false, fmt.Errorf("ParentRepository.ClaimDigest: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	return n == 1, nil
 }
 
 func (r *ParentRepository) ListParents(ctx context.Context, studentID uuid.UUID) ([]*domain.ParentLink, error) {

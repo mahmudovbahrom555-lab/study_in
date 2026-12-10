@@ -38,7 +38,9 @@ class ChildSummaryLines extends ConsumerWidget {
 
     final lines = <String>[
       if (next != null) l10n.nextLessonAt(_when(l10n, next, now)),
-      [...packages, l10n.parentAbsences30d(absences)].join(' · '),
+      // Отдельными строками: через «·» на узком экране рвались посередине.
+      ...packages,
+      l10n.parentAbsences30d(absences),
       if (pending > 0) l10n.parentHomeworkPending(pending),
     ];
     return Column(

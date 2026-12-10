@@ -17,6 +17,7 @@ const (
 	KindLessonSoon        Kind = "lesson_soon"        // ученику: урок через час
 	KindStudentLate       Kind = "student_late"       // репетитору: ученик опаздывает
 	KindStudentAbsent     Kind = "student_absent"     // репетитору: ученик не придёт
+	KindWeeklyDigest      Kind = "weekly_digest"      // родителю: итог недели ребёнка
 )
 
 type text struct{ title, body string }
@@ -56,6 +57,11 @@ var messages = map[Kind]map[string]text{
 		"ru": {"{student} не придёт", "Группа «{group}», {date}."},
 		"uz": {"{student} kelmaydi", "«{group}» guruhi, {date}."},
 		"en": {"{student} won’t come", "“{group}”, {date}."},
+	},
+	KindWeeklyDigest: {
+		"ru": {"Итоги недели: {student}", "{week}: оценок — {grades}, средняя — {avg}; пропусков — {absences}, опозданий — {late}; не сдано вовремя — {overdue}. Абонемент: {package}."},
+		"uz": {"Hafta yakunlari: {student}", "{week}: baholar — {grades}, o‘rtacha — {avg}; qoldirilgan darslar — {absences}, kechikishlar — {late}; o‘z vaqtida topshirilmagan — {overdue}. Abonement: {package}."},
+		"en": {"Week summary: {student}", "{week}: grades — {grades}, average — {avg}; absences — {absences}, late — {late}; missed deadlines — {overdue}. Package: {package}."},
 	},
 	KindPackageLow: {
 		"ru": {"Абонемент заканчивается", "{student}, группа «{group}»: осталось занятий — {left}. Пора продлить оплату."},

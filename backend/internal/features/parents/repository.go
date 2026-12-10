@@ -2,6 +2,7 @@ package parents
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -19,6 +20,11 @@ type Repository interface {
 	CreateLinkCode(ctx context.Context, c *domain.ParentLinkCode) error
 	// GetActiveLinkCode возвращает nil, если кода нет или он истёк.
 	GetActiveLinkCode(ctx context.Context, code string) (*domain.ParentLinkCode, error)
+
+	// Итог недели: все пары «родитель — ребёнок» с именем ребёнка и отметка
+	// «отправлено за эту неделю» (false — уже было).
+	ListAllChildren(ctx context.Context) ([]*domain.ChildLink, error)
+	ClaimDigest(ctx context.Context, parentID, studentID uuid.UUID, weekStart time.Time) (bool, error)
 }
 
 // GradeReader and AttendanceReader allow parents to read child data without
