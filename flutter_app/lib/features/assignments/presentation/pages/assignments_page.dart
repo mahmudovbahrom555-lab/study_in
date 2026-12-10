@@ -63,30 +63,13 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
       body: Builder(
         builder: (_) {
           // Домашка и тесты — один список: ученику важно «что сдать»,
-          // а не какого это вида (владелец 2026-12-10).
-          final quizzes = quizzesOn
-              ? ref.watch(quizzesProvider(widget.groupId)).quizzes
-              : const <Quiz>[];
-          final items = <(DateTime, Widget)>[
-            for (final a in state.assignments)
-              (
-                a.createdAt,
-                _AssignmentCard(
-                  assignment: a,
-                  isTeacher: isTeacher,
-                  groupId: widget.groupId,
-                ),
-              ),
-            for (final q in quizzes)
-              (
-                q.createdAt,
-                QuizListItem(
-                  quiz: q,
-                  isTeacher: isTeacher,
-                  groupId: widget.groupId,
-                ),
-              ),
-          ]..sort((x, y) => y.$1.compareTo(x.$1));
+          // а не какого это вида (владелец 2026-12-10). Новые сверху.
+          var quizzes = const <Quiz>[];
+          if (quizzesOn) {
+            quizzes = ref.watch(quizzesProvider(widget.groupId)).quizzes;
+          }
+          final items = <Object>[...state.assignments, ...quizzes];
+          items.sort((x, y) => _createdAt(y).compareTo(_createdAt(x)));
           if (state.isLoading && items.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -94,24 +77,39 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
             return Center(child: Text(context.l10n.noAssignments));
           }
           return RefreshIndicator(
-            onRefresh: () async {
-              final quizzesLoad = quizzesOn
-                  ? ref.read(quizzesProvider(widget.groupId).notifier).load()
-                  : Future<void>.value();
-              await Future.wait([
-                ref.read(assignmentsProvider(widget.groupId).notifier).load(),
-                quizzesLoad,
-              ]);
-            },
+            onRefresh: () => _reload(quizzesOn),
             child: ListView.builder(
               padding: const EdgeInsets.all(12),
               itemCount: items.length,
-              itemBuilder: (_, i) => items[i].$2,
+              itemBuilder: (_, i) {
+                final item = items[i];
+                if (item is Quiz) {
+                  return QuizListItem(
+                    quiz: item,
+                    isTeacher: isTeacher,
+                    groupId: widget.groupId,
+                  );
+                }
+                return _AssignmentCard(
+                  assignment: item as Assignment,
+                  isTeacher: isTeacher,
+                  groupId: widget.groupId,
+                );
+              },
             ),
           );
         },
       ),
     );
+  }
+
+  static DateTime _createdAt(Object item) =>
+      item is Quiz ? item.createdAt : (item as Assignment).createdAt;
+
+  Future<void> _reload(bool quizzesOn) async {
+    final assignments = ref.read(assignmentsProvider(widget.groupId).notifier);
+    final quizzes = ref.read(quizzesProvider(widget.groupId).notifier);
+    await Future.wait([assignments.load(), if (quizzesOn) quizzes.load()]);
   }
 
   /// «+» у репетитора: домашнее задание или тест.
