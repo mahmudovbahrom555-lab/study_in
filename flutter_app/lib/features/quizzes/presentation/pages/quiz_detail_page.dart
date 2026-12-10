@@ -105,14 +105,16 @@ class _QuizBody extends ConsumerWidget {
             if (isOwner)
               Chip(
                 avatar: Icon(
-                quiz.isPublished ? LucideIcons.eye : LucideIcons.eyeOff,
-                size: 16,
-                color: quiz.isPublished ? Colors.green : Colors.orange,
+                  quiz.isPublished ? LucideIcons.eye : LucideIcons.eyeOff,
+                  size: 16,
+                  color: quiz.isPublished ? Colors.green : Colors.orange,
+                ),
+                label: Text(
+                  quiz.isPublished
+                      ? context.l10n.published
+                      : context.l10n.draft,
+                ),
               ),
-              label: Text(
-                quiz.isPublished ? context.l10n.published : context.l10n.draft,
-              ),
-            ),
           ],
         ),
         const Divider(height: 32),
