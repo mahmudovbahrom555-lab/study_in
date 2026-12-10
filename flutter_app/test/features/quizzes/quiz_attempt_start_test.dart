@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,11 +54,11 @@ class _Repo extends Fake implements QuizzesRepository {
 
 Widget _app(_Repo repo) => ProviderScope(
   overrides: [quizzesRepositoryProvider('g1').overrideWithValue(repo)],
-  child: MaterialApp(
-    locale: const Locale('ru'),
+  child: const MaterialApp(
+    locale: Locale('ru'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
-    home: const QuizAttemptPage(groupId: 'g1', quizId: 'q1'),
+    home: QuizAttemptPage(groupId: 'g1', quizId: 'q1'),
   ),
 );
 
