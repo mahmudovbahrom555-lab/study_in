@@ -505,5 +505,7 @@
   "parentAbsences30d": "Пропусков за месяц: {count}",
   "parentHomeworkOverdue": "Не сдано вовремя: {count}",
   "parentHomeworkPending": "Ждут сдачи: {count}",
-  "errQuizEmpty": "Сначала добавьте вопросы — пустой тест опубликовать нельзя."
+  "errQuizEmpty": "Сначала добавьте вопросы — пустой тест опубликовать нельзя.",
+  "quizNotTaken": "Не пройден",
+  "quizAttemptsBest": "Попыток: {used} из {max} · лучший результат {best}%"
 }

@@ -12,7 +12,6 @@ abstract class Routes {
   static String joinGroup(String code) => '/join-group/$code';
   static const groupSearch = '/group-search';
   static String groupFeed(String id) => '/groups/$id/feed';
-  static String groupQuizzes(String id) => '/groups/$id/quizzes';
   static String quiz(String groupId, String quizId) =>
       '/groups/$groupId/quizzes/$quizId';
   static String quizStats(String groupId, String quizId) =>

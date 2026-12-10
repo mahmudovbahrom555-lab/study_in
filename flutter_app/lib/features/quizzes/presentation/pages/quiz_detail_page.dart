@@ -72,6 +72,8 @@ class _QuizBody extends ConsumerWidget {
         await repo.publishQuiz(quiz.id);
       }
       ref.invalidate(quizDetailProvider((groupId: groupId, quizId: quiz.id)));
+      // Общий список заданий тоже показывает «Опубликован / Черновик».
+      ref.read(quizzesProvider(groupId).notifier).load();
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
     }

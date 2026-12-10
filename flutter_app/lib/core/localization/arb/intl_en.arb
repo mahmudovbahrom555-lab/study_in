@@ -580,5 +580,8 @@
   "@parentHomeworkOverdue": {"placeholders": {"count": {"type": "int"}}},
   "parentHomeworkPending": "Due soon: {count}",
   "@parentHomeworkPending": {"placeholders": {"count": {"type": "int"}}},
-  "errQuizEmpty": "Add questions first — an empty quiz can’t be published."
+  "errQuizEmpty": "Add questions first — an empty quiz can’t be published.",
+  "quizNotTaken": "Not taken yet",
+  "quizAttemptsBest": "Attempts: {used} of {max} · best {best}%",
+  "@quizAttemptsBest": {"placeholders": {"used": {"type": "int"}, "max": {"type": "int"}, "best": {"type": "int"}}}
 }
