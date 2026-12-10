@@ -8,6 +8,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/remote_config/remote_config.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/routes.dart';
+import '../../../flashcards/presentation/pages/decks_page.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/group.dart';
 import '../providers/groups_provider.dart';
@@ -312,6 +313,16 @@ class _QuickActions extends ConsumerWidget {
         label: context.l10n.tabAssignments,
         onTap: () => context.push(Routes.groupAssignments(groupId)),
       ),
+      if (config.isEnabled(Feature.flashcards))
+        _ActionTile(
+          icon: LucideIcons.layers,
+          label: context.l10n.decksTitle,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DecksPage(groupId: groupId),
+            ),
+          ),
+        ),
       _ActionTile(
         icon: LucideIcons.chartColumn,
         label: context.l10n.tabGrades,

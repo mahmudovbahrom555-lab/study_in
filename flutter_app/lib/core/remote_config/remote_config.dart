@@ -20,6 +20,9 @@ abstract final class Feature {
 
   /// Волна 1: пропуски в тексте, соберите предложение, пары.
   static const quizKindsV2 = 'quiz_kinds_v2';
+
+  /// Карточки слов с повторением по дням (как DuoCards).
+  static const flashcards = 'flashcards';
 }
 
 /// Настройки с сервера (`GET /app-config`): минимальная версия и флаги фич.
