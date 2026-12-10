@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mamu_learn/features/quizzes/data/models/quiz_dto.dart';
-import 'package:mamu_learn/features/quizzes/domain/entities/quiz.dart';
 
 void main() {
   test('cloze shows numbered gaps, never the answers', () {
