@@ -10,9 +10,13 @@ class GroupsApi {
 
   final Dio _dio;
 
-  Future<List<GroupDto>> listMyGroups() async {
+  /// Список как пришёл с сервера — его же кэширует репозиторий.
+  Future<List<dynamic>> listMyGroupsRaw() async {
     final resp = await _dio.get<Map<String, dynamic>>('/groups');
-    final list = resp.data!['data'] as List<dynamic>;
+    return resp.data!['data'] as List<dynamic>;
+  }
+
+  static List<GroupDto> parseGroups(List<dynamic> list) {
     return list
         .map((e) => GroupDto.fromJson(e as Map<String, dynamic>))
         .toList();

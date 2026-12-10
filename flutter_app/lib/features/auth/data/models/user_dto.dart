@@ -31,6 +31,20 @@ class UserDto {
     );
   }
 
+  factory UserDto.fromEntity(User u) => UserDto(
+    id: u.id,
+    phone: u.phone,
+    email: u.email,
+    name: u.name,
+    role: u.role,
+    avatarUrl: u.avatarUrl,
+    avatarPreset: u.avatarPreset,
+    username: u.username,
+    isChild: u.isChild,
+    language: u.language,
+    isActive: u.isActive,
+  );
+
   final String id;
   final String phone;
   final String email;
@@ -42,6 +56,20 @@ class UserDto {
   final bool isChild;
   final String language;
   final bool isActive;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'phone': phone,
+    'email': email,
+    'name': name,
+    'role': role,
+    'avatar_url': avatarUrl,
+    'avatar_preset': avatarPreset,
+    'username': username,
+    'is_child': isChild,
+    'language': language,
+    'is_active': isActive,
+  };
 
   User toEntity() => User(
     id: id,

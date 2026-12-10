@@ -34,7 +34,8 @@ class RemoteConfigController extends StateNotifier<RemoteConfig> {
   }
 
   /// Без сети остаётся конфигурация из кэша — запуск не блокируем.
-  Future<void> refresh() async {
+  /// Возвращает актуальную конфигурацию (свежую или из кэша).
+  Future<RemoteConfig> refresh() async {
     try {
       final res = await _dio.get<Map<String, dynamic>>('/app-config');
       final config = RemoteConfig.fromJson(
@@ -45,6 +46,7 @@ class RemoteConfigController extends StateNotifier<RemoteConfig> {
     } catch (e) {
       debugPrint('app-config: $e');
     }
+    return state;
   }
 }
 

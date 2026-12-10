@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/localization/locale_provider.dart';
 import '../../../../core/network/api_client.dart';
@@ -9,6 +12,7 @@ import '../../../../core/storage/secure_storage.dart';
 import '../../data/auth_api.dart';
 import '../../data/auth_repository_impl.dart';
 import '../../data/session_tabs.dart';
+import '../../data/user_cache.dart';
 import '../../domain/entities/send_code_result.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -55,10 +59,22 @@ class AuthState {
 // ─── Notifier ─────────────────────────────────────────────────────────────────
 
 class AuthNotifier extends StateNotifier<AuthState> {
-  AuthNotifier(this._repo, this._storage) : super(const AuthState());
+  /// [_cache] == null — без быстрого старта (тесты).
+  AuthNotifier(this._repo, this._storage, [this._cache])
+    : super(const AuthState()) {
+    // Профиль в кэше всегда тот, что сейчас на экране; выход — стираем.
+    addListener((s) {
+      if (s.isAuthenticated && s.user != null) {
+        _cache?.save(s.user!);
+      } else if (!s.isAuthenticated && !s.isLoading && s.error == null) {
+        _cache?.clear();
+      }
+    }, fireImmediately: false);
+  }
 
   final AuthRepository _repo;
   final SecureStorage _storage;
+  final UserCache? _cache;
 
   Future<void> checkAuth() async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -66,6 +82,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final hasToken = await _storage.hasTokens();
       if (!hasToken) {
         state = state.copyWith(isLoading: false, isAuthenticated: false);
+        return;
+      }
+      // Вход уже был: открываем сразу с сохранённым профилем, сервер
+      // проверяет следом (_recheck). Без кэша — ждём сервер, как раньше.
+      final cached = _cache?.read();
+      if (cached != null) {
+        state = state.copyWith(
+          isLoading: false,
+          isAuthenticated: true,
+          user: cached,
+        );
+        unawaited(_recheck());
         return;
       }
       final user = await _repo.getMe();
@@ -86,6 +114,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
         error: rejected ? null : _message(e),
       );
     }
+  }
+
+  /// Проверка входа в фоне после быстрого старта. Отклонил сервер (401) —
+  /// выходим (маршрутизатор вернёт на вход); нет сети — остаёмся с кэшем.
+  Future<void> _recheck() async {
+    try {
+      final user = await _repo.getMe();
+      if (state.isAuthenticated) state = state.copyWith(user: user);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        await _storage.clearTokens();
+        state = const AuthState();
+      }
+    } catch (_) {}
   }
 
   /// Куда ушёл код; null — ошибка (текст в state.error).
@@ -338,6 +380,10 @@ final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   final notifier = AuthNotifier(
     ref.watch(authRepositoryProvider),
     ref.watch(secureStorageProvider),
+    // Ящик настроек открывает main(); без него (тесты) — без быстрого старта.
+    Hive.isBoxOpen(settingsBoxName)
+        ? UserCache(Hive.box<dynamic>(settingsBoxName))
+        : null,
   );
   ref.listen(sessionExpiredProvider, (_, __) => notifier.sessionExpired());
   return notifier;
