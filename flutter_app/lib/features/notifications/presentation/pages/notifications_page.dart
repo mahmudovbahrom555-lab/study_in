@@ -115,7 +115,12 @@ class _NotificationTile extends StatelessWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(notification.body, maxLines: 2, overflow: TextOverflow.ellipsis),
+          // Итог недели — несколько цифр подряд: две строки его обрезают.
+          Text(
+            notification.body,
+            maxLines: notification.type == 'weekly_digest' ? 5 : 2,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 2),
           Text(
             _formatAge(context.l10n, notification.createdAt),
@@ -147,6 +152,7 @@ class _NotificationTile extends StatelessWidget {
     'package_low' => LucideIcons.ticket,
     'lesson_soon' => LucideIcons.alarmClock,
     'parent_consent' => LucideIcons.shieldCheck,
+    'weekly_digest' => LucideIcons.calendarRange,
     _ => LucideIcons.bell,
   };
 }

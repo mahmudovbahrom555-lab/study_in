@@ -19,6 +19,8 @@ import (
 type memRepo struct {
 	links map[string]*domain.ParentLink
 	codes map[string]*domain.ParentLinkCode
+	// итог недели: отправлено (parent|student + неделя)
+	digests map[string]bool
 }
 
 func newMemRepo() *memRepo {
@@ -26,6 +28,26 @@ func newMemRepo() *memRepo {
 		links: make(map[string]*domain.ParentLink),
 		codes: make(map[string]*domain.ParentLinkCode),
 	}
+}
+
+func (r *memRepo) ListAllChildren(_ context.Context) ([]*domain.ChildLink, error) {
+	var out []*domain.ChildLink
+	for _, l := range r.links {
+		out = append(out, &domain.ChildLink{ParentLink: *l, StudentName: "Ali"})
+	}
+	return out, nil
+}
+
+func (r *memRepo) ClaimDigest(_ context.Context, p, st uuid.UUID, week time.Time) (bool, error) {
+	if r.digests == nil {
+		r.digests = map[string]bool{}
+	}
+	k := key(p, st) + week.Format("2006-01-02")
+	if r.digests[k] {
+		return false, nil
+	}
+	r.digests[k] = true
+	return true, nil
 }
 
 func (r *memRepo) CreateLinkCode(_ context.Context, c *domain.ParentLinkCode) error {

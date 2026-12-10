@@ -8,7 +8,7 @@ const _assignmentKinds = {
 };
 const _groupKinds = {'join_request', 'package_low', 'lesson_soon'};
 const _attendanceKinds = {'student_late', 'student_absent'};
-const _parentKinds = {'child_absent', 'package_low'};
+const _parentKinds = {'child_absent', 'package_low', 'weekly_digest'};
 
 /// Куда ведёт уведомление: экран того, о чём оно. null — только отметить
 /// прочитанным (старые уведомления без ссылок, неизвестный тип).

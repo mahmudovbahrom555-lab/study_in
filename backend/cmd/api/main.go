@@ -122,6 +122,7 @@ func run() error {
 	go srv.RunChatCleanup(ctx)
 	// «Урок через час» — проверка раз в минуту по расписанию групп.
 	go srv.RunLessonReminders(ctx)
+	go srv.RunWeeklyDigests(ctx)
 
 	// Asynq worker — runs in background goroutine
 	worker := queue.NewWorker(cfg.Redis.Addr, cfg.Redis.Password, 10, log, smsSender, pusher, srv.AIProcessor())
