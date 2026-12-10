@@ -252,7 +252,7 @@ class _PhonePageState extends ConsumerState<PhonePage> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: isLoading || _phone.length < 9 ? null : _sendCode,
+                  onPressed: isLoading || _phone.length < 13 ? null : _sendCode,
                   child: isLoading
                       ? const SizedBox(
                           width: 20,

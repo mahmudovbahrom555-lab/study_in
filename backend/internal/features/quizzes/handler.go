@@ -130,6 +130,13 @@ func (h *Handler) getQuiz(w http.ResponseWriter, r *http.Request) {
 		}
 		resp.Questions = append(resp.Questions, qstResp)
 	}
+	if role == domain.RoleStudent {
+		// GetQuiz уже проверил, что ученик видит этот тест.
+		if resp.MyAttempts, err = h.svc.MyAttempts(r.Context(), quizID, callerID); err != nil {
+			writeServiceError(w, err)
+			return
+		}
+	}
 	writeJSON(w, http.StatusOK, resp)
 }
 

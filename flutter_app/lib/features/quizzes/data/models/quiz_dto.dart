@@ -94,6 +94,9 @@ class QuizDto {
     questions: (json['questions'] as List<dynamic>? ?? [])
         .map((e) => QuestionDto.fromJson(e as Map<String, dynamic>))
         .toList(),
+    myAttempts: (json['my_attempts'] as List<dynamic>? ?? [])
+        .map((e) => QuizAttempt.fromJson(e as Map<String, dynamic>))
+        .toList(),
   );
 
   const QuizDto({
@@ -109,6 +112,7 @@ class QuizDto {
     this.openAt,
     this.closeAt,
     this.questions = const [],
+    this.myAttempts = const [],
   });
 
   final String id;
@@ -123,6 +127,7 @@ class QuizDto {
   final bool isPublished;
   final DateTime createdAt;
   final List<QuestionDto> questions;
+  final List<QuizAttempt> myAttempts;
 
   Quiz toDomain() => Quiz(
     id: id,
@@ -137,6 +142,7 @@ class QuizDto {
     isPublished: isPublished,
     createdAt: createdAt,
     questions: questions.map((q) => q.toDomain()).toList(),
+    myAttempts: myAttempts,
   );
 }
 

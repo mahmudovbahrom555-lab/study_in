@@ -83,7 +83,16 @@ class _StatsBody extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(s.name.isEmpty ? '—' : s.name),
-            subtitle: Text(l10n.attemptsChip(s.attempts)),
+            // Все попытки по порядку: видно, вырос ли результат.
+            subtitle: Text(
+              s.history.isEmpty
+                  ? l10n.attemptsChip(s.attempts)
+                  : l10n.quizAttemptsHistory(
+                      s.history
+                          .map((a) => a.percent == null ? '…' : '${a.percent}%')
+                          .join(' → '),
+                    ),
+            ),
             trailing: Text('${s.best} / ${s.maxScore}'),
           ),
       ],

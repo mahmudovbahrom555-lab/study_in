@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -38,6 +40,33 @@ class _VerifyPageState extends ConsumerState<VerifyPage> {
   late final String _phone = widget.phone;
   late SendCodeResult _sent = widget.sent;
 
+  /// Сервер шлёт код не чаще раза в минуту — раньше кнопка дала бы ошибку.
+  static const _resendAfter = 60;
+  int _resendIn = _resendAfter;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _startCountdown();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _startCountdown() {
+    _timer?.cancel();
+    setState(() => _resendIn = _resendAfter);
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _resendIn--);
+      if (_resendIn <= 0) t.cancel();
+    });
+  }
+
   Future<void> _openBot() async {
     final url = _sent.botUrl;
     if (url == null) return;
@@ -50,6 +79,7 @@ class _VerifyPageState extends ConsumerState<VerifyPage> {
     final sent = await ref.read(authProvider.notifier).sendCode(_phone);
     if (!mounted || sent == null) return;
     setState(() => _sent = sent);
+    _startCountdown();
     messenger.showSnackBar(SnackBar(content: Text(resent)));
   }
 
@@ -127,8 +157,12 @@ class _VerifyPageState extends ConsumerState<VerifyPage> {
               if (isLoading) const Center(child: CircularProgressIndicator()),
               const SizedBox(height: 24),
               TextButton(
-                onPressed: isLoading ? null : _resend,
-                child: Text(context.l10n.resendCode),
+                onPressed: isLoading || _resendIn > 0 ? null : _resend,
+                child: Text(
+                  _resendIn > 0
+                      ? context.l10n.resendCodeIn(_resendIn)
+                      : context.l10n.resendCode,
+                ),
               ),
             ],
           ),

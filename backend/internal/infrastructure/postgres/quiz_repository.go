@@ -186,6 +186,17 @@ func (r *QuizRepository) GetAttempt(ctx context.Context, id uuid.UUID) (*domain.
 	return &a, nil
 }
 
+func (r *QuizRepository) ListAttempts(ctx context.Context, quizID uuid.UUID, studentID *uuid.UUID) ([]*domain.QuizAttempt, error) {
+	var out []*domain.QuizAttempt
+	err := r.db.SelectContext(ctx, &out,
+		`SELECT * FROM quiz_attempts WHERE quiz_id=$1 AND ($2::uuid IS NULL OR student_id=$2)
+		 ORDER BY started_at`, quizID, studentID)
+	if err != nil {
+		return nil, fmt.Errorf("QuizRepository.ListAttempts: %w", err)
+	}
+	return out, nil
+}
+
 func (r *QuizRepository) CountAttempts(ctx context.Context, quizID, studentID uuid.UUID) (int, error) {
 	var count int
 	err := r.db.GetContext(ctx, &count,

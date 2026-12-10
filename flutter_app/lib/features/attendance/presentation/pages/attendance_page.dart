@@ -114,6 +114,7 @@ class _TeacherAttendancePage extends ConsumerWidget {
           _DayBar(groupId: groupId),
           if (state.entries.isNotEmpty)
             _Summary(state: state, onRestPresent: notifier.markRestPresent),
+          if (state.entries.isNotEmpty) const _Legend(),
           SizedBox(
             height: 2,
             child: state.isLoading && state.entries.isNotEmpty
@@ -221,6 +222,34 @@ class _Summary extends StatelessWidget {
               icon: const Icon(LucideIcons.checkCheck, size: 18),
               label: Text(l10n.attRestPresent),
               onPressed: state.isLoading ? null : onRestPresent,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Что значат значки справа — без подсказки «i» и часы непонятны.
+class _Legend extends StatelessWidget {
+  const _Legend();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 4,
+        children: [
+          for (final s in AttendanceStatus.values)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(_statusIcon(s), size: 14, color: _statusColor(s)),
+                const SizedBox(width: 4),
+                Text(s.label(context.l10n), style: style),
+              ],
             ),
         ],
       ),

@@ -40,6 +40,8 @@ type Repository interface {
 	CreateAttempt(ctx context.Context, a *domain.QuizAttempt) error
 	GetAttempt(ctx context.Context, id uuid.UUID) (*domain.QuizAttempt, error)
 	CountAttempts(ctx context.Context, quizID, studentID uuid.UUID) (int, error)
+	// ListAttempts — попытки теста по порядку начала; studentID == nil — всех учеников.
+	ListAttempts(ctx context.Context, quizID uuid.UUID, studentID *uuid.UUID) ([]*domain.QuizAttempt, error)
 	FinishAttempt(ctx context.Context, id uuid.UUID, score, maxScore int16) error
 
 	// Answers
