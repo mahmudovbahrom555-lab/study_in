@@ -50,6 +50,14 @@ func (r *memRepo) ListSchedule(_ context.Context, groupID uuid.UUID) ([]domain.S
 	return r.schedule[groupID], nil
 }
 
+func (r *memRepo) GroupSummaries(_ context.Context, ids []uuid.UUID) (map[uuid.UUID]*domain.GroupSummary, error) {
+	out := map[uuid.UUID]*domain.GroupSummary{}
+	for _, id := range ids {
+		out[id] = &domain.GroupSummary{Schedule: r.schedule[id], PendingRequests: 2, ToReview: 3}
+	}
+	return out, nil
+}
+
 func (r *memRepo) ReplaceSchedule(_ context.Context, groupID uuid.UUID, slots []domain.ScheduleSlot) error {
 	r.schedule[groupID] = slots
 	return nil
@@ -335,6 +343,33 @@ func TestListMyGroups_Teacher(t *testing.T) {
 	list, err := svc.ListMyGroups(context.Background(), teacherID, domain.RoleTeacher)
 	require.NoError(t, err)
 	assert.Len(t, list, 2)
+	// Карточка репетитора: заявки и работы на проверку (из GroupSummaries).
+	assert.Equal(t, 2, list[0].PendingRequests)
+	assert.Equal(t, 3, list[0].ToReview)
+}
+
+// Ученику счётчики репетитора не приходят, расписание — приходит.
+func TestListMyGroups_StudentGetsScheduleNotTutorCounters(t *testing.T) {
+	ctx := context.Background()
+	svc := buildSvc()
+	g, err := svc.CreateGroup(ctx, teacherID, groups.CreateGroupRequest{Name: "G1"})
+	require.NoError(t, err)
+	_, err = svc.SetSchedule(ctx, g.ID, teacherID, groups.SetScheduleRequest{
+		Slots: []domain.ScheduleSlot{{Weekday: 1, StartTime: "17:00", DurationMin: 60}},
+	})
+	require.NoError(t, err)
+
+	list, err := svc.ListMyGroups(ctx, teacherID, domain.RoleTeacher)
+	require.NoError(t, err)
+	require.Len(t, list[0].Schedule, 1)
+	assert.Equal(t, "17:00", list[0].Schedule[0].StartTime)
+
+	list, err = svc.ListMyGroups(ctx, uuid.New(), domain.RoleStudent)
+	require.NoError(t, err)
+	for _, g := range list {
+		assert.Zero(t, g.PendingRequests)
+		assert.Zero(t, g.ToReview)
+	}
 }
 
 // Телефоны и оплату учеников (детей) видит только репетитор, не одноклассники.

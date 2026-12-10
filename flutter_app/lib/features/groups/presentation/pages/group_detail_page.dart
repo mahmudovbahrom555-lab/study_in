@@ -435,20 +435,51 @@ class _GroupInfoCard extends ConsumerWidget {
             Text(group.description!),
             const SizedBox(height: 8),
           ],
+          // Приглашение нужно редко, а страница открывается каждый день —
+          // поэтому оно в одной кнопке, а не на половину экрана.
           if (isOwner)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(context.l10n.groupPublic),
-              subtitle: Text(
-                group.isPublic
-                    ? context.l10n.groupVisibleInSearch
-                    : context.l10n.groupHiddenFromSearch,
-              ),
-              value: group.isPublic,
-              onChanged: (v) => _setPublic(ref, v),
+            OutlinedButton.icon(
+              icon: const Icon(LucideIcons.userPlus, size: 18),
+              label: Text(context.l10n.inviteStudents),
+              onPressed: () => _openInvite(context, ref),
             ),
-          // Wrap, а не Row: на узком экране кнопка ссылки уходит на 2-ю строку.
-          if (isOwner)
+        ],
+      ),
+    );
+  }
+
+  void _openInvite(BuildContext context, WidgetRef ref) {
+    var isPublic = group.isPublic;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.l10n.inviteStudents,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            StatefulBuilder(
+              builder: (context, setLocal) => SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.l10n.groupPublic),
+                subtitle: Text(
+                  isPublic
+                      ? context.l10n.groupVisibleInSearch
+                      : context.l10n.groupHiddenFromSearch,
+                ),
+                value: isPublic,
+                onChanged: (v) {
+                  setLocal(() => isPublic = v);
+                  _setPublic(ref, v);
+                },
+              ),
+            ),
+            // Wrap, а не Row: на узком экране кнопка ссылки уходит на 2-ю строку.
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
@@ -486,7 +517,8 @@ class _GroupInfoCard extends ConsumerWidget {
                 ),
               ],
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

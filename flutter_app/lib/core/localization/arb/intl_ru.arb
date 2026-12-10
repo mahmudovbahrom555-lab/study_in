@@ -482,5 +482,12 @@
   "dueToday": "сегодня, {time}",
   "dueTomorrow": "завтра, {time}",
   "resendCodeIn": "Отправить код повторно через {seconds} с",
-  "quizAttemptsHistory": "Попытки: {list}"
+  "quizAttemptsHistory": "Попытки: {list}",
+  "nextLessonAt": "Урок: {when}",
+  "groupRequestsCount": "Заявки: {count}",
+  "attNoticeLate": "Предупредил: опоздает",
+  "attNoticeAbsent": "Предупредил: не придёт",
+  "inviteStudents": "Пригласить учеников",
+  "lessonToday": "сегодня, {time}",
+  "lessonTomorrow": "завтра, {time}"
 }

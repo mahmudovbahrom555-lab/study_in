@@ -90,7 +90,10 @@ func (r *AttendanceRepository) Roster(ctx context.Context, groupID uuid.UUID, da
 			SELECT student_id FROM attendance WHERE group_id = $1 AND lesson_date = $2
 		)
 		SELECT s.student_id, u.name AS student_name,
-		       a.id AS attendance_id, a.status, a.note
+		       a.id AS attendance_id, a.status, a.note,
+		       (SELECT n.kind FROM lesson_notices n
+		         WHERE n.group_id = $1 AND n.student_id = s.student_id AND n.lesson_date = $2
+		         ORDER BY n.kind = 'absent' DESC, n.created_at DESC LIMIT 1) AS notice
 		FROM students s
 		JOIN users u ON u.id = s.student_id
 		LEFT JOIN attendance a

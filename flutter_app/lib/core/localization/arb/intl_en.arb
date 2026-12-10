@@ -549,5 +549,16 @@
   "resendCodeIn": "Resend code in {seconds} s",
   "@resendCodeIn": {"placeholders": {"seconds": {"type": "int"}}},
   "quizAttemptsHistory": "Attempts: {list}",
-  "@quizAttemptsHistory": {"placeholders": {"list": {"type": "String"}}}
+  "@quizAttemptsHistory": {"placeholders": {"list": {"type": "String"}}},
+  "nextLessonAt": "Lesson: {when}",
+  "@nextLessonAt": {"placeholders": {"when": {"type": "String"}}},
+  "groupRequestsCount": "Requests: {count}",
+  "@groupRequestsCount": {"placeholders": {"count": {"type": "int"}}},
+  "attNoticeLate": "Said they'll be late",
+  "attNoticeAbsent": "Said they won't come",
+  "inviteStudents": "Invite students",
+  "lessonToday": "today, {time}",
+  "@lessonToday": {"placeholders": {"time": {"type": "String"}}},
+  "lessonTomorrow": "tomorrow, {time}",
+  "@lessonTomorrow": {"placeholders": {"time": {"type": "String"}}}
 }

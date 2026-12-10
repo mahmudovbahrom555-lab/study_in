@@ -49,6 +49,8 @@ type RosterEntryResponse struct {
 	AttendanceID *uuid.UUID               `json:"attendance_id"`
 	Status       *domain.AttendanceStatus `json:"status"`
 	Note         *string                  `json:"note,omitempty"`
+	// Notice — ученик предупредил кнопкой: "late" (опоздаю) | "absent" (не приду).
+	Notice *string `json:"notice,omitempty"`
 }
 
 func toResponse(a *domain.Attendance) Response {
@@ -72,5 +74,6 @@ func toRosterResponse(e *domain.RosterEntry) RosterEntryResponse {
 		AttendanceID: e.AttendanceID,
 		Status:       e.Status,
 		Note:         e.Note,
+		Notice:       e.Notice,
 	}
 }

@@ -131,6 +131,21 @@ func (s *Service) ListMyGroups(ctx context.Context, userID uuid.UUID, role domai
 		out[i] = groupToResponse(g)
 		ids[i] = g.ID
 	}
+	if len(ids) > 0 {
+		// Подсказки на карточках: если не посчитались, список всё равно нужен.
+		if sums, err := s.repo.GroupSummaries(ctx, ids); err == nil {
+			for i := range out {
+				sum := sums[out[i].ID]
+				if sum == nil {
+					continue
+				}
+				out[i].Schedule = sum.Schedule
+				if role == domain.RoleTeacher {
+					out[i].PendingRequests, out[i].ToReview = sum.PendingRequests, sum.ToReview
+				}
+			}
+		}
+	}
 	if s.unread != nil && len(ids) > 0 {
 		// Счётчик — подсказка: если он не посчитался, список всё равно нужен.
 		if counts, err := s.unread.UnreadCounts(ctx, userID, ids); err == nil {

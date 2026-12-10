@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'schedule_slot.dart';
+
 enum PaymentStatus {
   trial,
   pending,
@@ -29,6 +31,9 @@ class Group {
     this.isPublic = false,
     this.onlineUrl,
     this.absenceBurns = false,
+    this.schedule = const [],
+    this.pendingRequests = 0,
+    this.toReview = 0,
   });
 
   final String id;
@@ -50,6 +55,12 @@ class Group {
   /// Абонемент: пропуск без уважительной причины списывает занятие.
   final bool absenceBurns;
 
+  /// Только в списке «Мои группы»: расписание — для ближайшего урока на
+  /// карточке; заявки и работы без оценки — репетитору.
+  final List<ScheduleSlot> schedule;
+  final int pendingRequests;
+  final int toReview;
+
   Group copyWith({
     String? name,
     String? subject,
@@ -69,6 +80,9 @@ class Group {
     isPublic: isPublic,
     onlineUrl: onlineUrl,
     absenceBurns: absenceBurns,
+    schedule: schedule,
+    pendingRequests: pendingRequests,
+    toReview: toReview,
   );
 }
 

@@ -1,4 +1,5 @@
 import '../../domain/entities/group.dart';
+import '../../domain/entities/schedule_slot.dart';
 
 class GroupDto {
   factory GroupDto.fromJson(Map<String, dynamic> json) => GroupDto(
@@ -15,6 +16,12 @@ class GroupDto {
     isPublic: json['is_public'] as bool? ?? false,
     onlineUrl: json['online_url'] as String?,
     absenceBurns: json['absence_burns'] as bool? ?? false,
+    schedule: [
+      for (final s in (json['schedule'] as List<dynamic>? ?? const []))
+        ScheduleSlot.fromJson(s as Map<String, dynamic>),
+    ],
+    pendingRequests: json['pending_requests'] as int? ?? 0,
+    toReview: json['to_review'] as int? ?? 0,
   );
 
   const GroupDto({
@@ -30,6 +37,9 @@ class GroupDto {
     this.isPublic = false,
     this.onlineUrl,
     this.absenceBurns = false,
+    this.schedule = const [],
+    this.pendingRequests = 0,
+    this.toReview = 0,
   });
 
   final String id;
@@ -44,6 +54,9 @@ class GroupDto {
   final bool isPublic;
   final String? onlineUrl;
   final bool absenceBurns;
+  final List<ScheduleSlot> schedule;
+  final int pendingRequests;
+  final int toReview;
 
   Group toDomain() => Group(
     id: id,
@@ -58,6 +71,9 @@ class GroupDto {
     isPublic: isPublic,
     onlineUrl: onlineUrl,
     absenceBurns: absenceBurns,
+    schedule: schedule,
+    pendingRequests: pendingRequests,
+    toReview: toReview,
   );
 }
 
