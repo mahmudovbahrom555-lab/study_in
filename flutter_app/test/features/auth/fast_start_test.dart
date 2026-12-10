@@ -65,7 +65,7 @@ void main() {
     expect(n.state.user?.name, 'Ali');
 
     repo.me.complete(_ali.copyWithName('Ali V.'));
-    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(n.state.user?.name, 'Ali V.');
   });
 
@@ -77,8 +77,8 @@ void main() {
 
     await n.checkAuth();
     repo.me.completeError(_unauthorized());
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+    // Выход стирает кэш асинхронно — дождаться, пока закончит.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
 
     expect(n.state.isAuthenticated, isFalse);
     expect(storage.cleared, isTrue);
@@ -94,7 +94,7 @@ void main() {
     repo.me.completeError(
       DioException(requestOptions: RequestOptions(path: '/users/me')),
     );
-    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(n.state.isAuthenticated, isTrue);
     expect(cache.read()?.name, 'Ali');
   });
