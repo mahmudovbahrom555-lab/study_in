@@ -250,6 +250,7 @@ func (s *Service) notifyParents(ctx context.Context, groupID uuid.UUID, date tim
 			s.notify(ctx, p.ID, "child_absent", map[string]string{
 				"student": names[a.StudentID], "status": string(a.Status),
 				"group": g.Name, "date": date.Format("02.01.2006"),
+				"group_id": g.ID.String(), "student_id": a.StudentID.String(),
 			})
 		}
 	}
@@ -293,7 +294,10 @@ func (s *Service) notifyPackages(ctx context.Context, groupID uuid.UUID, leftBef
 		if left < 0 {
 			left = 0
 		}
-		p := map[string]string{"student": names[a.StudentID], "group": g.Name, "left": strconv.Itoa(left)}
+		p := map[string]string{
+			"student": names[a.StudentID], "group": g.Name, "left": strconv.Itoa(left),
+			"group_id": g.ID.String(), "student_id": a.StudentID.String(),
+		}
 		s.notify(ctx, a.StudentID, "package_low", p)
 		if parents, err := s.groups.ListParents(ctx, a.StudentID); err == nil {
 			for _, pr := range parents {

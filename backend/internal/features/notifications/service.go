@@ -2,7 +2,9 @@ package notifications
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -61,6 +63,9 @@ func (s *Service) Send(ctx context.Context, userID uuid.UUID, title, body string
 		Body:   body,
 		Data:   "{}",
 	}
+	if raw, err := json.Marshal(data); err == nil && string(raw) != "null" {
+		n.Data = string(raw)
+	}
 	if err := s.repo.Create(ctx, n); err != nil {
 		return fmt.Errorf("create notification: %w", err)
 	}
@@ -91,7 +96,15 @@ func (s *Service) Notify(ctx context.Context, userID uuid.UUID, kind string, par
 	if !ok {
 		return fmt.Errorf("notifications: unknown kind %q", kind)
 	}
-	return s.Send(ctx, userID, title, body, map[string]string{"type": string(kind)})
+	// Ссылки (group_id, assignment_id…) — в data: по ним приложение открывает,
+	// о чём уведомление. В текст они не попадают.
+	data := map[string]string{"type": kind}
+	for k, v := range params {
+		if strings.HasSuffix(k, "_id") {
+			data[k] = v
+		}
+	}
+	return s.Send(ctx, userID, title, body, data)
 }
 
 // toTelegram отправляет в фоне: медленный Telegram не задерживает запрос.
@@ -151,16 +164,20 @@ type NotificationDTO struct {
 	Body      string `json:"body"`
 	IsRead    bool   `json:"is_read"`
 	CreatedAt string `json:"created_at"`
+	// Data — тип события и ссылки на то, о чём оно: type, group_id, assignment_id…
+	Data map[string]string `json:"data,omitempty"`
 }
 
 func toDTO(n *domain.Notification) NotificationDTO {
-	return NotificationDTO{
+	dto := NotificationDTO{
 		ID:        n.ID.String(),
 		Title:     n.Title,
 		Body:      n.Body,
 		IsRead:    n.IsRead,
 		CreatedAt: n.CreatedAt.Format(timeFormat),
 	}
+	_ = json.Unmarshal([]byte(n.Data), &dto.Data) // старые записи — "{}"
+	return dto
 }
 
 func toDTOs(ns []*domain.Notification) []NotificationDTO {
