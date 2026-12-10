@@ -49,3 +49,13 @@ jobs:
           name: app-debug-apk
           retention-days: 3
           path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+
+      # Скорость (запуск, прокрутка) меряем только на скомпилированной сборке:
+      # debug в разы медленнее. Profile подписан тем же debug-ключом.
+      - name: Build APK (profile, for speed measurements)
+        run: flutter build apk --profile --dart-define=API_URL=${{ inputs.api_url }} --dart-define=ENV=production --dart-define=GOOGLE_CLIENT_ID=${{ inputs.google_client_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-profile-apk
+          retention-days: 3
+          path: flutter_app/build/app/outputs/flutter-apk/app-profile.apk
