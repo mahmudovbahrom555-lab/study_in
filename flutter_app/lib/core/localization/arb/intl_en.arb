@@ -560,5 +560,9 @@
   "lessonToday": "today, {time}",
   "@lessonToday": {"placeholders": {"time": {"type": "String"}}},
   "lessonTomorrow": "tomorrow, {time}",
-  "@lessonTomorrow": {"placeholders": {"time": {"type": "String"}}}
+  "@lessonTomorrow": {"placeholders": {"time": {"type": "String"}}},
+  "createHomework": "Homework",
+  "createHomeworkHint": "Students hand in work, you check and grade it",
+  "createQuizItem": "Quiz",
+  "createQuizHint": "Auto-graded questions: paste them or create with AI"
 }

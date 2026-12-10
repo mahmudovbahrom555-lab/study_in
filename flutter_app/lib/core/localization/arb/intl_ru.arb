@@ -489,5 +489,9 @@
   "attNoticeAbsent": "Предупредил: не придёт",
   "inviteStudents": "Пригласить учеников",
   "lessonToday": "сегодня, {time}",
-  "lessonTomorrow": "завтра, {time}"
+  "lessonTomorrow": "завтра, {time}",
+  "createHomework": "Домашнее задание",
+  "createHomeworkHint": "Ученики сдают работу, вы проверяете и ставите оценку",
+  "createQuizItem": "Тест",
+  "createQuizHint": "Вопросы с автопроверкой: вставьте текстом или создайте с ИИ"
 }
