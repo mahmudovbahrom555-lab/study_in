@@ -87,7 +87,7 @@ class _StatsBody extends StatelessWidget {
             subtitle: Text(
               s.history.isEmpty
                   ? l10n.attemptsChip(s.attempts)
-                  : l10n.quizHistory(
+                  : l10n.quizAttemptsHistory(
                       s.history
                           .map((a) => a.percent == null ? '…' : '${a.percent}%')
                           .join(' → '),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/router/routes.dart';
@@ -177,7 +178,11 @@ class _QuizBody extends ConsumerWidget {
                       ? context.l10n.quizAttemptUnfinished
                       : '${a.percent}% · ${a.score} / ${a.maxScore}',
                 ),
-                subtitle: Text(formatDateTime(a.finishedAt ?? a.startedAt)),
+                subtitle: Text(
+                  DateFormat(
+                    'dd.MM.yyyy HH:mm',
+                  ).format((a.finishedAt ?? a.startedAt).toLocal()),
+                ),
               ),
             const SizedBox(height: 12),
           ],

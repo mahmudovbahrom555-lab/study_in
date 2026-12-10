@@ -482,5 +482,5 @@
   "dueToday": "сегодня, {time}",
   "dueTomorrow": "завтра, {time}",
   "resendCodeIn": "Отправить код повторно через {seconds} с",
-  "quizHistory": "Попытки: {list}"
+  "quizAttemptsHistory": "Попытки: {list}"
 }

@@ -548,6 +548,6 @@
   "@dueTomorrow": {"placeholders": {"time": {"type": "String"}}},
   "resendCodeIn": "Resend code in {seconds} s",
   "@resendCodeIn": {"placeholders": {"seconds": {"type": "int"}}},
-  "quizHistory": "Attempts: {list}",
-  "@quizHistory": {"placeholders": {"list": {"type": "String"}}}
+  "quizAttemptsHistory": "Attempts: {list}",
+  "@quizAttemptsHistory": {"placeholders": {"list": {"type": "String"}}}
 }
