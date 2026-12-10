@@ -8,6 +8,7 @@ import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/error_message.dart';
 import '../../domain/entities/group.dart';
 import '../../domain/entities/schedule_slot.dart';
+import '../../domain/next_lesson.dart';
 import '../providers/groups_provider.dart';
 
 /// Короткое имя дня недели на языке интерфейса (1 — понедельник).
@@ -93,9 +94,16 @@ class ScheduleCard extends ConsumerWidget {
 }
 
 /// Есть ли занятие сегодня по Ташкенту (расписание хранится в его времени).
+/// Урок сегодня ещё впереди или идёт (время — ташкентское): после конца
+/// урока «Опаздываю / Не приду» уже ни к чему.
 bool _lessonToday(List<ScheduleSlot> slots) {
-  final weekday = DateTime.now().toUtc().add(const Duration(hours: 5)).weekday;
-  return slots.any((s) => s.weekday == weekday);
+  final t = DateTime.now().toUtc().add(const Duration(hours: 5));
+  final now = DateTime(t.year, t.month, t.day, t.hour, t.minute);
+  final next = nextLesson(slots, now);
+  return next != null &&
+      next.year == now.year &&
+      next.month == now.month &&
+      next.day == now.day;
 }
 
 Future<void> _notice(

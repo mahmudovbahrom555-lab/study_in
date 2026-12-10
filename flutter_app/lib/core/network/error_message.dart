@@ -64,6 +64,7 @@ String? _byCode(AppLocalizations l10n, String? code) => switch (code) {
   'USERNAME_TAKEN' => l10n.errUsernameTaken,
   'INVALID_USERNAME' => l10n.usernameRules,
   'AI_LIMIT' => l10n.errAiLimit,
+  'QUIZ_EMPTY' => l10n.errQuizEmpty,
   'AI_EMPTY_DRAFT' => l10n.errAiEmptyDraft,
   'AI_DISABLED' => l10n.errAiDisabled,
   _ => null,

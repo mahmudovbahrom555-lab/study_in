@@ -101,16 +101,20 @@ class _QuizBody extends ConsumerWidget {
                 avatar: const Icon(LucideIcons.timer, size: 16),
                 label: Text(context.l10n.minutesShort(quiz.timeLimit!)),
               ),
-            Chip(
-              avatar: Icon(
-                quiz.isPublished ? LucideIcons.eye : LucideIcons.eyeOff,
-                size: 16,
-                color: quiz.isPublished ? Colors.green : Colors.orange,
+            // Опубликован/черновик — забота репетитора.
+            if (isOwner)
+              Chip(
+                avatar: Icon(
+                  quiz.isPublished ? LucideIcons.eye : LucideIcons.eyeOff,
+                  size: 16,
+                  color: quiz.isPublished ? Colors.green : Colors.orange,
+                ),
+                label: Text(
+                  quiz.isPublished
+                      ? context.l10n.published
+                      : context.l10n.draft,
+                ),
               ),
-              label: Text(
-                quiz.isPublished ? context.l10n.published : context.l10n.draft,
-              ),
-            ),
           ],
         ),
         const Divider(height: 32),

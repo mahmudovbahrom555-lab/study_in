@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../domain/entities/quiz.dart';
 import '../providers/quizzes_provider.dart';
 import '../widgets/create_quiz_sheet.dart';
 import '../widgets/quiz_card.dart';
@@ -71,9 +72,7 @@ class _QuizzesPageState extends ConsumerState<QuizzesPage> {
                   Routes.quiz(widget.groupId, state.quizzes[i].id),
                 ),
                 onTogglePublish: isTeacher
-                    ? () => ref
-                          .read(quizzesProvider(widget.groupId).notifier)
-                          .togglePublish(state.quizzes[i])
+                    ? () => _togglePublish(context, state.quizzes[i])
                     : null,
               ),
             ),
@@ -81,6 +80,16 @@ class _QuizzesPageState extends ConsumerState<QuizzesPage> {
         },
       ),
     );
+  }
+
+  Future<void> _togglePublish(BuildContext context, Quiz quiz) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await ref
+        .read(quizzesProvider(widget.groupId).notifier)
+        .togglePublish(quiz);
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+    }
   }
 
   void _showCreate(BuildContext context) {

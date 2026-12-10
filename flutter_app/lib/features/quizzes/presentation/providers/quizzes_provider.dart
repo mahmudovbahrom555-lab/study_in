@@ -82,7 +82,9 @@ class QuizzesNotifier extends StateNotifier<QuizzesState> {
     }
   }
 
-  Future<void> togglePublish(Quiz quiz) async {
+  /// Текст ошибки или null. Ошибка показывается сообщением: в state.error
+  /// её на непустом списке не видно (пустой тест — QUIZ_EMPTY).
+  Future<String?> togglePublish(Quiz quiz) async {
     try {
       final updated = quiz.isPublished
           ? await _repo.unpublishQuiz(quiz.id)
@@ -92,8 +94,9 @@ class QuizzesNotifier extends StateNotifier<QuizzesState> {
             .map((q) => q.id == quiz.id ? updated : q)
             .toList(),
       );
+      return null;
     } catch (e) {
-      state = state.copyWith(error: userErrorMessage(e));
+      return userErrorMessage(e);
     }
   }
 }

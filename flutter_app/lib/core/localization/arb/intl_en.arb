@@ -579,5 +579,6 @@
   "parentHomeworkOverdue": "Missed deadlines: {count}",
   "@parentHomeworkOverdue": {"placeholders": {"count": {"type": "int"}}},
   "parentHomeworkPending": "Due soon: {count}",
-  "@parentHomeworkPending": {"placeholders": {"count": {"type": "int"}}}
+  "@parentHomeworkPending": {"placeholders": {"count": {"type": "int"}}},
+  "errQuizEmpty": "Add questions first — an empty quiz can’t be published."
 }

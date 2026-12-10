@@ -226,6 +226,16 @@ func (s *Service) Publish(ctx context.Context, quizID, teacherID uuid.UUID, publ
 		return nil, domain.ErrForbidden
 	}
 
+	if published {
+		// Пустой тест ученик открывал и видел «Вопросов нет» с кнопкой «Начать».
+		qs, err := s.repo.ListQuestions(ctx, quizID)
+		if err != nil {
+			return nil, fmt.Errorf("quizzes.Publish questions: %w", err)
+		}
+		if len(qs) == 0 {
+			return nil, errQuizEmpty
+		}
+	}
 	if err := s.repo.PublishQuiz(ctx, quizID, published); err != nil {
 		return nil, fmt.Errorf("quizzes.Publish: %w", err)
 	}
@@ -443,6 +453,8 @@ func (s *Service) ownedQuiz(ctx context.Context, quizID, teacherID uuid.UUID) (*
 	}
 	return q, nil
 }
+
+var errQuizEmpty = domain.NewError("QUIZ_EMPTY", "add questions before publishing", domain.ErrValidation)
 
 var errImportProblems = domain.NewError("QUIZ_IMPORT_PROBLEMS", "fix the marked questions before saving", domain.ErrValidation)
 
