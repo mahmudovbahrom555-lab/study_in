@@ -571,5 +571,13 @@
   "quizKindMultiple": "Several correct",
   "quizKindText": "Type the answer",
   "quizProblemKindOff": "This question type isn't available yet",
-  "quizImportHintKinds": "Several correct — mark each correct one with *. To make students type the answer, add the line “Answer: go” under the question (several variants — separated by “;”)."
+  "quizImportHintKinds": "Several correct — mark each correct one with *. To make students type the answer, add the line “Answer: go” under the question (several variants — separated by “;”).",
+  "parentPackage": "Package: {left} of {total}",
+  "@parentPackage": {"placeholders": {"left": {"type": "int"}, "total": {"type": "int"}}},
+  "parentAbsences30d": "Absences this month: {count}",
+  "@parentAbsences30d": {"placeholders": {"count": {"type": "int"}}},
+  "parentHomeworkOverdue": "Missed deadlines: {count}",
+  "@parentHomeworkOverdue": {"placeholders": {"count": {"type": "int"}}},
+  "parentHomeworkPending": "Due soon: {count}",
+  "@parentHomeworkPending": {"placeholders": {"count": {"type": "int"}}}
 }

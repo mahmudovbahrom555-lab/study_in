@@ -77,4 +77,21 @@ class ParentsApi {
         .map((e) => AttendanceDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
+
+  Future<List<dynamic>> childSummary(String studentId) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/parent/children/$studentId/summary',
+    );
+    return resp.data!['data'] as List<dynamic>;
+  }
+
+  Future<List<dynamic>> childAssignments(
+    String studentId,
+    String groupId,
+  ) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/parent/children/$studentId/groups/$groupId/assignments',
+    );
+    return resp.data!['data'] as List<dynamic>;
+  }
 }

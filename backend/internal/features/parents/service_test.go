@@ -98,7 +98,31 @@ func (stubAttendance) ListByGroupStudent(_ context.Context, _, _ uuid.UUID) ([]*
 type stubGroups struct{}
 
 func (stubGroups) ListGroupsByStudent(_ context.Context, _ uuid.UUID) ([]*domain.Group, error) {
-	return []*domain.Group{{Name: "Math"}}, nil
+	return []*domain.Group{{ID: groupID, Name: "Math"}}, nil
+}
+
+func (stubGroups) ListSchedule(_ context.Context, _ uuid.UUID) ([]domain.ScheduleSlot, error) {
+	return []domain.ScheduleSlot{{Weekday: 1, StartTime: "17:00", DurationMin: 60}}, nil
+}
+
+func (stubGroups) ListMembers(_ context.Context, _ uuid.UUID) ([]*domain.GroupMemberDetail, error) {
+	total, left := int16(8), 7
+	return []*domain.GroupMemberDetail{
+		{GroupMember: domain.GroupMember{StudentID: uuid.New()}},
+		{GroupMember: domain.GroupMember{StudentID: studentID, PackageLessons: &total}, LessonsLeft: &left},
+	}, nil
+}
+
+// stubHomework: одно просрочено, одно ждёт сдачи, одно сдано.
+type stubHomework struct{}
+
+func (stubHomework) ListForStudent(_ context.Context, _, _ uuid.UUID) ([]*domain.ChildAssignment, error) {
+	past, future, done := time.Now().Add(-48*time.Hour), time.Now().Add(48*time.Hour), time.Now()
+	return []*domain.ChildAssignment{
+		{Title: "late", DueDate: &past},
+		{Title: "soon", DueDate: &future},
+		{Title: "done", DueDate: &past, SubmittedAt: &done},
+	}, nil
 }
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -249,4 +273,39 @@ func TestLinkByCode_SecondParentCanUseSameCode(t *testing.T) {
 	require.NoError(t, err)
 	_, err = svc.LinkByCode(context.Background(), uuid.New(), c.Code)
 	assert.NoError(t, err)
+}
+
+func TestChildSummary_CardFacts(t *testing.T) {
+	ctx := context.Background()
+	svc := buildSvc().WithHomework(stubHomework{})
+	_, err := svc.ChildSummary(ctx, parentID, studentID, time.Now())
+	assert.ErrorIs(t, err, domain.ErrForbidden, "не привязан — ничего не видно")
+
+	_, _ = svc.LinkChild(ctx, parentID, studentID)
+	sums, err := svc.ChildSummary(ctx, parentID, studentID, time.Now())
+	require.NoError(t, err)
+	require.Len(t, sums, 1)
+	s := sums[0]
+	assert.Equal(t, "Math", s.Name)
+	assert.Len(t, s.Schedule, 1)
+	require.NotNil(t, s.PackageLeft)
+	assert.Equal(t, 7, *s.PackageLeft, "абонемент — именно этого ребёнка")
+	assert.Equal(t, int16(8), *s.PackageTotal)
+	assert.Equal(t, 1, s.HomeworkOverdue)
+	assert.Equal(t, 1, s.HomeworkPending)
+}
+
+func TestChildAssignments_OnlyChildsGroups(t *testing.T) {
+	ctx := context.Background()
+	svc := buildSvc().WithHomework(stubHomework{})
+	_, _ = svc.LinkChild(ctx, parentID, studentID)
+
+	list, err := svc.ChildAssignments(ctx, parentID, studentID, groupID)
+	require.NoError(t, err)
+	assert.Len(t, list, 3)
+
+	_, err = svc.ChildAssignments(ctx, parentID, studentID, uuid.New())
+	assert.ErrorIs(t, err, domain.ErrForbidden, "группа, где ребёнок не учится")
+	_, err = svc.ChildAssignments(ctx, uuid.New(), studentID, groupID)
+	assert.ErrorIs(t, err, domain.ErrForbidden, "чужой родитель")
 }

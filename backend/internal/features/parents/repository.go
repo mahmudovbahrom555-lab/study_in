@@ -35,4 +35,12 @@ type AttendanceReader interface {
 // GroupMembership lets parents find which groups their child belongs to.
 type GroupMemberLister interface {
 	ListGroupsByStudent(ctx context.Context, studentID uuid.UUID) ([]*domain.Group, error)
+	// Для сводки на карточке ребёнка: расписание и абонемент.
+	ListSchedule(ctx context.Context, groupID uuid.UUID) ([]domain.ScheduleSlot, error)
+	ListMembers(ctx context.Context, groupID uuid.UUID) ([]*domain.GroupMemberDetail, error)
+}
+
+// HomeworkReader — задания группы со сдачей конкретного ребёнка.
+type HomeworkReader interface {
+	ListForStudent(ctx context.Context, groupID, studentID uuid.UUID) ([]*domain.ChildAssignment, error)
 }

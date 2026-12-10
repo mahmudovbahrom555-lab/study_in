@@ -6,6 +6,7 @@ import '../../../grades/domain/entities/grade.dart';
 import '../../../groups/domain/entities/group.dart';
 import '../../data/parents_api.dart';
 import '../../data/parents_repository_impl.dart';
+import '../../domain/entities/child_summary.dart';
 import '../../domain/entities/parent_link.dart';
 import '../../domain/repositories/parents_repository.dart';
 import '../../../../core/network/error_message.dart';
@@ -119,4 +120,21 @@ final childAttendanceProvider =
       return ref
           .watch(parentsRepositoryProvider)
           .childAttendance(params.studentId, params.groupId);
+    });
+
+/// Сводка для карточки ребёнка (урок, абонемент, пропуски, несданное).
+final childSummaryProvider =
+    FutureProvider.family<List<ChildGroupSummary>, String>((ref, studentId) {
+      return ref.watch(parentsRepositoryProvider).childSummary(studentId);
+    });
+
+/// Задания группы и сдача ребёнка.
+final childAssignmentsProvider =
+    FutureProvider.family<
+      List<ChildAssignment>,
+      ({String studentId, String groupId})
+    >((ref, p) {
+      return ref
+          .watch(parentsRepositoryProvider)
+          .childAssignments(p.studentId, p.groupId);
     });

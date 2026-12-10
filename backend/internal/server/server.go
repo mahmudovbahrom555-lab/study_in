@@ -228,7 +228,10 @@ func (s *Server) setupRouter() {
 	attendanceHandler := attendance.NewHandler(attendanceService)
 
 	parentRepo := postgres.NewParentRepository(s.db)
-	parentService := parents.NewService(parentRepo, gradeRepo, attendanceRepo, groupMemberAdapter{groupRepo})
+	parentService := parents.NewService(parentRepo, gradeRepo, attendanceRepo, groupMemberAdapter{groupRepo}).
+		// Конструктор отдаёт интерфейс assignments.Repository; задания для
+		// родителя — отдельный метод того же репозитория.
+		WithHomework(postgres.NewAssignmentRepository(s.db).(parents.HomeworkReader))
 	parentHandler := parents.NewHandler(parentService)
 
 	reportRepo := postgres.NewReportRepository(s.db)
@@ -352,6 +355,14 @@ type groupMemberAdapter struct{ r groups.Repository }
 
 func (a groupMemberAdapter) ListGroupsByStudent(ctx context.Context, studentID uuid.UUID) ([]*domain.Group, error) {
 	return a.r.ListStudentGroups(ctx, studentID)
+}
+
+func (a groupMemberAdapter) ListSchedule(ctx context.Context, groupID uuid.UUID) ([]domain.ScheduleSlot, error) {
+	return a.r.ListSchedule(ctx, groupID)
+}
+
+func (a groupMemberAdapter) ListMembers(ctx context.Context, groupID uuid.UUID) ([]*domain.GroupMemberDetail, error) {
+	return a.r.ListMembers(ctx, groupID)
 }
 
 // noopSigner and noopStore are used when MinIO is unavailable (e.g., local dev without S3_ENDPOINT).

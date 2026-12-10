@@ -3,6 +3,7 @@ import '../../grades/domain/entities/grade.dart';
 import '../../groups/domain/entities/group.dart';
 import '../domain/entities/parent_link.dart';
 import '../domain/repositories/parents_repository.dart';
+import '../domain/entities/child_summary.dart';
 import 'parents_api.dart';
 
 class ParentsRepositoryImpl implements ParentsRepository {
@@ -50,4 +51,19 @@ class ParentsRepositoryImpl implements ParentsRepository {
     final dtos = await _api.childAttendance(studentId, groupId);
     return dtos.map((d) => d.toDomain()).toList();
   }
+
+  @override
+  Future<List<ChildGroupSummary>> childSummary(String studentId) async => [
+    for (final j in await _api.childSummary(studentId))
+      ChildGroupSummary.fromJson(j as Map<String, dynamic>),
+  ];
+
+  @override
+  Future<List<ChildAssignment>> childAssignments(
+    String studentId,
+    String groupId,
+  ) async => [
+    for (final j in await _api.childAssignments(studentId, groupId))
+      ChildAssignment.fromJson(j as Map<String, dynamic>),
+  ];
 }
