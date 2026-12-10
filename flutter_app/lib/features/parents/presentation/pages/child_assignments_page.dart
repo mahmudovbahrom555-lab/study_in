@@ -26,25 +26,27 @@ class ChildAssignmentsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final key = (studentId: studentId, groupId: groupId);
+    final assignments = ref.watch(childAssignmentsProvider(key));
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: ref
-          .watch(childAssignmentsProvider(key))
-          .when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => ErrorView(
-              error: e,
-              onRetry: () => ref.invalidate(childAssignmentsProvider(key)),
-            ),
-            data: (list) => list.isEmpty
-                ? Center(child: Text(context.l10n.noAssignments))
-                : ListView.separated(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: list.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) => _Tile(a: list[i]),
-                  ),
-          ),
+      body: assignments.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => ErrorView(
+          error: e,
+          onRetry: () => ref.invalidate(childAssignmentsProvider(key)),
+        ),
+        data: (list) {
+          if (list.isEmpty) {
+            return Center(child: Text(context.l10n.noAssignments));
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.all(12),
+            itemCount: list.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (_, i) => _Tile(a: list[i]),
+          );
+        },
+      ),
     );
   }
 }
@@ -90,7 +92,11 @@ class _Tile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (a.description != null)
-              Text(a.description!, maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text(
+                a.description!,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             if (due != null)
               Text(l10n.dueDate(formatDue(l10n, l10n.localeName, due))),
             Text(

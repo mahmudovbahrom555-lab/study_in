@@ -17,7 +17,8 @@ class ChildSummaryLines extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final sums = ref.watch(childSummaryProvider(studentId)).valueOrNull;
+    final summary = ref.watch(childSummaryProvider(studentId));
+    final sums = summary.valueOrNull;
     if (sums == null || sums.isEmpty) return const SizedBox.shrink();
 
     final now = DateTime.now();
@@ -37,10 +38,7 @@ class ChildSummaryLines extends ConsumerWidget {
 
     final lines = <String>[
       if (next != null) l10n.nextLessonAt(_when(l10n, next, now)),
-      [
-        ...packages,
-        l10n.parentAbsences30d(absences),
-      ].join(' · '),
+      [...packages, l10n.parentAbsences30d(absences)].join(' · '),
       if (pending > 0) l10n.parentHomeworkPending(pending),
     ];
     return Column(
