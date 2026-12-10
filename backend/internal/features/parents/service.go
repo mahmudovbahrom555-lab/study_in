@@ -15,6 +15,7 @@ type Service struct {
 	grades      GradeReader
 	attendance  AttendanceReader
 	groupMember GroupMemberLister
+	homework    HomeworkReader // nil — экрана заданий у родителя нет
 }
 
 func NewService(
@@ -123,4 +124,107 @@ func (s *Service) ChildAttendance(ctx context.Context, parentID, studentID, grou
 		return nil, fmt.Errorf("parents.ChildAttendance: %w", err)
 	}
 	return list, nil
+}
+
+// WithHomework подключает задания ребёнка (экран «Задания» у родителя).
+func (s *Service) WithHomework(h HomeworkReader) *Service {
+	s.homework = h
+	return s
+}
+
+// ChildAssignments — задания группы и сдача ребёнка.
+func (s *Service) ChildAssignments(ctx context.Context, parentID, studentID, groupID uuid.UUID) ([]*domain.ChildAssignment, error) {
+	if err := s.assertLinked(ctx, parentID, studentID); err != nil {
+		return nil, err
+	}
+	if err := s.assertInGroup(ctx, studentID, groupID); err != nil {
+		return nil, err
+	}
+	if s.homework == nil {
+		return nil, domain.ErrNotFound
+	}
+	list, err := s.homework.ListForStudent(ctx, groupID, studentID)
+	if err != nil {
+		return nil, fmt.Errorf("parents.ChildAssignments: %w", err)
+	}
+	return list, nil
+}
+
+// assertInGroup — ребёнок учится в этой группе (иначе родитель видел бы чужие задания).
+func (s *Service) assertInGroup(ctx context.Context, studentID, groupID uuid.UUID) error {
+	gs, err := s.groupMember.ListGroupsByStudent(ctx, studentID)
+	if err != nil {
+		return fmt.Errorf("parents.assertInGroup: %w", err)
+	}
+	for _, g := range gs {
+		if g.ID == groupID {
+			return nil
+		}
+	}
+	return domain.ErrForbidden
+}
+
+// ChildSummary — что видно на карточке ребёнка без захода внутрь, по группам.
+func (s *Service) ChildSummary(ctx context.Context, parentID, studentID uuid.UUID, now time.Time) ([]GroupSummaryResponse, error) {
+	gs, err := s.ChildGroups(ctx, parentID, studentID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]GroupSummaryResponse, 0, len(gs))
+	monthAgo := now.AddDate(0, 0, -30)
+	for _, g := range gs {
+		sum := GroupSummaryResponse{GroupID: g.ID, Name: g.Name, Subject: g.Subject}
+		if sum.Schedule, err = s.groupMember.ListSchedule(ctx, g.ID); err != nil {
+			return nil, fmt.Errorf("parents.ChildSummary schedule: %w", err)
+		}
+		members, err := s.groupMember.ListMembers(ctx, g.ID)
+		if err != nil {
+			return nil, fmt.Errorf("parents.ChildSummary members: %w", err)
+		}
+		for _, m := range members {
+			if m.StudentID == studentID && m.PackageLessons != nil {
+				sum.PackageTotal, sum.PackageLeft = m.PackageLessons, m.LessonsLeft
+			}
+		}
+		grades, err := s.grades.ListByGroupStudent(ctx, g.ID, studentID)
+		if err != nil {
+			return nil, fmt.Errorf("parents.ChildSummary grades: %w", err)
+		}
+		for _, gr := range grades {
+			if sum.LastGrade == nil || gr.GradedAt.After(sum.LastGrade.GradedAt) {
+				sum.LastGrade = &LastGradeResponse{Subject: gr.Subject, Value: gr.Value, MaxValue: gr.MaxValue, GradedAt: gr.GradedAt}
+			}
+		}
+		att, err := s.attendance.ListByGroupStudent(ctx, g.ID, studentID)
+		if err != nil {
+			return nil, fmt.Errorf("parents.ChildSummary attendance: %w", err)
+		}
+		for _, a := range att {
+			if a.LessonDate.Before(monthAgo) {
+				continue
+			}
+			switch a.Status {
+			case domain.AttendanceAbsent:
+				sum.Absences30d++
+			case domain.AttendanceLate:
+				sum.Late30d++
+			}
+		}
+		if s.homework != nil {
+			hw, err := s.homework.ListForStudent(ctx, g.ID, studentID)
+			if err != nil {
+				return nil, fmt.Errorf("parents.ChildSummary homework: %w", err)
+			}
+			for _, a := range hw {
+				switch {
+				case a.Overdue(now):
+					sum.HomeworkOverdue++
+				case a.SubmittedAt == nil:
+					sum.HomeworkPending++
+				}
+			}
+		}
+		out = append(out, sum)
+	}
+	return out, nil
 }

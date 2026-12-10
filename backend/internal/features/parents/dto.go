@@ -119,3 +119,38 @@ func mapAll[T any, R any](in []*T, f func(*T) R) []R {
 type CreateLinkCodeRequest struct {
 	Invite bool `json:"invite"`
 }
+
+// GroupSummaryResponse — сводка по группе ребёнка для карточки у родителя.
+type GroupSummaryResponse struct {
+	GroupID  uuid.UUID             `json:"group_id"`
+	Name     string                `json:"name"`
+	Subject  *string               `json:"subject"`
+	Schedule []domain.ScheduleSlot `json:"schedule"`
+	// Абонемент: всего и осталось (nil — абонемента нет).
+	PackageTotal    *int16             `json:"package_total"`
+	PackageLeft     *int               `json:"package_left"`
+	LastGrade       *LastGradeResponse `json:"last_grade"`
+	Absences30d     int                `json:"absences_30d"`
+	Late30d         int                `json:"late_30d"`
+	HomeworkOverdue int                `json:"homework_overdue"` // срок прошёл, не сдано
+	HomeworkPending int                `json:"homework_pending"` // ещё не сдано, срок не прошёл
+}
+
+// LastGradeResponse — последняя оценка в группе.
+type LastGradeResponse struct {
+	Subject  string    `json:"subject"`
+	Value    float64   `json:"value"`
+	MaxValue float64   `json:"max_value"`
+	GradedAt time.Time `json:"graded_at"`
+}
+
+// ChildAssignmentResponse — задание и что с ним у ребёнка.
+type ChildAssignmentResponse struct {
+	ID          uuid.UUID  `json:"id"`
+	Title       string     `json:"title"`
+	Description *string    `json:"description"`
+	DueDate     *time.Time `json:"due_date"`
+	SubmittedAt *time.Time `json:"submitted_at"`
+	Grade       *int16     `json:"grade"`
+	Overdue     bool       `json:"overdue"`
+}

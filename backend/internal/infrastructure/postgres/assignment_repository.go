@@ -211,6 +211,22 @@ func (r *AssignmentRepository) ListStudentSubmissions(ctx context.Context, stude
 	return out, nil
 }
 
+// ListForStudent — задания группы и сдача одного ученика (для родителя):
+// сначала с ближайшим сроком, без срока — в конце.
+func (r *AssignmentRepository) ListForStudent(ctx context.Context, groupID, studentID uuid.UUID) ([]*domain.ChildAssignment, error) {
+	var out []*domain.ChildAssignment
+	err := r.db.SelectContext(ctx, &out, `
+		SELECT a.id, a.title, a.description, a.due_date, s.submitted_at, s.grade
+		FROM assignments a
+		LEFT JOIN submissions s ON s.assignment_id = a.id AND s.student_id = $2
+		WHERE a.group_id = $1 AND a.deleted_at IS NULL
+		ORDER BY a.due_date DESC NULLS LAST, a.created_at DESC`, groupID, studentID)
+	if err != nil {
+		return nil, fmt.Errorf("AssignmentRepository.ListForStudent: %w", err)
+	}
+	return out, nil
+}
+
 func (r *AssignmentRepository) SubmissionStats(ctx context.Context, assignmentIDs []uuid.UUID) (map[uuid.UUID]domain.SubmissionStats, error) {
 	out := make(map[uuid.UUID]domain.SubmissionStats, len(assignmentIDs))
 	if len(assignmentIDs) == 0 {

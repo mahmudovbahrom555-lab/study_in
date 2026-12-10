@@ -7,6 +7,8 @@ import '../../../auth/presentation/pages/child_picker_page.dart';
 import '../../../../core/remote_config/remote_config.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../attendance/presentation/pages/attendance_page.dart';
+import '../widgets/child_summary_lines.dart';
+import 'child_assignments_page.dart';
 import '../../../grades/presentation/pages/grades_page.dart';
 import '../../../reports/presentation/pages/parent_roi_page.dart';
 import '../../domain/entities/parent_link.dart';
@@ -207,18 +209,39 @@ class _ChildCard extends ConsumerWidget {
               : Text(link.studentName.substring(0, 1).toUpperCase()),
         ),
         title: Text(link.studentName.isEmpty ? '—' : link.studentName),
+        // Главное без захода внутрь: урок, абонемент, пропуски, несданное.
+        subtitle: ChildSummaryLines(studentId: link.studentId),
+        // Вход ребёнка и «отвязать» — в меню: красная кнопка рядом с
+        // остальными нажималась случайно (разбор 2026-12-10).
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              icon: const Icon(LucideIcons.smartphone),
-              tooltip: context.l10n.childDeviceSignIn,
-              onPressed: () => showChildLoginCode(context, ref, link.studentId),
-            ),
-            IconButton(
-              icon: const Icon(LucideIcons.unlink, color: Colors.red),
-              tooltip: context.l10n.unlink,
-              onPressed: () => _confirmUnlink(context, ref),
+            PopupMenuButton<String>(
+              icon: const Icon(LucideIcons.ellipsisVertical),
+              onSelected: (v) => v == 'login'
+                  ? showChildLoginCode(context, ref, link.studentId)
+                  : _confirmUnlink(context, ref),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'login',
+                  child: ListTile(
+                    leading: const Icon(LucideIcons.smartphone),
+                    title: Text(context.l10n.childDeviceSignIn),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'unlink',
+                  child: ListTile(
+                    leading: const Icon(LucideIcons.unlink, color: Colors.red),
+                    title: Text(
+                      context.l10n.unlink,
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
             ),
             const Icon(LucideIcons.chevronDown),
           ],
@@ -306,6 +329,20 @@ class _ChildGroupsSection extends ConsumerWidget {
                   ),
                   subtitle: Wrap(
                     children: [
+                      TextButton.icon(
+                        icon: const Icon(LucideIcons.fileText, size: 18),
+                        label: Text(context.l10n.tabAssignments),
+                        onPressed: () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChildAssignmentsPage(
+                              studentId: studentId,
+                              groupId: g.id,
+                              title: _title(context.l10n.tabAssignments),
+                            ),
+                          ),
+                        ),
+                      ),
                       TextButton.icon(
                         icon: const Icon(LucideIcons.chartColumn, size: 18),
                         label: Text(context.l10n.tabGrades),

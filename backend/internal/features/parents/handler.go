@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-playground/validator/v10"
@@ -45,6 +46,8 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 			r.Get("/groups", h.childGroups)
 			r.Get("/groups/{groupID}/grades", h.childGrades)
 			r.Get("/groups/{groupID}/attendance", h.childAttendance)
+			r.Get("/groups/{groupID}/assignments", h.childAssignments)
+			r.Get("/summary", h.childSummary)
 		})
 	})
 }
@@ -181,6 +184,46 @@ func (h *Handler) childAttendance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.OK(w, mapAll(list, toChildAttendance))
+}
+
+// GET /parent/children/{studentID}/groups/{groupID}/assignments — задания и сдача ребёнка.
+func (h *Handler) childAssignments(w http.ResponseWriter, r *http.Request) {
+	studentID, ok := parseUUID(w, chi.URLParam(r, "studentID"))
+	if !ok {
+		return
+	}
+	groupID, ok := parseUUID(w, chi.URLParam(r, "groupID"))
+	if !ok {
+		return
+	}
+	list, err := h.svc.ChildAssignments(r.Context(), apimw.UserIDFromCtx(r.Context()), studentID, groupID)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	now := time.Now()
+	out := make([]ChildAssignmentResponse, len(list))
+	for i, a := range list {
+		out[i] = ChildAssignmentResponse{
+			ID: a.ID, Title: a.Title, Description: a.Description, DueDate: a.DueDate,
+			SubmittedAt: a.SubmittedAt, Grade: a.Grade, Overdue: a.Overdue(now),
+		}
+	}
+	response.OK(w, out)
+}
+
+// GET /parent/children/{studentID}/summary — сводка по группам для карточки ребёнка.
+func (h *Handler) childSummary(w http.ResponseWriter, r *http.Request) {
+	studentID, ok := parseUUID(w, chi.URLParam(r, "studentID"))
+	if !ok {
+		return
+	}
+	out, err := h.svc.ChildSummary(r.Context(), apimw.UserIDFromCtx(r.Context()), studentID, time.Now())
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	response.OK(w, out)
 }
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
