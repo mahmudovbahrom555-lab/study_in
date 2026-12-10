@@ -89,6 +89,7 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
       'no_correct' => l10n.quizProblemNoCorrect,
       'many_correct' => l10n.quizProblemManyCorrect,
       'few_options' => l10n.quizProblemFewOptions,
+      'kind_off' => l10n.quizProblemKindOff,
       _ => l10n.quizProblemTooLong,
     };
   }
@@ -111,6 +112,8 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
           Text(l10n.quizImportTitle, style: theme.textTheme.titleLarge),
           const SizedBox(height: 4),
           Text(l10n.quizImportHint, style: theme.textTheme.bodySmall),
+          if (ref.watch(remoteConfigProvider).isEnabled(Feature.quizKinds))
+            Text(l10n.quizImportHintKinds, style: theme.textTheme.bodySmall),
           const SizedBox(height: 12),
           if (ref.watch(remoteConfigProvider).isEnabled(Feature.aiQuizzes)) ...[
             OutlinedButton.icon(
@@ -157,6 +160,8 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
                         '${i + 1}. ${q.body}',
                         style: theme.textTheme.titleSmall,
                       ),
+                      if (kindLabel(l10n, q.kind) case final label?)
+                        Text(label, style: theme.textTheme.labelSmall),
                       for (final o in q.options)
                         Row(
                           children: [
@@ -199,3 +204,10 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
     );
   }
 }
+
+/// Подпись вида вопроса; у обычного «один верный» — без подписи.
+String? kindLabel(AppLocalizations l10n, String kind) => switch (kind) {
+  QuestionKind.multiple => l10n.quizKindMultiple,
+  QuestionKind.text => l10n.quizKindText,
+  _ => null,
+};

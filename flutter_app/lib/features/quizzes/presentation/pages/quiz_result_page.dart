@@ -228,7 +228,7 @@ class _QuestionResultCardState extends State<_QuestionResultCard> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final unanswered = item.selectedOptionId == null;
+    final unanswered = !item.answered;
     final color = unanswered
         ? Colors.grey
         : item.isCorrect

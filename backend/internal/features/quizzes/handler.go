@@ -120,6 +120,11 @@ func (h *Handler) getQuiz(w http.ResponseWriter, r *http.Request) {
 			Explanation: qst.Explanation,
 			Position:    qst.Position,
 			Points:      qst.Points,
+			Kind:        kindOrSingle(qst.Kind),
+		}
+		if !isTeacher && qstResp.Kind == domain.QuestionText {
+			resp.Questions = append(resp.Questions, qstResp)
+			continue // варианты «впишите ответ» — это ответы
 		}
 		for _, o := range optMap[qst.ID] {
 			or := OptionResponse{ID: o.ID, Body: o.Body, Position: o.Position}

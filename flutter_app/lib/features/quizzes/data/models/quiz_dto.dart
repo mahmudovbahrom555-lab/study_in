@@ -43,6 +43,7 @@ class QuestionDto {
     options: (json['options'] as List<dynamic>? ?? [])
         .map((e) => OptionDto.fromJson(e as Map<String, dynamic>))
         .toList(),
+    kind: json['kind'] as String? ?? QuestionKind.single,
   );
 
   const QuestionDto({
@@ -53,6 +54,7 @@ class QuestionDto {
     required this.points,
     this.explanation,
     this.options = const [],
+    this.kind = QuestionKind.single,
   });
 
   final String id;
@@ -62,6 +64,7 @@ class QuestionDto {
   final int position;
   final int points;
   final List<OptionDto> options;
+  final String kind;
 
   Question toDomain() => Question(
     id: id,
@@ -71,6 +74,7 @@ class QuestionDto {
     position: position,
     points: points,
     options: options.map((o) => o.toDomain()).toList(),
+    kind: kind,
   );
 }
 
@@ -200,6 +204,9 @@ class QuestionResultDto {
         correctOptionId: json['correct_option_id'] as String?,
         correctBody: json['correct_body'] as String? ?? '',
         isCorrect: json['is_correct'] as bool? ?? false,
+        // Старый сервер не присылал answered — ответ был только вариантом.
+        answered:
+            json['answered'] as bool? ?? json['selected_option_id'] != null,
       );
 
   const QuestionResultDto({
@@ -212,6 +219,7 @@ class QuestionResultDto {
     this.explanation,
     this.selectedOptionId,
     this.selectedBody,
+    this.answered = false,
   });
 
   final String questionId;
@@ -223,6 +231,7 @@ class QuestionResultDto {
   final String? correctOptionId;
   final String correctBody;
   final bool isCorrect;
+  final bool answered;
 
   QuestionResult toDomain() => QuestionResult(
     questionId: questionId,
@@ -234,6 +243,7 @@ class QuestionResultDto {
     correctOptionId: correctOptionId,
     correctBody: correctBody,
     isCorrect: isCorrect,
+    answered: answered,
   );
 }
 

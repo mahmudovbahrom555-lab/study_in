@@ -564,5 +564,12 @@
   "createHomework": "Homework",
   "createHomeworkHint": "Students hand in work, you check and grade it",
   "createQuizItem": "Quiz",
-  "createQuizHint": "Auto-graded questions: paste them or create with AI"
+  "createQuizHint": "Auto-graded questions: paste them or create with AI",
+  "quizHintMultiple": "Select all correct answers",
+  "quizHintText": "Type the answer",
+  "quizTextAnswerHint": "Your answer",
+  "quizKindMultiple": "Several correct",
+  "quizKindText": "Type the answer",
+  "quizProblemKindOff": "This question type isn't available yet",
+  "quizImportHintKinds": "Several correct — mark each correct one with *. To make students type the answer, add the line “Answer: go” under the question (several variants — separated by “;”)."
 }

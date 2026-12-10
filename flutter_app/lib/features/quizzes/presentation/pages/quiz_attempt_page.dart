@@ -195,14 +195,13 @@ class _AttemptScreen extends ConsumerWidget {
         itemCount: quiz.questions.length,
         itemBuilder: (_, i) {
           final q = quiz.questions[i];
-          final selected = state.answers[q.id];
           return _QuestionCard(
             index: i + 1,
             question: q,
-            selectedOptionId: selected,
-            onSelect: (optionId) => ref
+            answer: state.answers[q.id],
+            onAnswer: (value) => ref
                 .read(attemptProviderFamily(groupId).notifier)
-                .selectAnswer(q.id, optionId),
+                .setAnswer(q.id, value),
           );
         },
       ),
@@ -229,17 +228,26 @@ class _QuestionCard extends StatelessWidget {
   const _QuestionCard({
     required this.index,
     required this.question,
-    required this.selectedOptionId,
-    required this.onSelect,
+    required this.answer,
+    required this.onAnswer,
   });
 
   final int index;
   final Question question;
-  final String? selectedOptionId;
-  final void Function(String optionId) onSelect;
+
+  /// id варианта, id через запятую или вписанный текст (как уйдёт на сервер).
+  final String? answer;
+  final void Function(String value) onAnswer;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final hint = switch (question.kind) {
+      QuestionKind.multiple => l10n.quizHintMultiple,
+      QuestionKind.text => l10n.quizHintText,
+      _ => null,
+    };
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
@@ -249,28 +257,82 @@ class _QuestionCard extends StatelessWidget {
           children: [
             Text(
               '$index. ${question.body}',
-              style: Theme.of(context).textTheme.titleMedium,
+              style: theme.textTheme.titleMedium,
             ),
-            const SizedBox(height: 12),
-            RadioGroup<String>(
-              groupValue: selectedOptionId,
-              onChanged: (optionId) {
-                if (optionId != null) onSelect(optionId);
-              },
-              child: Column(
-                children: [
-                  for (final option in question.options)
-                    RadioListTile<String>(
-                      value: option.id,
-                      title: Text(option.body),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                ],
+            if (hint != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(hint, style: theme.textTheme.bodySmall),
               ),
-            ),
+            const SizedBox(height: 12),
+            switch (question.kind) {
+              QuestionKind.text => TextFormField(
+                initialValue: answer,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  hintText: l10n.quizTextAnswerHint,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: onAnswer,
+              ),
+              QuestionKind.multiple => _MultipleChoice(
+                options: question.options,
+                selected: {...?answer?.split(',')}..remove(''),
+                onChanged: (ids) => onAnswer(ids.join(',')),
+              ),
+              _ => RadioGroup<String>(
+                groupValue: answer,
+                onChanged: (optionId) {
+                  if (optionId != null) onAnswer(optionId);
+                },
+                child: Column(
+                  children: [
+                    for (final option in question.options)
+                      RadioListTile<String>(
+                        value: option.id,
+                        title: Text(option.body),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                  ],
+                ),
+              ),
+            },
           ],
         ),
       ),
+    );
+  }
+}
+
+/// «Несколько верных»: галочки, ответ — набор id.
+class _MultipleChoice extends StatelessWidget {
+  const _MultipleChoice({
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final List<Option> options;
+  final Set<String> selected;
+  final void Function(Set<String> ids) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (final option in options)
+          CheckboxListTile(
+            value: selected.contains(option.id),
+            title: Text(option.body),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            onChanged: (on) => onChanged(
+              on == true
+                  ? {...selected, option.id}
+                  : ({...selected}..remove(option.id)),
+            ),
+          ),
+      ],
     );
   }
 }

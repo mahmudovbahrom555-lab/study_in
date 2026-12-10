@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -214,7 +215,8 @@ func (s *Server) setupRouter() {
 
 	quizRepo := postgres.NewQuizRepository(s.db)
 	// observer wired after aiService is constructed below
-	quizService := quizzes.NewService(quizRepo, groupRepo, nil)
+	quizService := quizzes.NewService(quizRepo, groupRepo, nil).
+		WithKinds(slices.Contains(s.cfg.App.Features, "quiz_kinds"))
 	quizHandler := quizzes.NewHandler(quizService)
 
 	gradeRepo := postgres.NewGradeRepository(s.db)

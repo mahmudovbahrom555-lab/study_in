@@ -29,7 +29,15 @@ type Question struct {
 	Explanation *string   `db:"explanation"`
 	Position    int16     `db:"position"`
 	Points      int16     `db:"points"`
+	Kind        string    `db:"kind"` // QuestionSingle | QuestionMultiple | QuestionText
 }
+
+// Виды вопросов.
+const (
+	QuestionSingle   = "single"   // один верный вариант
+	QuestionMultiple = "multiple" // несколько верных — засчитывается, если отмечены ровно они
+	QuestionText     = "text"     // впишите ответ; допустимые ответы — варианты с IsCorrect
+)
 
 type Option struct {
 	ID         uuid.UUID `db:"id"`
@@ -57,7 +65,9 @@ type QuizAttempt struct {
 }
 
 type StudentAnswer struct {
-	AttemptID  uuid.UUID `db:"attempt_id"`
-	QuestionID uuid.UUID `db:"question_id"`
-	OptionID   uuid.UUID `db:"option_id"`
+	AttemptID  uuid.UUID  `db:"attempt_id"`
+	QuestionID uuid.UUID  `db:"question_id"`
+	OptionID   *uuid.UUID `db:"option_id"`   // «один верный»
+	AnswerText *string    `db:"answer_text"` // вписанный ответ или id вариантов через запятую
+	IsCorrect  *bool      `db:"is_correct"`
 }
