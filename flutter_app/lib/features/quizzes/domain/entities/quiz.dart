@@ -16,6 +16,7 @@ class Quiz {
     this.closeAt,
     this.questions = const [],
     this.myAttempts = const [],
+    this.instantFeedback = false,
   });
 
   final String id;
@@ -33,6 +34,9 @@ class Quiz {
 
   /// Попытки ученика, который открыл тест (репетитору приходит пусто).
   final List<QuizAttempt> myAttempts;
+
+  /// Ответ и пояснение сразу после каждого вопроса (как в Duolingo).
+  final bool instantFeedback;
 
   int get attemptsLeft =>
       (maxAttempts - myAttempts.length).clamp(0, maxAttempts);
@@ -175,6 +179,7 @@ class QuestionResult {
     this.selectedBody,
     this.explanation,
     this.answered = false,
+    this.earned = 0,
   });
 
   final String questionId;
@@ -184,6 +189,9 @@ class QuestionResult {
   /// Ученик ответил (у «впишите ответ» и «несколько верных» нет
   /// selectedOptionId — ответ в selectedBody).
   final bool answered;
+
+  /// Баллов за ответ: у пропусков и пар бывает часть от [points].
+  final int earned;
   final String? explanation;
   final String? selectedOptionId;
   final String? selectedBody;

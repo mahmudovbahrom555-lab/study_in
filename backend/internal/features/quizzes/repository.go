@@ -43,6 +43,10 @@ type Repository interface {
 	// ListAttempts — попытки теста по порядку начала; studentID == nil — всех учеников.
 	ListAttempts(ctx context.Context, quizID uuid.UUID, studentID *uuid.UUID) ([]*domain.QuizAttempt, error)
 	FinishAttempt(ctx context.Context, id uuid.UUID, score, maxScore int16) error
+	// «Ответ сразу»: проверенный ответ фиксируется (вернёт первый) и при
+	// отправке попытки заменяет присланный.
+	LockCheck(ctx context.Context, attemptID, questionID uuid.UUID, answer string) (string, error)
+	LockedAnswers(ctx context.Context, attemptID uuid.UUID) (map[uuid.UUID]string, error)
 
 	// Answers
 	SaveAnswers(ctx context.Context, answers []*domain.StudentAnswer) error

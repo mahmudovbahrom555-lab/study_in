@@ -30,6 +30,7 @@ class QuizzesApi {
     String? description,
     int? timeLimit,
     int maxAttempts = 1,
+    bool instantFeedback = false,
   }) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/groups/$groupId/quizzes',
@@ -38,6 +39,7 @@ class QuizzesApi {
         if (description != null) 'description': description,
         if (timeLimit != null) 'time_limit': timeLimit,
         'max_attempts': maxAttempts,
+        'instant_feedback': instantFeedback,
       },
     );
     return QuizDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
@@ -150,5 +152,22 @@ class QuizzesApi {
       data: {'answers': answers},
     );
     return QuizResultDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
+  }
+
+  /// «Проверить» один вопрос: ответ фиксируется на сервере.
+  Future<QuestionResultDto> checkAnswer({
+    required String groupId,
+    required String quizId,
+    required String attemptId,
+    required String questionId,
+    required String answer,
+  }) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/groups/$groupId/quizzes/$quizId/attempt/$attemptId/check',
+      data: {'question_id': questionId, 'answer': answer},
+    );
+    return QuestionResultDto.fromJson(
+      resp.data!['data'] as Map<String, dynamic>,
+    );
   }
 }

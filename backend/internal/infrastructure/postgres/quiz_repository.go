@@ -25,8 +25,8 @@ func NewQuizRepository(db *sqlx.DB) quizzes.Repository {
 
 func (r *QuizRepository) CreateQuiz(ctx context.Context, q *domain.Quiz) error {
 	_, err := r.db.NamedExecContext(ctx, `
-		INSERT INTO quizzes (id, group_id, teacher_id, title, description, time_limit, max_attempts, open_at, close_at, is_published, created_at, updated_at)
-		VALUES (:id, :group_id, :teacher_id, :title, :description, :time_limit, :max_attempts, :open_at, :close_at, :is_published, :created_at, :updated_at)`, q)
+		INSERT INTO quizzes (id, group_id, teacher_id, title, description, time_limit, max_attempts, open_at, close_at, is_published, instant_feedback, created_at, updated_at)
+		VALUES (:id, :group_id, :teacher_id, :title, :description, :time_limit, :max_attempts, :open_at, :close_at, :is_published, :instant_feedback, :created_at, :updated_at)`, q)
 	if err != nil {
 		return fmt.Errorf("QuizRepository.CreateQuiz: %w", err)
 	}
@@ -311,4 +311,40 @@ func (r *QuizRepository) CountGroupStudents(ctx context.Context, groupID uuid.UU
 		return 0, fmt.Errorf("QuizRepository.CountGroupStudents: %w", err)
 	}
 	return n, nil
+}
+
+// LockCheck фиксирует ответ на вопрос при «Проверить». Повторная проверка
+// возвращает первый ответ: подсказку не обойти новым ответом.
+func (r *QuizRepository) LockCheck(ctx context.Context, attemptID, questionID uuid.UUID, answer string) (string, error) {
+	var locked string
+	err := r.db.GetContext(ctx, &locked, `
+		WITH ins AS (
+			INSERT INTO attempt_checks (attempt_id, question_id, answer) VALUES ($1, $2, $3)
+			ON CONFLICT DO NOTHING RETURNING answer
+		)
+		SELECT answer FROM ins
+		UNION ALL
+		SELECT answer FROM attempt_checks WHERE attempt_id = $1 AND question_id = $2
+		LIMIT 1`, attemptID, questionID, answer)
+	if err != nil {
+		return "", fmt.Errorf("QuizRepository.LockCheck: %w", err)
+	}
+	return locked, nil
+}
+
+// LockedAnswers — проверенные по ходу попытки ответы: при отправке они главнее.
+func (r *QuizRepository) LockedAnswers(ctx context.Context, attemptID uuid.UUID) (map[uuid.UUID]string, error) {
+	var rows []struct {
+		QuestionID uuid.UUID `db:"question_id"`
+		Answer     string    `db:"answer"`
+	}
+	if err := r.db.SelectContext(ctx, &rows,
+		`SELECT question_id, answer FROM attempt_checks WHERE attempt_id = $1`, attemptID); err != nil {
+		return nil, fmt.Errorf("QuizRepository.LockedAnswers: %w", err)
+	}
+	out := make(map[uuid.UUID]string, len(rows))
+	for _, r := range rows {
+		out[r.QuestionID] = r.Answer
+	}
+	return out, nil
 }

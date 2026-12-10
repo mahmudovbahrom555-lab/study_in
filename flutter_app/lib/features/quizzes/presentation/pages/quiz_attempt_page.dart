@@ -8,6 +8,7 @@ import '../../domain/entities/quiz.dart';
 import '../providers/quizzes_provider.dart';
 import 'quiz_result_page.dart';
 import '../../../../core/localization/l10n.dart';
+import '../../../../core/network/error_message.dart';
 
 class QuizAttemptPage extends ConsumerStatefulWidget {
   const QuizAttemptPage({
@@ -104,6 +105,13 @@ class _QuizAttemptPageState extends ConsumerState<QuizAttemptPage> {
       );
     }
 
+    if (_quiz!.instantFeedback) {
+      return _InstantAttempt(
+        quiz: _quiz!,
+        groupId: widget.groupId,
+        onSubmit: _submit,
+      );
+    }
     return _AttemptScreen(
       quiz: _quiz!,
       groupId: widget.groupId,
@@ -248,6 +256,7 @@ class _AttemptScreen extends ConsumerWidget {
 
 class _QuestionCard extends StatelessWidget {
   const _QuestionCard({
+    super.key,
     required this.index,
     required this.question,
     required this.answer,
@@ -549,6 +558,177 @@ class _MatchPicker extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// «Ответ сразу» (как в Duolingo): один вопрос на экране → «Проверить» →
+/// верно ли, правильный ответ и пояснение → «Дальше». Проверенный ответ
+/// фиксируется на сервере, поэтому после проверки поле ответа закрыто.
+class _InstantAttempt extends ConsumerStatefulWidget {
+  const _InstantAttempt({
+    required this.quiz,
+    required this.groupId,
+    required this.onSubmit,
+  });
+
+  final Quiz quiz;
+  final String groupId;
+  final VoidCallback onSubmit;
+
+  @override
+  ConsumerState<_InstantAttempt> createState() => _InstantAttemptState();
+}
+
+class _InstantAttemptState extends ConsumerState<_InstantAttempt> {
+  int _index = 0;
+  QuestionResult? _feedback;
+  bool _checking = false;
+
+  Future<void> _check(String attemptId, Question q, String answer) async {
+    setState(() => _checking = true);
+    try {
+      final r = await ref
+          .read(quizzesRepositoryProvider(widget.groupId))
+          .checkAnswer(
+            quizId: widget.quiz.id,
+            attemptId: attemptId,
+            questionId: q.id,
+            answer: answer,
+          );
+      if (mounted) setState(() => _feedback = r);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final state = ref.watch(attemptProviderFamily(widget.groupId));
+    final questions = widget.quiz.questions;
+    final q = questions[_index];
+    final answer = state.answers[q.id];
+    final feedback = _feedback;
+    final last = _index == questions.length - 1;
+    final done = _index + (feedback == null ? 0 : 1);
+
+    final Widget button;
+    if (feedback == null) {
+      button = FilledButton(
+        onPressed: _checking || answer == null || state.attempt == null
+            ? null
+            : () => _check(state.attempt!.id, q, answer),
+        child: Text(l10n.quizCheck),
+      );
+    } else if (last) {
+      button = FilledButton(
+        onPressed: state.isSubmitting ? null : widget.onSubmit,
+        child: Text(l10n.quizFinish),
+      );
+    } else {
+      button = FilledButton(
+        onPressed: () => setState(() {
+          _index++;
+          _feedback = null;
+        }),
+        child: Text(l10n.quizNext),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.quiz.title),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(4),
+          child: LinearProgressIndicator(value: done / questions.length),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          // После проверки ответ не поменять — сервер его уже зафиксировал.
+          AbsorbPointer(
+            absorbing: feedback != null,
+            child: _QuestionCard(
+              key: ValueKey(q.id),
+              index: _index + 1,
+              question: q,
+              answer: answer,
+              onAnswer: (v) => ref
+                  .read(attemptProviderFamily(widget.groupId).notifier)
+                  .setAnswer(q.id, v),
+            ),
+          ),
+          if (feedback != null) _FeedbackBanner(result: feedback),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(padding: const EdgeInsets.all(16), child: button),
+      ),
+    );
+  }
+}
+
+class _FeedbackBanner extends StatelessWidget {
+  const _FeedbackBanner({required this.result});
+
+  final QuestionResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final ok = result.isCorrect;
+    final partial = !ok && result.earned > 0;
+    final color = ok
+        ? Colors.green
+        : partial
+        ? Colors.orange
+        : theme.colorScheme.error;
+    final explanation = result.explanation;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                ok ? LucideIcons.circleCheck : LucideIcons.circleX,
+                color: color,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                ok
+                    ? l10n.quizRight
+                    : partial
+                    ? l10n.quizPartly(result.earned, result.points)
+                    : l10n.quizWrong,
+                style: theme.textTheme.titleMedium?.copyWith(color: color),
+              ),
+            ],
+          ),
+          if (!ok) ...[
+            const SizedBox(height: 6),
+            Text(l10n.quizCorrectAnswer(result.correctBody)),
+          ],
+          if (explanation != null && explanation.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(explanation, style: theme.textTheme.bodySmall),
+          ],
+        ],
+      ),
     );
   }
 }
