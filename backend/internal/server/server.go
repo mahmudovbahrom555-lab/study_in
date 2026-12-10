@@ -31,6 +31,7 @@ import (
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/complaints"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/feed"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/files"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/flashcards"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/grades"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/groups"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/lessons"
@@ -257,6 +258,7 @@ func (s *Server) setupRouter() {
 	notifHandler := notifications.NewHandler(notifService)
 	s.lessonsSvc = lessons.NewService(postgres.NewLessonRepository(s.db), notifService)
 	lessonsHandler := lessons.NewHandler(s.lessonsSvc)
+	flashcardsHandler := flashcards.NewHandler(flashcards.NewService(postgres.NewFlashcardRepository(s.db), groupRepo))
 
 	// ── AI layer ────────────────────────────────────────────────────────────────
 	openaiClient := openaiinfra.NewClient(
@@ -347,6 +349,7 @@ func (s *Server) setupRouter() {
 			parentHandler.RegisterRoutes(r)
 			notifHandler.RegisterRoutes(r)
 			lessonsHandler.RegisterRoutes(r)
+			flashcardsHandler.RegisterRoutes(r)
 			aiHandler.RegisterRoutes(r)
 			reportHandler.RegisterRoutes(r)
 		})
