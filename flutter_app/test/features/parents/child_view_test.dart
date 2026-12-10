@@ -21,7 +21,7 @@ void main() {
   });
 
   test('summary json: package, last grade, counters', () {
-    final s = ChildGroupSummary.fromJson({
+    final s = ChildGroupSummary.fromJson(const {
       'group_id': 'g',
       'name': 'English A1',
       'schedule': [
@@ -42,7 +42,7 @@ void main() {
   });
 
   test('summary without package or grades', () {
-    final s = ChildGroupSummary.fromJson({'group_id': 'g', 'name': 'x'});
+    final s = ChildGroupSummary.fromJson(const {'group_id': 'g', 'name': 'x'});
     expect(s.packageTotal, isNull);
     expect(s.lastGradeValue, isNull);
     expect(s.schedule, isEmpty);
