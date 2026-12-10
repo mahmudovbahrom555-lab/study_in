@@ -11,7 +11,9 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../quizzes/presentation/providers/quizzes_provider.dart';
+import '../../../quizzes/domain/entities/quiz.dart';
 import '../../../quizzes/presentation/widgets/create_quiz_sheet.dart';
+import '../../../quizzes/presentation/widgets/quiz_list_item.dart';
 import '../../domain/entities/assignment.dart';
 import '../providers/assignments_provider.dart';
 import '../../../../core/localization/l10n.dart';
@@ -29,9 +31,12 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(
-      () => ref.read(assignmentsProvider(widget.groupId).notifier).load(),
-    );
+    Future.microtask(() {
+      ref.read(assignmentsProvider(widget.groupId).notifier).load();
+      if (ref.read(remoteConfigProvider).isEnabled(Feature.quizzes)) {
+        ref.read(quizzesProvider(widget.groupId).notifier).load();
+      }
+    });
   }
 
   @override
@@ -45,17 +50,6 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.tabAssignments),
-        actions: [
-          // Ученику — переход к тестам. Репетитор создаёт тест через «+»
-          // (владелец 2026-12-10: два входа рядом путали).
-          if (!isTeacher && quizzesOn)
-            TextButton.icon(
-              icon: const Icon(LucideIcons.clipboardCheck, size: 18),
-              label: Text(context.l10n.tabQuizzes),
-              onPressed: () =>
-                  context.push(Routes.groupQuizzes(widget.groupId)),
-            ),
-        ],
       ),
       floatingActionButton: isTeacher
           ? FloatingActionButton(
@@ -68,23 +62,51 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
           : null,
       body: Builder(
         builder: (_) {
-          if (state.isLoading && state.assignments.isEmpty) {
+          // Домашка и тесты — один список: ученику важно «что сдать»,
+          // а не какого это вида (владелец 2026-12-10).
+          final quizzes = quizzesOn
+              ? ref.watch(quizzesProvider(widget.groupId)).quizzes
+              : const <Quiz>[];
+          final items = <(DateTime, Widget)>[
+            for (final a in state.assignments)
+              (
+                a.createdAt,
+                _AssignmentCard(
+                  assignment: a,
+                  isTeacher: isTeacher,
+                  groupId: widget.groupId,
+                ),
+              ),
+            for (final q in quizzes)
+              (
+                q.createdAt,
+                QuizListItem(
+                  quiz: q,
+                  isTeacher: isTeacher,
+                  groupId: widget.groupId,
+                ),
+              ),
+          ]..sort((x, y) => y.$1.compareTo(x.$1));
+          if (state.isLoading && items.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (state.assignments.isEmpty) {
+          if (items.isEmpty) {
             return Center(child: Text(context.l10n.noAssignments));
           }
           return RefreshIndicator(
-            onRefresh: () =>
+            onRefresh: () async {
+              final quizzesLoad = quizzesOn
+                  ? ref.read(quizzesProvider(widget.groupId).notifier).load()
+                  : Future<void>.value();
+              await Future.wait([
                 ref.read(assignmentsProvider(widget.groupId).notifier).load(),
+                quizzesLoad,
+              ]);
+            },
             child: ListView.builder(
               padding: const EdgeInsets.all(12),
-              itemCount: state.assignments.length,
-              itemBuilder: (_, i) => _AssignmentCard(
-                assignment: state.assignments[i],
-                isTeacher: isTeacher,
-                groupId: widget.groupId,
-              ),
+              itemCount: items.length,
+              itemBuilder: (_, i) => items[i].$2,
             ),
           );
         },

@@ -61,6 +61,13 @@ func (h *Handler) listQuizzes(w http.ResponseWriter, r *http.Request) {
 	out := make([]QuizResponse, len(qs))
 	for i, q := range qs {
 		out[i] = quizToResponse(q)
+		// Ученику — его попытки: в общем списке заданий видно «Попытка 1 из 3 · 67%».
+		if role == domain.RoleStudent {
+			if out[i].MyAttempts, err = h.svc.MyAttempts(r.Context(), q.ID, callerID); err != nil {
+				writeServiceError(w, err)
+				return
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 }

@@ -322,12 +322,6 @@ class _QuickActions extends ConsumerWidget {
         label: context.l10n.tabFeed,
         onTap: () => context.push(Routes.groupFeed(groupId)),
       ),
-      if (config.isEnabled(Feature.quizzes))
-        _ActionTile(
-          icon: LucideIcons.clipboardCheck,
-          label: context.l10n.tabQuizzes,
-          onTap: () => context.push(Routes.groupQuizzes(groupId)),
-        ),
       if (isTeacher && config.isEnabled(Feature.reports))
         _ActionTile(
           icon: LucideIcons.triangleAlert,
