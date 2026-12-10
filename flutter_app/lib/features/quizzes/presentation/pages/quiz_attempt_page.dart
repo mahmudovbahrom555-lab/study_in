@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -266,8 +268,12 @@ class _QuestionCard extends StatelessWidget {
     final hint = switch (question.kind) {
       QuestionKind.multiple => l10n.quizHintMultiple,
       QuestionKind.text => l10n.quizHintText,
+      QuestionKind.cloze => l10n.quizHintCloze,
+      QuestionKind.order => l10n.quizHintOrder,
+      QuestionKind.match => l10n.quizHintMatch,
       _ => null,
     };
+    final body = question.displayBody;
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
@@ -275,10 +281,7 @@ class _QuestionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '$index. ${question.body}',
-              style: theme.textTheme.titleMedium,
-            ),
+            Text('$index. $body', style: theme.textTheme.titleMedium),
             if (hint != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -293,6 +296,22 @@ class _QuestionCard extends StatelessWidget {
                   hintText: l10n.quizTextAnswerHint,
                   border: const OutlineInputBorder(),
                 ),
+                onChanged: onAnswer,
+              ),
+              QuestionKind.cloze => _ClozeInputs(
+                blanks: question.blanks,
+                answer: answer,
+                onChanged: onAnswer,
+              ),
+              QuestionKind.order => _OrderBuilder(
+                options: question.options,
+                answer: answer,
+                onChanged: onAnswer,
+              ),
+              QuestionKind.match => _MatchPicker(
+                options: question.options,
+                matches: question.matches,
+                answer: answer,
                 onChanged: onAnswer,
               ),
               QuestionKind.multiple => _MultipleChoice(
@@ -350,6 +369,183 @@ class _MultipleChoice extends StatelessWidget {
               on == true
                   ? {...selected, option.id}
                   : ({...selected}..remove(option.id)),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Пропуски в тексте: поле на каждый номер; ответ — JSON-массив по порядку.
+class _ClozeInputs extends StatelessWidget {
+  const _ClozeInputs({
+    required this.blanks,
+    required this.answer,
+    required this.onChanged,
+  });
+
+  final int blanks;
+  final String? answer;
+  final void Function(String value) onChanged;
+
+  List<String> get _values {
+    final out = List.filled(blanks, '');
+    try {
+      final saved = jsonDecode(answer ?? '[]') as List<dynamic>;
+      for (var i = 0; i < blanks && i < saved.length; i++) {
+        out[i] = saved[i] as String;
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final values = _values;
+    return Column(
+      children: [
+        for (var i = 0; i < blanks; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: TextFormField(
+              initialValue: values[i],
+              textInputAction: i == blanks - 1
+                  ? TextInputAction.done
+                  : TextInputAction.next,
+              decoration: InputDecoration(
+                prefixText: '(${i + 1})  ',
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+              onChanged: (v) {
+                final next = _values..[i] = v;
+                // Все поля пустые — вопрос снова без ответа.
+                onChanged(
+                  next.every((x) => x.trim().isEmpty) ? '' : jsonEncode(next),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Соберите предложение: нажимаете слова по порядку, нажатие на слово в
+/// предложении возвращает его назад. Ответ — id через запятую.
+class _OrderBuilder extends StatelessWidget {
+  const _OrderBuilder({
+    required this.options,
+    required this.answer,
+    required this.onChanged,
+  });
+
+  final List<Option> options;
+  final String? answer;
+  final void Function(String value) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final chosen = [
+      for (final id in (answer ?? '').split(','))
+        if (options.any((o) => o.id == id)) id,
+    ];
+    final byId = {for (final o in options) o.id: o};
+    final left = options.where((o) => !chosen.contains(o.id)).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.colorScheme.outline),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final id in chosen)
+                InputChip(
+                  label: Text(byId[id]!.body),
+                  onPressed: () =>
+                      onChanged((List.of(chosen)..remove(id)).join(',')),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final o in left)
+              ActionChip(
+                label: Text(o.body),
+                onPressed: () => onChanged([...chosen, o.id].join(',')),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Соедините пары: к каждому слову слева выбираете пару из списка.
+/// Ответ — JSON {id слова: выбранная пара}.
+class _MatchPicker extends StatelessWidget {
+  const _MatchPicker({
+    required this.options,
+    required this.matches,
+    required this.answer,
+    required this.onChanged,
+  });
+
+  final List<Option> options;
+  final List<String> matches;
+  final String? answer;
+  final void Function(String value) onChanged;
+
+  Map<String, String> get _picks {
+    try {
+      return Map<String, String>.from(
+        jsonDecode(answer ?? '{}') as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return {};
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final picks = _picks;
+    return Column(
+      children: [
+        for (final o in options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                Expanded(child: Text(o.body)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButton<String>(
+                    isExpanded: true,
+                    value: picks[o.id],
+                    hint: const Text('—'),
+                    items: [
+                      for (final m in matches)
+                        DropdownMenuItem(value: m, child: Text(m)),
+                    ],
+                    onChanged: (v) {
+                      if (v == null) return;
+                      onChanged(jsonEncode({...picks, o.id: v}));
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
       ],

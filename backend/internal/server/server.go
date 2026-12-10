@@ -218,7 +218,8 @@ func (s *Server) setupRouter() {
 	quizRepo := postgres.NewQuizRepository(s.db)
 	// observer wired after aiService is constructed below
 	quizService := quizzes.NewService(quizRepo, groupRepo, nil).
-		WithKinds(slices.Contains(s.cfg.App.Features, "quiz_kinds"))
+		WithKinds(slices.Contains(s.cfg.App.Features, "quiz_kinds")).
+		WithKindsV2(slices.Contains(s.cfg.App.Features, "quiz_kinds_v2"))
 	quizHandler := quizzes.NewHandler(quizService)
 
 	gradeRepo := postgres.NewGradeRepository(s.db)

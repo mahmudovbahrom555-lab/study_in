@@ -507,5 +507,12 @@
   "parentHomeworkPending": "Ждут сдачи: {count}",
   "errQuizEmpty": "Сначала добавьте вопросы — пустой тест опубликовать нельзя.",
   "quizNotTaken": "Не пройден",
-  "quizAttemptsBest": "Попыток: {used} из {max} · лучший результат {best}%"
+  "quizAttemptsBest": "Попыток: {used} из {max} · лучший результат {best}%",
+  "quizHintCloze": "Впишите слова на места пропусков",
+  "quizHintOrder": "Нажимайте слова по порядку, чтобы собрать предложение",
+  "quizHintMatch": "Выберите пару к каждому слову",
+  "quizKindCloze": "Пропуски в тексте",
+  "quizKindOrder": "Соберите предложение",
+  "quizKindMatch": "Соедините пары",
+  "quizImportHintKindsV2": "Пропуски: слова в квадратных скобках — I [went] home (несколько вариантов: [went|go]). Предложение: строка «Порядок: I / go / home». Пары: строки «apple = olma»."
 }

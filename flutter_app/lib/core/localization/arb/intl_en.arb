@@ -583,5 +583,12 @@
   "errQuizEmpty": "Add questions first — an empty quiz can’t be published.",
   "quizNotTaken": "Not taken yet",
   "quizAttemptsBest": "Attempts: {used} of {max} · best {best}%",
-  "@quizAttemptsBest": {"placeholders": {"used": {"type": "int"}, "max": {"type": "int"}, "best": {"type": "int"}}}
+  "@quizAttemptsBest": {"placeholders": {"used": {"type": "int"}, "max": {"type": "int"}, "best": {"type": "int"}}},
+  "quizHintCloze": "Type the words into the gaps",
+  "quizHintOrder": "Tap the words in order to build the sentence",
+  "quizHintMatch": "Pick a pair for each word",
+  "quizKindCloze": "Gaps in text",
+  "quizKindOrder": "Build the sentence",
+  "quizKindMatch": "Match pairs",
+  "quizImportHintKindsV2": "Gaps: words in square brackets — I [went] home (variants: [went|go]). Sentence: the line “Order: I / go / home”. Pairs: lines “apple = olma”."
 }

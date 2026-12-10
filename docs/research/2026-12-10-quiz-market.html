@@ -1,0 +1,257 @@
+<title>Тесты MaMu: разбор рынка</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{
+  --ground:#F5F7FB; --surface:#FFFFFF; --ink:#141A2E; --muted:#58617A; --line:#DCE2EE;
+  --accent:#2F5BEA; --accent-soft:#E7EDFF;
+  --good:#1D7F52; --good-soft:#E2F4EA; --warn:#A35F00; --warn-soft:#FFF1DB; --no:#B42318; --no-soft:#FDE8E6;
+  --display:"Unbounded","Manrope",system-ui,sans-serif;
+  --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#0E1220; --surface:#161B2E; --ink:#E8ECF6; --muted:#9BA4BA; --line:#2A3150;
+    --accent:#86A2FF; --accent-soft:#1D2648;
+    --good:#5BD199; --good-soft:#123326; --warn:#F2B35A; --warn-soft:#3A2A0E; --no:#FF8A7E; --no-soft:#3A1614;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#0E1220; --surface:#161B2E; --ink:#E8ECF6; --muted:#9BA4BA; --line:#2A3150;
+  --accent:#86A2FF; --accent-soft:#1D2648;
+  --good:#5BD199; --good-soft:#123326; --warn:#F2B35A; --warn-soft:#3A2A0E; --no:#FF8A7E; --no-soft:#3A1614;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font:16px/1.6 var(--body);padding-inline:16px;padding-block:32px 64px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,5vw,38px);letter-spacing:-.01em}
+h2{font-size:clamp(20px,3.4vw,25px)}
+h3{font-size:17px;font-family:var(--body)}
+p{margin:0;max-width:66ch}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{color:var(--muted);font-size:17px}
+section{display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-direction:column;gap:12px}
+.meta{font:500 12px var(--mono);color:var(--muted)}
+.summary{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.summary ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}
+.summary li::marker{color:var(--accent);font-weight:700}
+ul.plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:66ch}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--ground);position:sticky;top:0}
+tbody tr:last-child td{border-bottom:0}
+td.name{font-weight:700;white-space:nowrap}
+.mamu{background:var(--accent-soft)}
+.chip{display:inline-block;font:600 12px/1 var(--body);padding:5px 8px;border-radius:999px;white-space:nowrap}
+.y{background:var(--good-soft);color:var(--good)}
+.p{background:var(--warn-soft);color:var(--warn)}
+.n{background:var(--no-soft);color:var(--no)}
+.c{text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted)}
+.waves{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.wave{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.wave h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.wave .when{font:500 12px var(--mono);color:var(--muted);white-space:nowrap}
+.wave ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.wave.first{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.example{font:500 13px/1.55 var(--mono);background:var(--ground);border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;overflow-x:auto;margin:0}
+.note{font-size:14px;color:var(--muted);max-width:66ch}
+.sources{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px;padding-left:20px;margin:0}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">MaMu Learn · исследование</span>
+  <h1>Какие тесты нужны языковым репетиторам в Узбекистане</h1>
+  <p class="lede">Разбор Kahoot, Quizizz (Wayground), Duolingo, Quizlet и DuoCards: какие виды заданий у них есть, как проверяются ответы, где интерактив и что даёт ИИ. В конце — что из этого брать MaMu и в каком порядке.</p>
+  <span class="meta">10 декабря 2026 · основано на открытых источниках, список внизу</span>
+</header>
+
+<section class="summary" aria-labelledby="sum">
+  <h2 id="sum">Коротко</h2>
+  <ol>
+    <li><b>Наш учитель готовит к экзамену.</b> Языковые центры и репетиторы в Узбекистане готовят к IELTS и национальному <b>Multilevel (CEFR)</b> от ГЦТ: Listening — 6 частей, 35 вопросов; Reading — 5 частей, 35 вопросов, от B1 до C1. Значит, самые ценные задания — те, что похожи на экзамен: пропуски в тексте, «верно / неверно / не сказано», вопросы к аудио.</li>
+    <li><b>Каждый сервис силён в одном.</b> Kahoot — игра в классе в реальном времени. Quizizz — домашка в своём темпе и много видов заданий. Duolingo — короткие языковые упражнения и привычка заниматься каждый день. Quizlet и DuoCards — слова на карточках с повторением. Ни один не связан с журналом, посещаемостью, оплатой и родителями — это место MaMu.</li>
+    <li><b>Следующие виды заданий для MaMu:</b> пропуски в тексте, порядок слов и пары (2–3 дня), затем аудио к вопросу и карточки слов с повторением. Под карточки на сервере уже есть заготовка интервального повторения (SM-2) — её не нужно писать с нуля.</li>
+    <li><b>ИИ решает главную боль репетитора — время на составление.</b> Тест по теме или тексту у нас уже готов и ждёт ключ. Следом — тест из PDF учебника и проверка письма по критериям CEFR.</li>
+  </ol>
+</section>
+
+<section aria-labelledby="who">
+  <span class="eyebrow">Кто наш пользователь</span>
+  <h2 id="who">Рынок: экзамены, центры и их программы</h2>
+  <ul class="plain">
+    <li><b>Экзамены.</b> IELTS и национальный сертификат Multilevel (A2–C1, четыре навыка). Письменная часть — 2 ч 45 мин, говорение — около 15 минут на компьютере.</li>
+    <li><b>Учебные центры работают в CRM.</b> Лидер — <b>Modme</b>: CRM и LMS для офлайн-центров, по их словам, больше 10% рынка Узбекистана. Это учёт и оплата, а не тесты для ученика.</li>
+    <li><b>Пробные экзамены</b> — отдельные сайты (mymockexam.uz, examready.uz): полный формат IELTS и Multilevel, но без связи с группой и репетитором.</li>
+    <li><b>ИИ для говорения</b> уже есть у местных (BandMate: голосовой ИИ-репетитор, пробный Speaking с отзывом). Это знак, что ИИ-проверка навыков здесь ожидаема.</li>
+  </ul>
+  <p class="note">Вывод: репетитору нужны не «викторины вообще», а задания в формате экзамена, которые сами попадают в журнал и видны родителю. Kahoot и Quizizz этого не делают.</p>
+</section>
+
+<section aria-labelledby="cmp">
+  <span class="eyebrow">Сравнение сервисов</span>
+  <h2 id="cmp">Чем силён каждый</h2>
+  <div class="scroll" role="region" aria-label="Сравнение сервисов" tabindex="0">
+    <table>
+      <thead><tr><th>Сервис</th><th>Как проходят</th><th>Задания</th><th>Проверка</th><th>ИИ</th><th>Ограничения</th></tr></thead>
+      <tbody>
+        <tr><td class="name">Kahoot</td><td>Игра в классе вживую, все отвечают одновременно, таблица лидеров</td><td>6 оцениваемых: один верный, верно/неверно, впишите ответ, слайдер, головоломка-порядок, точка на картинке</td><td>Автоматически, очки за скорость</td><td>Генерация вопросов</td><td>Сильнее всего вживую; домашка — вторично</td></tr>
+        <tr><td class="name">Quizizz (Wayground)</td><td>В своём темпе (домашка) или вживую</td><td>18 видов: несколько верных, пропуски, пары, порядок, перетаскивание, выпадающий список, точка на картинке, категории, график, ответ голосом/видео</td><td>Автоматически для 8+ видов, остальное — вручную</td><td>Тест из PDF, Word, сайта, YouTube; три уровня сложности одного текста; перевод</td><td>Бесплатно — 5 видов, остальное платно</td></tr>
+        <tr><td class="name">Duolingo</td><td>Сам, по 5–10 минут, серия дней (streak)</td><td>Перевод, «соберите предложение из слов», пары, «напишите, что услышали», произнесите вслух, пропущенное слово</td><td>Автоматически, мягко к опечаткам</td><td>Внутри приложения</td><td>Своя программа, учитель её не задаёт</td></tr>
+        <tr><td class="name">Quizlet</td><td>Сам или игра вживую (Quizlet Live)</td><td>Карточки, вписать ответ, найти пары на скорость, диктант по аудио</td><td>Автоматически</td><td>Генерация наборов</td><td>Бесплатно урезано; настоящее повторение по дням — платно</td></tr>
+        <tr><td class="name">DuoCards</td><td>Сам, карточки слов</td><td>Карточки «знаю / не знаю»</td><td>Самооценка ученика</td><td>—</td><td>Только слова; учитель лишь делится колодой</td></tr>
+        <tr class="mamu"><td class="name">MaMu сейчас</td><td>Домашка в своём темпе, несколько попыток</td><td>Один верный, верно/неверно, несколько верных, впишите ответ</td><td>Автоматически, мягко к регистру и апострофу; лучшая попытка — в журнал; видно родителю</td><td>Тест по теме или тексту (ждёт ключ OpenAI)</td><td>Нет аудио, пропусков в тексте, порядка, пар</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="types">
+  <span class="eyebrow">Виды заданий</span>
+  <h2 id="types">Что есть у других и что нужно языковому репетитору</h2>
+  <div class="legend"><span><span class="chip y">есть</span> есть</span><span><span class="chip p">частично</span> частично или платно</span><span><span class="chip n">нет</span> нет</span></div>
+  <div class="scroll" role="region" aria-label="Матрица видов заданий" tabindex="0">
+    <table>
+      <thead><tr><th>Вид задания</th><th class="c">Kahoot</th><th class="c">Quizizz</th><th class="c">Duolingo</th><th class="c">MaMu</th><th>Польза для языка и экзамена</th><th>Работы нам</th></tr></thead>
+      <tbody>
+        <tr><td>Один верный из нескольких</td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td>База любого теста</td><td>—</td></tr>
+        <tr><td>Верно / неверно</td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip y">есть</span></td><td>В Multilevel и IELTS есть «верно / неверно / не сказано» — нужен третий вариант</td><td>Уже возможно: три варианта ответа</td></tr>
+        <tr><td>Несколько верных</td><td class="c"><span class="chip p">частично</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip y">есть</span></td><td>Грамматика, словарь</td><td>—</td></tr>
+        <tr><td>Впишите ответ</td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td>Проверяет написание — главное для языка</td><td>—</td></tr>
+        <tr><td><b>Пропуски в тексте</b> (несколько в одном абзаце)</td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip p">частично</span></td><td class="c"><span class="chip n">нет</span></td><td><b>Очень высокая:</b> так устроены задания на чтение и аудирование в экзаменах</td><td>1–2 дня</td></tr>
+        <tr><td><b>Соберите предложение</b> (порядок слов)</td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip n">нет</span></td><td>Высокая: грамматика, порядок слов; любимое у детей</td><td>1 день</td></tr>
+        <tr><td><b>Соедините пары</b> (слово — перевод)</td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip n">нет</span></td><td>Высокая: словарный запас</td><td>1 день</td></tr>
+        <tr><td><b>Вопрос к аудио</b></td><td class="c"><span class="chip p">частично</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip n">нет</span></td><td><b>Очень высокая:</b> аудирование — четверть экзамена</td><td>2–3 дня (файлы уже есть)</td></tr>
+        <tr><td>Распределите по группам</td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip p">частично</span></td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip n">нет</span></td><td>Средняя: части речи, времена</td><td>2 дня</td></tr>
+        <tr><td>Карточки слов с повторением по дням</td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip p">частично</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip n">нет</span></td><td>Высокая: слова между уроками, привычка каждый день</td><td>3–5 дней (SM-2 на сервере уже есть)</td></tr>
+        <tr><td>Ответ голосом</td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip p">частично</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip n">нет</span></td><td>Высокая для Speaking, но проверка — ИИ или репетитор</td><td>После ИИ</td></tr>
+        <tr><td>Письмо (эссе) с оценкой</td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip p">частично</span></td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip p">частично</span></td><td>Высокая: Writing; сейчас сдаётся как домашка и проверяется вручную</td><td>После ИИ</td></tr>
+        <tr><td>Опрос, облако слов</td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip n">нет</span></td><td>Низкая: не оценивается</td><td>Не делать</td></tr>
+        <tr><td>Точка на картинке, график</td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip y">есть</span></td><td class="c"><span class="chip n">нет</span></td><td class="c"><span class="chip n">нет</span></td><td>Низкая для языка (это математика, география)</td><td>Не сейчас</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">«Работы нам» — моя оценка по текущему коду MaMu: формат вставки текстом, проверка на сервере, экран прохождения. Это прикидка, а не обещание сроков.</p>
+</section>
+
+<section aria-labelledby="check">
+  <span class="eyebrow">Удобство и проверка</span>
+  <h2 id="check">Что важно репетитору и ученику</h2>
+  <ul class="plain">
+    <li><b>Создать за минуту.</b> Сейчас у нас тест вставляется текстом из Word или Telegram — так репетиторы уже хранят тесты. Новые виды должны вставляться так же, а не через десять кнопок.</li>
+    <li><b>Проверка без придирок.</b> Регистр, лишний пробел, точка, разные апострофы (o‘ / o' / oʻ) не должны снимать балл — это у нас уже есть. Следующий шаг — «почти верно» для опечатки в одну букву: показывать подсказку, но не засчитывать как ошибку при повторе.</li>
+    <li><b>Разбор после ответа.</b> Duolingo и Quizizz сразу показывают правильный ответ и пояснение. Это учит сильнее, чем оценка в конце.</li>
+    <li><b>Частичные баллы</b> в пропусках и парах: 4 из 5 пропусков — это не ноль. В журнал идёт процент.</li>
+    <li><b>Связь с журналом и родителем</b> — то, чего нет ни у кого из сравнения. Это наше главное отличие, его нужно сохранять в каждом новом виде заданий.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="inter">
+  <span class="eyebrow">Интерактив</span>
+  <h2 id="inter">Чтобы хотелось возвращаться</h2>
+  <ul class="plain">
+    <li><b>Серия дней (streak) и очки опыта</b>, как в Duolingo, — привычка заниматься между уроками. Очки и серия уже заложены на сервере.</li>
+    <li><b>Режим «вживую на уроке»</b>, как в Kahoot, — для онлайн-уроков: все отвечают одновременно, репетитор видит ответы. Это сильный интерактив, но большая работа (связь в реальном времени). Делать после основных видов заданий.</li>
+    <li><b>Рейтинг — осторожно.</b> Среди учеников есть дети. Публичная таблица лидеров давит на слабых; лучше показывать ученику его собственное место и рост, а не всем — всех.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="ai">
+  <span class="eyebrow">ИИ</span>
+  <h2 id="ai">Где ИИ экономит часы</h2>
+  <ul class="plain">
+    <li><b>Тест по теме или тексту</b> — готово, ждёт ключ OpenAI (15-го). Научим ИИ всем новым видам заданий: он пишет в том же формате вставки, репетитор правит и сохраняет.</li>
+    <li><b>Тест из учебника</b> (PDF, фото страницы), как у Quizizz: репетитор снимает страницу — получает пропуски, вопросы, пары слов.</li>
+    <li><b>Один текст на три уровня</b> (A2 / B1 / B2) для разных учеников группы — у Quizizz это главная фишка ИИ.</li>
+    <li><b>Проверка письма по критериям CEFR / IELTS</b> с пояснением ошибок — снимает с репетитора самую долгую часть проверки. Итоговую оценку подтверждает репетитор.</li>
+    <li><b>Карточки слов из урока:</b> ИИ вытаскивает новые слова из текста и делает колоду для повторения.</li>
+  </ul>
+  <p class="note">Для учеников-детей ИИ должен работать через репетитора (создаёт и проверяет задания), а не общаться с ребёнком напрямую — так безопаснее и проще по правилам OpenAI и Google.</p>
+</section>
+
+<section aria-labelledby="plan">
+  <span class="eyebrow">Рекомендация</span>
+  <h2 id="plan">Что делать MaMu и в каком порядке</h2>
+  <div class="waves">
+    <article class="wave first">
+      <h3>Волна 1 <span class="when">2–3 дня</span></h3>
+      <ul>
+        <li>Пропуски в тексте (несколько в абзаце, частичные баллы)</li>
+        <li>Соберите предложение</li>
+        <li>Соедините пары</li>
+        <li>Правильный ответ и пояснение сразу после вопроса</li>
+      </ul>
+    </article>
+    <article class="wave">
+      <h3>Волна 2 <span class="when">около недели</span></h3>
+      <ul>
+        <li>Вопрос к аудио (аудирование)</li>
+        <li>Карточки слов с повторением по дням</li>
+        <li>Серия дней и очки опыта у ученика</li>
+      </ul>
+    </article>
+    <article class="wave">
+      <h3>Волна 3 <span class="when">после ключа ИИ</span></h3>
+      <ul>
+        <li>ИИ пишет все виды заданий</li>
+        <li>Тест из фото страницы учебника</li>
+        <li>Проверка письма по CEFR</li>
+        <li>Режим «вживую на уроке»</li>
+      </ul>
+    </article>
+  </div>
+  <h3>Как будет выглядеть волна 1 при вставке текстом</h3>
+<pre class="example">5. Заполните пропуски:
+I [went] to the park yesterday. It [was] sunny and we [played] football.
+
+6. Соберите предложение:
+Порядок: I / to school / go / every day
+
+7. Соедините пары:
+apple = olma
+book = kitob
+water = suv</pre>
+  <p class="note">Пропуски в квадратных скобках — так ученик видит поля ввода на их месте, а репетитор пишет текст как обычно. Пары перемешиваются у ученика сами.</p>
+</section>
+
+<section aria-labelledby="check2">
+  <span class="eyebrow">Что проверить</span>
+  <h2 id="check2">Предположения, которые стоит подтвердить у репетиторов</h2>
+  <ul class="plain">
+    <li>Какие задания репетиторы чаще всего дают сейчас — спросить 5–10 человек из разных центров (лучше по скриншотам их тестов).</li>
+    <li>Точный набор типов заданий в каждой части Multilevel — по официальным образцам ГЦТ, а не по пересказам.</li>
+    <li>Нужен ли режим «вживую» — или в Узбекистане урок чаще офлайн, и важнее домашка.</li>
+    <li>Сроки в таблице — моя прикидка по коду, не замер.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="src">
+  <span class="eyebrow">Источники</span>
+  <h2 id="src">Откуда данные</h2>
+  <ol class="sources">
+    <li><a href="https://teachers-blog.com/quizizz-for-teachers/">Quizizz for Teachers: The Complete Wayground Guide (2026)</a></li>
+    <li><a href="https://aiteacherhacks.com/wayground-quizizz-free-plan-teachers/">Wayground Free Plan vs the $12 Individual Plan (2026)</a></li>
+    <li><a href="https://help.wayground.com/support/solutions/articles/158000405091-wayground-ai-generate-assessments-from-prompts-documents-videos-more">Wayground AI: Generate Assessments from Prompts, Documents, Videos</a></li>
+    <li><a href="https://wayground.com/learn/generators/wayground-chrome-extension-differentiate-youtube-video-article-pdf">Wayground: differentiate YouTube videos, articles, and PDFs</a></li>
+    <li><a href="https://www.aisolvequiz.com/solve/kahoot">Kahoot question types</a> · <a href="https://support.kahoot.com/hc/en-us/articles/40988856361747-How-to-generate-Kahoot-questions-with-AI">Kahoot: generate questions with AI</a></li>
+    <li><a href="https://duolingo.fandom.com/wiki/Exercise">Duolingo exercise types</a></li>
+    <li><a href="https://www.languagementoring.com/duocards/">DuoCards Review</a> · <a href="https://duocards.com/en/">DuoCards</a></li>
+    <li><a href="https://tahricteaches.com/quizlet-esl-teachers-review/">Quizlet for ESL Teachers: 2026 Review</a> · <a href="https://www.notelyn.com/blog/quizlet-spaced-repetition">Quizlet spaced repetition</a></li>
+    <li><a href="https://modme.uz/en/about">Modme — about</a> · <a href="https://www.linkedin.com/in/jakhongirpulatov/">Jakhongir Pulatov (Modme)</a></li>
+    <li><a href="https://bandmate.uz/blog/cefr-national-certificate-uzbekistan-explained/">CEFR National Certificate in Uzbekistan: The Multilevel Test</a> · <a href="https://www.engprogress.com/blog/multilevel-exam-explained">Multilevel exam explained</a></li>
+    <li><a href="https://mymockexam.uz/en">mymockexam.uz</a> · <a href="https://examready.uz/exams/multilevel">examready.uz</a></li>
+  </ol>
+</section>
+
+</div>

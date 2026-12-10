@@ -81,6 +81,9 @@ type OptionResponse struct {
 	Body      string    `json:"body"`
 	Position  int16     `json:"position"`
 	IsCorrect *bool     `json:"is_correct,omitempty"` // nil for students during active attempt
+	// Только репетитору: номер пропуска (cloze) и правая часть пары (match).
+	Blank *int16  `json:"blank,omitempty"`
+	Match *string `json:"match,omitempty"`
 }
 
 type QuestionResponse struct {
@@ -93,6 +96,10 @@ type QuestionResponse struct {
 	// Kind — single | multiple | text. У text ученику варианты не приходят:
 	// это допустимые ответы.
 	Kind string `json:"kind"`
+	// Ученику: число пропусков (cloze, ответы не приходят) и правые части
+	// пар вперемешку (match).
+	Blanks  int      `json:"blanks,omitempty"`
+	Matches []string `json:"matches,omitempty"`
 }
 
 type QuizResponse struct {

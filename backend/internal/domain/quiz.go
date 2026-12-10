@@ -37,6 +37,10 @@ const (
 	QuestionSingle   = "single"   // один верный вариант
 	QuestionMultiple = "multiple" // несколько верных — засчитывается, если отмечены ровно они
 	QuestionText     = "text"     // впишите ответ; допустимые ответы — варианты с IsCorrect
+	// Волна 1 (флаг quiz_kinds_v2). Баллов у cloze и match — по числу пропусков/пар.
+	QuestionCloze = "cloze" // пропуски {1},{2} в тексте; варианты — ответы с Blank
+	QuestionOrder = "order" // соберите предложение: варианты в верном порядке
+	QuestionMatch = "match" // пары: Body — левая часть, Match — правая
 )
 
 type Option struct {
@@ -45,6 +49,8 @@ type Option struct {
 	Body       string    `db:"body"`
 	IsCorrect  bool      `db:"is_correct"`
 	Position   int16     `db:"position"`
+	Blank      *int16    `db:"blank"`      // cloze: номер пропуска
+	Match      *string   `db:"match_text"` // match: правая часть пары
 }
 
 // OptionForStudent — вариант без IsCorrect (показывается студентам во время теста).

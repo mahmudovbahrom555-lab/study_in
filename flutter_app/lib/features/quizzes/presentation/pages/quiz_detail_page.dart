@@ -241,7 +241,10 @@ class _QuestionTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(question.body, style: theme.textTheme.bodyLarge),
+                      Text(
+                        question.displayBody,
+                        style: theme.textTheme.bodyLarge,
+                      ),
                       if (kindLabel(context.l10n, question.kind)
                           case final label?)
                         Text(label, style: theme.textTheme.labelSmall),
@@ -269,7 +272,7 @@ class _QuestionTile extends StatelessWidget {
                         color: o.isCorrect == true ? Colors.green : Colors.grey,
                       ),
                       const SizedBox(width: 6),
-                      Expanded(child: Text(o.body)),
+                      Expanded(child: Text(o.tutorText)),
                     ],
                   ),
                 ),
