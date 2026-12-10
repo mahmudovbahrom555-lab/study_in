@@ -274,10 +274,21 @@ func TestCreateQuiz_ForbiddenForNonOwner(t *testing.T) {
 	assert.ErrorIs(t, err, domain.ErrForbidden)
 }
 
+func TestPublish_EmptyQuizRefused(t *testing.T) {
+	svc, _, gid := buildSvc()
+	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
+		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
+	_, err := svc.Publish(context.Background(), q.ID, teacherID, true)
+	assert.ErrorIs(t, err, domain.ErrValidation, "без вопросов ученику нечего проходить")
+	_, err = svc.Publish(context.Background(), q.ID, teacherID, false)
+	assert.NoError(t, err, "снять с публикации пустой тест можно")
+}
+
 func TestPublish_TeacherOnly(t *testing.T) {
 	svc, _, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
+	addQuestionWithCorrectOption(t, svc, q.ID)
 	updated, err := svc.Publish(context.Background(), q.ID, teacherID, true)
 	require.NoError(t, err)
 	assert.True(t, updated.IsPublished)
@@ -363,6 +374,7 @@ func TestStartAttempt_NonMemberForbidden(t *testing.T) {
 	svc, _, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
+	addQuestionWithCorrectOption(t, svc, q.ID)
 	_, _ = svc.Publish(context.Background(), q.ID, teacherID, true)
 
 	_, err := svc.StartAttempt(context.Background(), q.ID, uuid.New())
@@ -373,6 +385,7 @@ func TestStartAttempt_AttemptsExhausted(t *testing.T) {
 	svc, _, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
+	addQuestionWithCorrectOption(t, svc, q.ID)
 	_, _ = svc.Publish(context.Background(), q.ID, teacherID, true)
 
 	_, _ = svc.StartAttempt(context.Background(), q.ID, studentID)
@@ -419,6 +432,7 @@ func TestAddQuestion_PublishedQuizForbidden(t *testing.T) {
 	svc, _, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
+	addQuestionWithCorrectOption(t, svc, q.ID)
 	_, _ = svc.Publish(context.Background(), q.ID, teacherID, true)
 
 	_, err := svc.AddQuestion(context.Background(), q.ID, teacherID,
@@ -432,6 +446,7 @@ func TestListGroupQuizzes_StudentOnlySeesPublished(t *testing.T) {
 		quizzes.CreateQuizRequest{Title: "Published", MaxAttempts: 1})
 	_, _ = svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Draft", MaxAttempts: 1})
+	addQuestionWithCorrectOption(t, svc, q1.ID)
 	_, _ = svc.Publish(context.Background(), q1.ID, teacherID, true)
 
 	visible, err := svc.ListGroupQuizzes(context.Background(), gid, studentID, domain.RoleStudent)
