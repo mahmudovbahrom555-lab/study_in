@@ -2,17 +2,32 @@ import '../domain/entities/group.dart';
 import '../domain/entities/join_request.dart';
 import '../domain/entities/schedule_slot.dart';
 import '../domain/repositories/groups_repository.dart';
+import '../../../core/storage/list_cache.dart';
 import 'groups_api.dart';
 
 class GroupsRepositoryImpl implements GroupsRepository {
-  GroupsRepositoryImpl(this._api);
+  /// [_cache] — последний список групп пользователя (null — без кэша).
+  GroupsRepositoryImpl(this._api, [this._cache]);
 
   final GroupsApi _api;
+  final ListCache? _cache;
 
   @override
   Future<List<Group>> listMyGroups() async {
-    final dtos = await _api.listMyGroups();
-    return dtos.map((d) => d.toDomain()).toList();
+    final raw = await _api.listMyGroupsRaw();
+    await _cache?.save(raw);
+    return GroupsApi.parseGroups(raw).map((d) => d.toDomain()).toList();
+  }
+
+  @override
+  List<Group> cachedMyGroups() {
+    final raw = _cache?.read();
+    if (raw == null) return const [];
+    try {
+      return GroupsApi.parseGroups(raw).map((d) => d.toDomain()).toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
   @override

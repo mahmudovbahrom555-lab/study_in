@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../../../core/localization/locale_provider.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/list_cache.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/groups_api.dart';
 import '../../data/groups_repository_impl.dart';
 import '../../domain/entities/group.dart';
@@ -13,7 +17,14 @@ import '../../../../core/network/error_message.dart';
 
 final groupsRepositoryProvider = Provider<GroupsRepository>((ref) {
   final dio = ref.watch(dioProvider);
-  return GroupsRepositoryImpl(GroupsApi(dio));
+  // Кэш свой у каждого пользователя: сменился вход — пересоздаётся.
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  return GroupsRepositoryImpl(
+    GroupsApi(dio),
+    userId == null
+        ? null
+        : ListCache(Hive.box<dynamic>(settingsBoxName), 'groups:$userId'),
+  );
 });
 
 // ─── Groups list ─────────────────────────────────────────────────────────────
@@ -47,6 +58,11 @@ class GroupsNotifier extends StateNotifier<GroupsState> {
   final GroupsRepository _repo;
 
   Future<void> load() async {
+    // Сначала сохранённый список — сервер далеко, а группы меняются редко.
+    if (state.groups.isEmpty) {
+      final cached = _repo.cachedMyGroups();
+      if (cached.isNotEmpty) state = state.copyWith(groups: cached);
+    }
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final gs = await _repo.listMyGroups();

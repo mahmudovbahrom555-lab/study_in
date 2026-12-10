@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../../core/storage/list_cache.dart';
 import '../domain/entities/user.dart';
 import 'models/user_dto.dart';
 
@@ -28,5 +29,9 @@ class UserCache {
   Future<void> save(User u) =>
       _box.put(_key, jsonEncode(UserDto.fromEntity(u).toJson()));
 
-  Future<void> clear() => _box.delete(_key);
+  /// Выход: профиль и все сохранённые списки (группы и т.п.).
+  Future<void> clear() async {
+    await _box.delete(_key);
+    await ListCache.clearAll(_box);
+  }
 }

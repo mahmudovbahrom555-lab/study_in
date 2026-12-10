@@ -4,6 +4,9 @@ import '../entities/schedule_slot.dart';
 
 abstract class GroupsRepository {
   Future<List<Group>> listMyGroups();
+
+  /// Последний полученный список — показать сразу, пока идёт запрос.
+  List<Group> cachedMyGroups();
   Future<Group> getGroup(String id);
   Future<Group> createGroup({
     required String name,
