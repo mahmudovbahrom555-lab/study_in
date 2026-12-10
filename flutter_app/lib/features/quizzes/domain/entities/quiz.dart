@@ -52,6 +52,7 @@ class Question {
     required this.points,
     this.explanation,
     this.options = const [],
+    this.kind = QuestionKind.single,
   });
 
   final String id;
@@ -60,7 +61,18 @@ class Question {
   final String? explanation;
   final int position;
   final int points;
+
+  /// У «впишите ответ» ученику варианты не приходят (это ответы),
+  /// репетитору — приходят как допустимые ответы.
   final List<Option> options;
+  final String kind;
+}
+
+/// Виды вопросов (как на сервере).
+abstract final class QuestionKind {
+  static const single = 'single';
+  static const multiple = 'multiple';
+  static const text = 'text';
 }
 
 @immutable
@@ -134,11 +146,16 @@ class QuestionResult {
     this.selectedOptionId,
     this.selectedBody,
     this.explanation,
+    this.answered = false,
   });
 
   final String questionId;
   final String questionBody;
   final int points;
+
+  /// Ученик ответил (у «впишите ответ» и «несколько верных» нет
+  /// selectedOptionId — ответ в selectedBody).
+  final bool answered;
   final String? explanation;
   final String? selectedOptionId;
   final String? selectedBody;
@@ -166,6 +183,7 @@ class ParsedQuestion {
     required this.body,
     required this.options,
     required this.problems,
+    this.kind = QuestionKind.single,
   });
 
   factory ParsedQuestion.fromJson(Map<String, dynamic> j) => ParsedQuestion(
@@ -181,9 +199,13 @@ class ParsedQuestion {
       for (final p in (j['problems'] as List<dynamic>? ?? const []))
         p as String,
     ],
+    kind: j['kind'] as String? ?? QuestionKind.single,
   );
 
   final String body;
+
+  /// У «впишите ответ» options — допустимые ответы.
+  final String kind;
   final List<({String body, bool isCorrect})> options;
 
   /// no_correct, many_correct, few_options, too_long.

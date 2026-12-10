@@ -232,7 +232,15 @@ class _QuestionTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(question.body, style: theme.textTheme.bodyLarge),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(question.body, style: theme.textTheme.bodyLarge),
+                      if (kindLabel(context.l10n, question.kind)
+                          case final label?)
+                        Text(label, style: theme.textTheme.labelSmall),
+                    ],
+                  ),
                 ),
                 Text(
                   context.l10n.pointsShort(question.points),

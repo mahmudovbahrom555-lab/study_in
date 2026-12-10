@@ -3,6 +3,7 @@ package quizzes_test
 import (
 	"context"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -556,6 +557,51 @@ func TestImport_DryRunThenSave(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 1, correct)
+}
+
+// Новые виды вопросов — за флагом quiz_kinds: старое приложение ученика их
+// не покажет. Без флага — прежние ошибки; с флагом — сохраняются и
+// проверяются, а ответы «впишите ответ» ученику не приходят.
+func TestImport_KindsBehindFlag(t *testing.T) {
+	ctx := context.Background()
+	text := "1. Выберите глаголы\na) *run\nb) table\nc) *eat\n\n2. I ___ (go) to school.\nОтвет: go"
+
+	svc, _, gid := buildSvc()
+	q, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "T", MaxAttempts: 1})
+	dry, err := svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: text, DryRun: true})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"many_correct"}, dry.Questions[0].Problems)
+	assert.Equal(t, []string{"kind_off"}, dry.Questions[1].Problems)
+
+	svc, _, gid = buildSvc()
+	svc.WithKinds(true)
+	q, _ = svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "T", MaxAttempts: 1})
+	saved, err := svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: text})
+	require.NoError(t, err)
+	require.Equal(t, 2, saved.Added)
+	_, qs, opts, err := svc.GetQuiz(ctx, q.ID, teacherID, domain.RoleTeacher)
+	require.NoError(t, err)
+	assert.Equal(t, domain.QuestionMultiple, qs[0].Kind)
+	assert.Equal(t, domain.QuestionText, qs[1].Kind)
+
+	// Ученик отвечает: оба верных глагола и «Go.» — 2 из 2.
+	_, _ = svc.Publish(ctx, q.ID, teacherID, true)
+	a, err := svc.StartAttempt(ctx, q.ID, studentID)
+	require.NoError(t, err)
+	var picks []string
+	for _, o := range opts[qs[0].ID] {
+		if o.IsCorrect {
+			picks = append(picks, o.ID.String())
+		}
+	}
+	res, err := svc.SubmitAttempt(ctx, a.ID, studentID, quizzes.SubmitAnswersRequest{Answers: map[string]string{
+		qs[0].ID.String(): strings.Join(picks, ","),
+		qs[1].ID.String(): " Go. ",
+	}})
+	require.NoError(t, err)
+	assert.Equal(t, int16(2), *res.Attempt.Score)
+	assert.Equal(t, "go", res.QuestionResults[1].CorrectBody)
+	assert.True(t, res.QuestionResults[1].Answered)
 }
 
 func TestImport_RefusesToSaveWithProblems(t *testing.T) {

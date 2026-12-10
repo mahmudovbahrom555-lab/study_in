@@ -88,8 +88,9 @@ func (r *QuizRepository) PublishQuiz(ctx context.Context, id uuid.UUID, publishe
 
 func (r *QuizRepository) CreateQuestion(ctx context.Context, q *domain.Question) error {
 	_, err := r.db.NamedExecContext(ctx, `
-		INSERT INTO questions (id, quiz_id, body, explanation, position, points)
-		VALUES (:id, :quiz_id, :body, :explanation, :position, :points)`, q)
+		INSERT INTO questions (id, quiz_id, body, explanation, position, points, kind)
+		VALUES (:id, :quiz_id, :body, :explanation, :position, :points,
+		        COALESCE(NULLIF(:kind, ''), 'single'))`, q)
 	if err != nil {
 		return fmt.Errorf("QuizRepository.CreateQuestion: %w", err)
 	}
@@ -243,10 +244,10 @@ func (r *QuizRepository) FinishAttempt(ctx context.Context, id uuid.UUID, score,
 func (r *QuizRepository) SaveAnswers(ctx context.Context, answers []*domain.StudentAnswer) error {
 	for _, a := range answers {
 		_, err := r.db.ExecContext(ctx, `
-			INSERT INTO student_answers (attempt_id, question_id, option_id)
-			VALUES ($1, $2, $3)
+			INSERT INTO student_answers (attempt_id, question_id, option_id, answer_text, is_correct)
+			VALUES ($1, $2, $3, $4, $5)
 			ON CONFLICT (attempt_id, question_id) DO UPDATE SET option_id=EXCLUDED.option_id`,
-			a.AttemptID, a.QuestionID, a.OptionID)
+			a.AttemptID, a.QuestionID, a.OptionID, a.AnswerText, a.IsCorrect)
 		if err != nil {
 			return fmt.Errorf("QuizRepository.SaveAnswers: %w", err)
 		}
@@ -291,7 +292,7 @@ func (r *QuizRepository) QuestionStats(ctx context.Context, quizID uuid.UUID) ([
 		)
 		SELECT q.id AS question_id, q.body,
 		       COUNT(sa.attempt_id) AS answered,
-		       COUNT(*) FILTER (WHERE o.is_correct) AS correct
+		       COUNT(*) FILTER (WHERE COALESCE(sa.is_correct, o.is_correct)) AS correct
 		FROM questions q
 		LEFT JOIN student_answers sa ON sa.question_id = q.id AND sa.attempt_id IN (SELECT id FROM best)
 		LEFT JOIN options o ON o.id = sa.option_id

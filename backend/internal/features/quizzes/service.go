@@ -16,6 +16,15 @@ type Service struct {
 	groups   GroupChecker
 	observer AnswerObserver  // optional; nil = no SM-2 updates
 	publish  PublishObserver // optional; nil = published versions not recorded
+	// kinds — новые виды вопросов (несколько верных, впишите ответ) включены
+	// флагом quiz_kinds: старые версии приложения их не покажут ученику.
+	kinds bool
+}
+
+// WithKinds включает новые виды вопросов при вставке текстом.
+func (s *Service) WithKinds(on bool) *Service {
+	s.kinds = on
+	return s
 }
 
 func NewService(repo Repository, groups GroupChecker, observer AnswerObserver) *Service {
@@ -337,42 +346,34 @@ func (s *Service) SubmitAttempt(ctx context.Context, attemptID, studentID uuid.U
 			QuestionBody: qst.Body,
 			Points:       qst.Points,
 			Explanation:  qst.Explanation,
+			Kind:         kindOrSingle(qst.Kind),
 		}
-		// find correct option
+		var correctBodies []string
 		for _, o := range opts {
 			if o.IsCorrect {
-				cid := o.ID
-				item.CorrectOptionID = &cid
-				item.CorrectBody = o.Body
-				break
+				if item.CorrectOptionID == nil {
+					cid := o.ID
+					item.CorrectOptionID = &cid
+				}
+				correctBodies = append(correctBodies, o.Body)
 			}
 		}
+		item.CorrectBody = strings.Join(correctBodies, "; ")
 
-		// apply student answer if present
-		if chosenIDStr, ok := req.Answers[qst.ID.String()]; ok {
-			chosenID, parseErr := uuid.Parse(chosenIDStr)
-			if parseErr != nil {
-				fmt.Printf("SubmitAttempt: invalid option UUID %q for question %s: %v\n", chosenIDStr, qst.ID, parseErr)
-			}
-			if parseErr == nil {
-				for _, o := range opts {
-					if o.ID == chosenID {
-						sid := o.ID
-						sbody := o.Body
-						item.SelectedOptionID = &sid
-						item.SelectedBody = &sbody
-						item.IsCorrect = o.IsCorrect
-						if o.IsCorrect {
-							score += qst.Points
-						}
-						answers = append(answers, &domain.StudentAnswer{
-							AttemptID:  attemptID,
-							QuestionID: qst.ID,
-							OptionID:   chosenID,
-						})
-						break
-					}
+		if raw, ok := req.Answers[qst.ID.String()]; ok {
+			if ans := checkAnswer(item.Kind, raw, opts); ans != nil {
+				item.Answered = true
+				item.IsCorrect = ans.correct
+				item.SelectedOptionID = ans.optionID
+				item.SelectedBody = &ans.body
+				if ans.correct {
+					score += qst.Points
 				}
+				correct := ans.correct
+				answers = append(answers, &domain.StudentAnswer{
+					AttemptID: attemptID, QuestionID: qst.ID,
+					OptionID: ans.optionID, AnswerText: ans.text, IsCorrect: &correct,
+				})
 			}
 		}
 
@@ -382,7 +383,7 @@ func (s *Service) SubmitAttempt(ctx context.Context, attemptID, studentID uuid.U
 	// Notify AI layer for SM-2 / XP updates (fire-and-forget, non-blocking).
 	if s.observer != nil {
 		for _, item := range resultItems {
-			if item.SelectedOptionID != nil {
+			if item.Answered {
 				s.observer.OnAnswer(ctx, attempt.StudentID, item.QuestionID, item.IsCorrect)
 			}
 		}
@@ -454,6 +455,16 @@ func (s *Service) Import(ctx context.Context, quizID, teacherID uuid.UUID, req I
 		return nil, err
 	}
 	parsed := ParseQuizText(req.Text)
+	if !s.kinds {
+		for i := range parsed {
+			switch parsed[i].Kind {
+			case domain.QuestionMultiple: // так это и называлось до видов вопросов
+				parsed[i].Problems = appendOnce(parsed[i].Problems, problemManyCorrect)
+			case domain.QuestionText:
+				parsed[i].Problems = appendOnce(parsed[i].Problems, problemKindOff)
+			}
+		}
+	}
 	resp := &ImportResponse{Questions: parsed}
 	if req.DryRun {
 		return resp, nil
@@ -475,7 +486,7 @@ func (s *Service) Import(ctx context.Context, quizID, teacherID uuid.UUID, req I
 	}
 	pos := int16(len(existing))
 	for _, pq := range parsed {
-		qst := &domain.Question{ID: uuid.New(), QuizID: quizID, Body: pq.Body, Position: pos, Points: 1}
+		qst := &domain.Question{ID: uuid.New(), QuizID: quizID, Body: pq.Body, Position: pos, Points: 1, Kind: pq.Kind}
 		if err := s.repo.CreateQuestion(ctx, qst); err != nil {
 			return nil, fmt.Errorf("quizzes.Import question: %w", err)
 		}

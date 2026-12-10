@@ -1,6 +1,7 @@
 package quizzes
 
 import (
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -90,7 +91,10 @@ b) *two
 a) *alone`)
 	require.Len(t, qs, 3)
 	assert.Equal(t, []string{problemNoCorrect}, qs[0].Problems)
-	assert.Equal(t, []string{problemManyCorrect}, qs[1].Problems)
+	// Два отмечено — это «несколько верных»; ошибкой он становится в Import,
+	// пока виды вопросов выключены (TestImport_KindsBehindFlag).
+	assert.Empty(t, qs[1].Problems)
+	assert.Equal(t, domain.QuestionMultiple, qs[1].Kind)
 	assert.Equal(t, []string{problemFewOptions}, qs[2].Problems)
 }
 

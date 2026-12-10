@@ -43,6 +43,7 @@ QuestionResult _qResult({
     isCorrect: isCorrect,
     selectedOptionId: selectedOptionId,
     selectedBody: selectedBody,
+    answered: selectedOptionId != null,
   );
 }
 

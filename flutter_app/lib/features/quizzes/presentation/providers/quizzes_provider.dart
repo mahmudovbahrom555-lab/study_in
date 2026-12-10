@@ -183,8 +183,16 @@ class AttemptNotifier extends StateNotifier<AttemptState> {
     }
   }
 
-  void selectAnswer(String questionId, String optionId) {
-    state = state.copyWith(answers: {...state.answers, questionId: optionId});
+  /// Ответ на вопрос: id варианта, id через запятую («несколько верных»)
+  /// или вписанный текст. Пустой — вопрос снова без ответа.
+  void setAnswer(String questionId, String value) {
+    final answers = {...state.answers};
+    if (value.trim().isEmpty) {
+      answers.remove(questionId);
+    } else {
+      answers[questionId] = value;
+    }
+    state = state.copyWith(answers: answers);
   }
 
   Future<QuizResult?> submit(String quizId) async {

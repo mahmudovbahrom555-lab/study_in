@@ -55,8 +55,11 @@ type QuizResultItem struct {
 	SelectedOptionID *uuid.UUID `json:"selected_option_id,omitempty"`
 	SelectedBody     *string    `json:"selected_body,omitempty"`
 	CorrectOptionID  *uuid.UUID `json:"correct_option_id,omitempty"`
-	CorrectBody      string     `json:"correct_body"`
+	CorrectBody      string     `json:"correct_body"` // несколько верных/ответов — через «; »
 	IsCorrect        bool       `json:"is_correct"`
+	Kind             string     `json:"kind"`
+	// Answered — ученик ответил (у «впишите ответ» и «несколько верных» нет SelectedOptionID).
+	Answered bool `json:"answered"`
 }
 
 // SubmitAttemptFullResponse wraps the attempt result + per-question feedback.
@@ -87,6 +90,9 @@ type QuestionResponse struct {
 	Position    int16            `json:"position"`
 	Points      int16            `json:"points"`
 	Options     []OptionResponse `json:"options"`
+	// Kind — single | multiple | text. У text ученику варианты не приходят:
+	// это допустимые ответы.
+	Kind string `json:"kind"`
 }
 
 type QuizResponse struct {

@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
 )
 
 // Разбор теста, вставленного текстом (из Word, Telegram, сайта). Понимает то,
@@ -15,6 +17,10 @@ import (
 //	a) вариант                — буквы a–f или а–е, либо «- вариант»
 //	b) *правильный вариант    — «*» / «+» в начале или конце, «✓», «(+)»
 //	Ответы: 1-b, 2-a          — или ключ в конце (Ответы / Javoblar / Answers / Key)
+//
+// Виды вопросов: отмечено несколько верных — «несколько верных»; под
+// вопросом без вариантов строка «Ответ: go; goes» — «впишите ответ»
+// (допустимые ответы через «;»).
 //
 // Вопросы без номеров разделяются пустой строкой. Результат — черновик:
 // репетитор проверяет его перед сохранением, поэтому сомнительные места
@@ -28,7 +34,10 @@ type ParsedOption struct {
 
 // ParsedQuestion — вопрос из текста.
 type ParsedQuestion struct {
-	Body    string         `json:"body"`
+	Body string `json:"body"`
+	// Kind — domain.QuestionSingle | QuestionMultiple | QuestionText; у «впишите
+	// ответ» Options — допустимые ответы (все IsCorrect).
+	Kind    string         `json:"kind"`
 	Options []ParsedOption `json:"options"`
 	// Problems — что не так с вопросом (нет правильного ответа, их несколько,
 	// меньше двух вариантов). Пусто — вопрос готов.
@@ -40,6 +49,7 @@ const (
 	problemManyCorrect = "many_correct" // отмечено несколько правильных
 	problemFewOptions  = "few_options"  // меньше двух вариантов
 	problemTooLong     = "too_long"     // текст длиннее допустимого
+	problemKindOff     = "kind_off"     // вид вопроса ещё не включён (quiz_kinds)
 )
 
 var (
@@ -48,6 +58,10 @@ var (
 	reBullet   = regexp.MustCompile(`^[-•–]\s+(.+)$`)
 	reKeyHead  = regexp.MustCompile(`^(?i:ответы|ответ|ключ|answers?|key|javoblar|kalit(?:lar)?)\s*[:\-–]?\s*(.*)$`)
 	reKeyPair  = regexp.MustCompile(`(\d{1,3})\s*[-–.)=:]?\s*([a-fA-Fа-еА-Е])\b`)
+	// Ответ под вопросом без вариантов: «Ответ: go; goes».
+	reAnswer = regexp.MustCompile(`^(?i:правильный ответ|ответ|answer|javob|to['‘’ʻ]?g['‘’ʻ]?ri javob)\s*[:\-–]\s*(.+)$`)
+	// Строка целиком из пар «1-b, 2-a» — это ключ, а не вписанный ответ.
+	reKeyOnly = regexp.MustCompile(`^(?:\s*\d{1,3}\s*[-–.)=:]?\s*[a-fA-Fа-еА-Е]\b[\s,;.]*)+$`)
 )
 
 // letterIndex: a/а → 0, b/б → 1 … Кириллица идёт по порядку «а б в г д е».
@@ -88,9 +102,10 @@ func stripCorrectMark(s string) (string, bool) {
 // ParseQuizText разбирает текст теста в черновик вопросов.
 func ParseQuizText(text string) []ParsedQuestion {
 	type q struct {
-		num  int
-		body []string
-		opts []ParsedOption
+		num     int
+		body    []string
+		opts    []ParsedOption
+		answers []string // «впишите ответ»
 	}
 	var qs []*q
 	var cur *q
@@ -98,7 +113,7 @@ func ParseQuizText(text string) []ParsedQuestion {
 	inKey := false
 
 	flush := func() {
-		if cur != nil && (len(cur.body) > 0 || len(cur.opts) > 0) {
+		if cur != nil && (len(cur.body) > 0 || len(cur.opts) > 0 || len(cur.answers) > 0) {
 			qs = append(qs, cur)
 		}
 		cur = nil
@@ -124,6 +139,16 @@ func ParseQuizText(text string) []ParsedQuestion {
 			if cur != nil && len(cur.opts) > 0 {
 				flush()
 			}
+			continue
+		}
+		if m := reAnswer.FindStringSubmatch(line); m != nil && cur != nil &&
+			len(cur.body) > 0 && len(cur.opts) == 0 && !reKeyOnly.MatchString(m[1]) {
+			for _, a := range strings.Split(m[1], ";") {
+				if a = strings.TrimSpace(a); a != "" {
+					cur.answers = append(cur.answers, a)
+				}
+			}
+			flush()
 			continue
 		}
 		if m := reKeyHead.FindStringSubmatch(line); m != nil {
@@ -163,7 +188,14 @@ func ParseQuizText(text string) []ParsedQuestion {
 
 	out := make([]ParsedQuestion, 0, len(qs))
 	for i, x := range qs {
-		pq := ParsedQuestion{Body: strings.Join(x.body, "\n"), Options: x.opts}
+		pq := ParsedQuestion{Body: strings.Join(x.body, "\n"), Kind: domain.QuestionSingle, Options: x.opts}
+		if len(x.answers) > 0 {
+			pq.Kind = domain.QuestionText
+			pq.Options = nil
+			for _, a := range x.answers {
+				pq.Options = append(pq.Options, ParsedOption{Body: a, IsCorrect: true})
+			}
+		}
 		num := x.num
 		if num == 0 {
 			num = i + 1
@@ -186,12 +218,14 @@ func ParseQuizText(text string) []ParsedQuestion {
 			pq.Problems = appendOnce(pq.Problems, problemTooLong)
 		}
 		switch {
+		case pq.Kind == domain.QuestionText:
+			// хотя бы один допустимый ответ есть — иначе это не «впишите ответ»
 		case len(pq.Options) < 2:
 			pq.Problems = append(pq.Problems, problemFewOptions)
 		case correct == 0:
 			pq.Problems = append(pq.Problems, problemNoCorrect)
 		case correct > 1:
-			pq.Problems = append(pq.Problems, problemManyCorrect)
+			pq.Kind = domain.QuestionMultiple
 		}
 		out = append(out, pq)
 	}
@@ -221,6 +255,14 @@ func FormatQuizText(qs []ParsedQuestion) string {
 			b.WriteString("\n")
 		}
 		fmt.Fprintf(&b, "%d. %s\n", i+1, oneLine(q.Body))
+		if q.Kind == domain.QuestionText {
+			answers := make([]string, 0, len(q.Options))
+			for _, o := range q.Options {
+				answers = append(answers, oneLine(o.Body))
+			}
+			fmt.Fprintf(&b, "Ответ: %s\n", strings.Join(answers, "; "))
+			continue
+		}
 		for j, o := range q.Options {
 			if j >= len(optionLetters) {
 				break
