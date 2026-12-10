@@ -380,7 +380,10 @@ final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   final notifier = AuthNotifier(
     ref.watch(authRepositoryProvider),
     ref.watch(secureStorageProvider),
-    UserCache(Hive.box<dynamic>(settingsBoxName)),
+    // Ящик настроек открывает main(); без него (тесты) — без быстрого старта.
+    Hive.isBoxOpen(settingsBoxName)
+        ? UserCache(Hive.box<dynamic>(settingsBoxName))
+        : null,
   );
   ref.listen(sessionExpiredProvider, (_, __) => notifier.sessionExpired());
   return notifier;

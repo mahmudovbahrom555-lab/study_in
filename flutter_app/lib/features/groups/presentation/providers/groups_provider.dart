@@ -21,7 +21,7 @@ final groupsRepositoryProvider = Provider<GroupsRepository>((ref) {
   final userId = ref.watch(authProvider.select((s) => s.user?.id));
   return GroupsRepositoryImpl(
     GroupsApi(dio),
-    userId == null
+    userId == null || !Hive.isBoxOpen(settingsBoxName)
         ? null
         : ListCache(Hive.box<dynamic>(settingsBoxName), 'groups:$userId'),
   );
