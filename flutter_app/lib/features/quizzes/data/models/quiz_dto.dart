@@ -120,6 +120,7 @@ class QuizDto {
     myAttempts: (json['my_attempts'] as List<dynamic>? ?? [])
         .map((e) => QuizAttempt.fromJson(e as Map<String, dynamic>))
         .toList(),
+    instantFeedback: json['instant_feedback'] as bool? ?? false,
   );
 
   const QuizDto({
@@ -136,6 +137,7 @@ class QuizDto {
     this.closeAt,
     this.questions = const [],
     this.myAttempts = const [],
+    this.instantFeedback = false,
   });
 
   final String id;
@@ -151,6 +153,7 @@ class QuizDto {
   final DateTime createdAt;
   final List<QuestionDto> questions;
   final List<QuizAttempt> myAttempts;
+  final bool instantFeedback;
 
   Quiz toDomain() => Quiz(
     id: id,
@@ -166,6 +169,7 @@ class QuizDto {
     createdAt: createdAt,
     questions: questions.map((q) => q.toDomain()).toList(),
     myAttempts: myAttempts,
+    instantFeedback: instantFeedback,
   );
 }
 
@@ -226,6 +230,7 @@ class QuestionResultDto {
         // Старый сервер не присылал answered — ответ был только вариантом.
         answered:
             json['answered'] as bool? ?? json['selected_option_id'] != null,
+        earned: json['earned'] as int? ?? 0,
       );
 
   const QuestionResultDto({
@@ -239,6 +244,7 @@ class QuestionResultDto {
     this.selectedOptionId,
     this.selectedBody,
     this.answered = false,
+    this.earned = 0,
   });
 
   final String questionId;
@@ -251,6 +257,7 @@ class QuestionResultDto {
   final String correctBody;
   final bool isCorrect;
   final bool answered;
+  final int earned;
 
   QuestionResult toDomain() => QuestionResult(
     questionId: questionId,
@@ -263,6 +270,7 @@ class QuestionResultDto {
     correctBody: correctBody,
     isCorrect: isCorrect,
     answered: answered,
+    earned: earned,
   );
 }
 

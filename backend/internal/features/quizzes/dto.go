@@ -17,6 +17,14 @@ type CreateQuizRequest struct {
 	MaxAttempts int16      `json:"max_attempts" validate:"min=1,max=10"`
 	OpenAt      *time.Time `json:"open_at"`
 	CloseAt     *time.Time `json:"close_at"`
+	// InstantFeedback — ответ и пояснение сразу после каждого вопроса.
+	InstantFeedback bool `json:"instant_feedback"`
+}
+
+// CheckAnswerRequest — «Проверить» один вопрос по ходу попытки.
+type CheckAnswerRequest struct {
+	QuestionID uuid.UUID `json:"question_id" validate:"required"`
+	Answer     string    `json:"answer"      validate:"required,max=5000"`
 }
 
 type UpdateQuizRequest struct {
@@ -60,6 +68,8 @@ type QuizResultItem struct {
 	Kind             string     `json:"kind"`
 	// Answered — ученик ответил (у «впишите ответ» и «несколько верных» нет SelectedOptionID).
 	Answered bool `json:"answered"`
+	// Earned — баллов за ответ (у пропусков и пар бывает часть от Points).
+	Earned int16 `json:"earned"`
 }
 
 // SubmitAttemptFullResponse wraps the attempt result + per-question feedback.
@@ -103,17 +113,19 @@ type QuestionResponse struct {
 }
 
 type QuizResponse struct {
-	ID          uuid.UUID          `json:"id"`
-	GroupID     uuid.UUID          `json:"group_id"`
-	TeacherID   uuid.UUID          `json:"teacher_id"`
-	Title       string             `json:"title"`
-	Description *string            `json:"description"`
-	TimeLimit   *int               `json:"time_limit"`
-	MaxAttempts int16              `json:"max_attempts"`
-	OpenAt      *time.Time         `json:"open_at"`
-	CloseAt     *time.Time         `json:"close_at"`
-	IsPublished bool               `json:"is_published"`
-	Questions   []QuestionResponse `json:"questions,omitempty"`
+	ID          uuid.UUID  `json:"id"`
+	GroupID     uuid.UUID  `json:"group_id"`
+	TeacherID   uuid.UUID  `json:"teacher_id"`
+	Title       string     `json:"title"`
+	Description *string    `json:"description"`
+	TimeLimit   *int       `json:"time_limit"`
+	MaxAttempts int16      `json:"max_attempts"`
+	OpenAt      *time.Time `json:"open_at"`
+	CloseAt     *time.Time `json:"close_at"`
+	IsPublished bool       `json:"is_published"`
+	// InstantFeedback — проверять каждый вопрос по ходу (как в Duolingo).
+	InstantFeedback bool               `json:"instant_feedback"`
+	Questions       []QuestionResponse `json:"questions,omitempty"`
 	// MyAttempts — попытки ученика, который смотрит тест (репетитору не приходит).
 	MyAttempts []AttemptResponse `json:"my_attempts,omitempty"`
 	CreatedAt  time.Time         `json:"created_at"`
@@ -142,6 +154,8 @@ func quizToResponse(q *domain.Quiz) QuizResponse {
 		CloseAt:     q.CloseAt,
 		IsPublished: q.IsPublished,
 		CreatedAt:   q.CreatedAt,
+
+		InstantFeedback: q.InstantFeedback,
 	}
 }
 

@@ -42,6 +42,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 
 			r.Post("/attempt", h.startAttempt)
 			r.Post("/attempt/{attemptID}/submit", h.submitAttempt)
+			r.Post("/attempt/{attemptID}/check", h.checkAnswer)
 		})
 	})
 }
@@ -398,4 +399,28 @@ func studentQuestion(q *QuestionResponse, opts []*domain.Option) bool {
 		return true
 	}
 	return false
+}
+
+// POST /groups/{groupID}/quizzes/{quizID}/attempt/{attemptID}/check —
+// «Проверить» один вопрос (тест с ответом сразу).
+func (h *Handler) checkAnswer(w http.ResponseWriter, r *http.Request) {
+	attemptID, ok := parseUUID(w, chi.URLParam(r, "attemptID"))
+	if !ok {
+		return
+	}
+	var req CheckAnswerRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "BAD_REQUEST", "invalid JSON")
+		return
+	}
+	if err := h.validate.Struct(req); err != nil {
+		writeValidationError(w, err)
+		return
+	}
+	item, err := h.svc.CheckAnswer(r.Context(), attemptID, apimw.UserIDFromCtx(r.Context()), req)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, item)
 }

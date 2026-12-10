@@ -98,6 +98,11 @@ class _QuizBody extends ConsumerWidget {
               avatar: const Icon(LucideIcons.repeat, size: 16),
               label: Text(context.l10n.attemptsChip(quiz.maxAttempts)),
             ),
+            if (quiz.instantFeedback)
+              Chip(
+                avatar: const Icon(LucideIcons.zap, size: 16),
+                label: Text(context.l10n.quizInstantChip),
+              ),
             if (quiz.timeLimit != null)
               Chip(
                 avatar: const Icon(LucideIcons.timer, size: 16),

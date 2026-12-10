@@ -75,8 +75,10 @@ func (s *Service) CreateQuiz(ctx context.Context, teacherID, groupID uuid.UUID, 
 		OpenAt:      req.OpenAt,
 		CloseAt:     req.CloseAt,
 		IsPublished: false,
-		CreatedAt:   now,
-		UpdatedAt:   now,
+
+		InstantFeedback: req.InstantFeedback,
+		CreatedAt:       now,
+		UpdatedAt:       now,
 	}
 	if err := s.repo.CreateQuiz(ctx, q); err != nil {
 		return nil, fmt.Errorf("quizzes.CreateQuiz: %w", err)
@@ -353,49 +355,27 @@ func (s *Service) SubmitAttempt(ctx context.Context, attemptID, studentID uuid.U
 	var answers []*domain.StudentAnswer
 	var resultItems []QuizResultItem
 
+	// «Ответ сразу»: проверенные по ходу ответы главнее присланных — после
+	// подсказки ответ не поменять.
+	locked, err := s.repo.LockedAnswers(ctx, attemptID)
+	if err != nil {
+		return nil, fmt.Errorf("quizzes.SubmitAttempt locked: %w", err)
+	}
+
 	for _, qst := range questions {
 		opts, err := s.repo.ListOptions(ctx, qst.ID)
 		if err != nil {
 			return nil, fmt.Errorf("quizzes.SubmitAttempt options: %w", err)
 		}
-
-		item := QuizResultItem{
-			QuestionID:   qst.ID,
-			QuestionBody: qst.Body,
-			Points:       qst.Points,
-			Explanation:  qst.Explanation,
-			Kind:         kindOrSingle(qst.Kind),
+		raw, ok := req.Answers[qst.ID.String()]
+		if l, isLocked := locked[qst.ID]; isLocked {
+			raw, ok = l, true
 		}
-		for _, o := range opts {
-			if o.IsCorrect {
-				cid := o.ID
-				item.CorrectOptionID = &cid
-				break
-			}
+		item, earned, answer := gradeQuestion(attemptID, qst, opts, raw, ok)
+		score += earned
+		if answer != nil {
+			answers = append(answers, answer)
 		}
-		item.CorrectBody = correctText(item.Kind, opts)
-
-		if raw, ok := req.Answers[qst.ID.String()]; ok {
-			if ans := checkAnswer(item.Kind, raw, opts); ans != nil {
-				item.Answered = true
-				item.IsCorrect = ans.correct
-				item.SelectedOptionID = ans.optionID
-				item.SelectedBody = &ans.body
-				// Пропуски и пары — балл за каждый верный; остальное — всё или ничего.
-				switch {
-				case partialKind(item.Kind):
-					score += min(ans.earned, qst.Points)
-				case ans.correct:
-					score += qst.Points
-				}
-				correct := ans.correct
-				answers = append(answers, &domain.StudentAnswer{
-					AttemptID: attemptID, QuestionID: qst.ID,
-					OptionID: ans.optionID, AnswerText: ans.text, IsCorrect: &correct,
-				})
-			}
-		}
-
 		resultItems = append(resultItems, item)
 	}
 
@@ -422,6 +402,99 @@ func (s *Service) SubmitAttempt(ctx context.Context, attemptID, studentID uuid.U
 	now := time.Now()
 	attempt.FinishedAt = &now
 	return &SubmitAttemptResult{Attempt: attempt, QuestionResults: resultItems}, nil
+}
+
+// gradeQuestion проверяет ответ на один вопрос: одинаково для «Проверить»
+// по ходу попытки и для итоговой отправки. answered=false — ответа нет.
+func gradeQuestion(attemptID uuid.UUID, qst *domain.Question, opts []*domain.Option, raw string, answered bool) (QuizResultItem, int16, *domain.StudentAnswer) {
+	item := QuizResultItem{
+		QuestionID:   qst.ID,
+		QuestionBody: qst.Body,
+		Points:       qst.Points,
+		Explanation:  qst.Explanation,
+		Kind:         kindOrSingle(qst.Kind),
+	}
+	for _, o := range opts {
+		if o.IsCorrect {
+			cid := o.ID
+			item.CorrectOptionID = &cid
+			break
+		}
+	}
+	item.CorrectBody = correctText(item.Kind, opts)
+	if !answered {
+		return item, 0, nil
+	}
+	ans := checkAnswer(item.Kind, raw, opts)
+	if ans == nil {
+		return item, 0, nil
+	}
+	item.Answered = true
+	item.IsCorrect = ans.correct
+	item.SelectedOptionID = ans.optionID
+	item.SelectedBody = &ans.body
+	// Пропуски и пары — балл за каждый верный; остальное — всё или ничего.
+	var earned int16
+	switch {
+	case partialKind(item.Kind):
+		earned = min(ans.earned, qst.Points)
+	case ans.correct:
+		earned = qst.Points
+	}
+	item.Earned = earned
+	correct := ans.correct
+	return item, earned, &domain.StudentAnswer{
+		AttemptID: attemptID, QuestionID: qst.ID,
+		OptionID: ans.optionID, AnswerText: ans.text, IsCorrect: &correct,
+	}
+}
+
+var errNoInstantFeedback = domain.NewError("NO_INSTANT_FEEDBACK", "this quiz shows answers only at the end", domain.ErrForbidden)
+
+// CheckAnswer — «Проверить» один вопрос по ходу попытки (тест с ответом
+// сразу). Первый проверенный ответ фиксируется: повторная проверка вернёт
+// его же, а при отправке попытки он заменит присланный.
+func (s *Service) CheckAnswer(ctx context.Context, attemptID, studentID uuid.UUID, req CheckAnswerRequest) (*QuizResultItem, error) {
+	attempt, err := s.repo.GetAttempt(ctx, attemptID)
+	if err != nil {
+		return nil, fmt.Errorf("quizzes.CheckAnswer attempt: %w", err)
+	}
+	if attempt == nil {
+		return nil, domain.ErrNotFound
+	}
+	if attempt.StudentID != studentID {
+		return nil, domain.ErrForbidden
+	}
+	if attempt.FinishedAt != nil {
+		return nil, domain.ErrConflict
+	}
+	q, err := s.repo.GetQuizByID(ctx, attempt.QuizID)
+	if err != nil {
+		return nil, fmt.Errorf("quizzes.CheckAnswer quiz: %w", err)
+	}
+	if q == nil || !q.InstantFeedback {
+		return nil, errNoInstantFeedback
+	}
+	qst, err := s.repo.GetQuestion(ctx, req.QuestionID)
+	if err != nil {
+		return nil, fmt.Errorf("quizzes.CheckAnswer question: %w", err)
+	}
+	if qst == nil || qst.QuizID != attempt.QuizID {
+		return nil, domain.ErrNotFound
+	}
+	opts, err := s.repo.ListOptions(ctx, qst.ID)
+	if err != nil {
+		return nil, fmt.Errorf("quizzes.CheckAnswer options: %w", err)
+	}
+	if checkAnswer(kindOrSingle(qst.Kind), req.Answer, opts) == nil {
+		return nil, domain.NewError("EMPTY_ANSWER", "answer the question first", domain.ErrValidation)
+	}
+	answer, err := s.repo.LockCheck(ctx, attemptID, qst.ID, req.Answer)
+	if err != nil {
+		return nil, err
+	}
+	item, _, _ := gradeQuestion(attemptID, qst, opts, answer, true)
+	return &item, nil
 }
 
 func (s *Service) assertVisible(ctx context.Context, groupID, callerID uuid.UUID, role domain.Role) error {

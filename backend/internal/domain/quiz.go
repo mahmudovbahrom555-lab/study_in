@@ -17,9 +17,11 @@ type Quiz struct {
 	OpenAt      *time.Time `db:"open_at"`
 	CloseAt     *time.Time `db:"close_at"`
 	IsPublished bool       `db:"is_published"`
-	CreatedAt   time.Time  `db:"created_at"`
-	UpdatedAt   time.Time  `db:"updated_at"`
-	DeletedAt   *time.Time `db:"deleted_at"`
+	// InstantFeedback — ученик проверяет каждый вопрос по ходу попытки.
+	InstantFeedback bool       `db:"instant_feedback"`
+	CreatedAt       time.Time  `db:"created_at"`
+	UpdatedAt       time.Time  `db:"updated_at"`
+	DeletedAt       *time.Time `db:"deleted_at"`
 }
 
 type Question struct {

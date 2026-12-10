@@ -64,6 +64,7 @@ class QuizzesNotifier extends StateNotifier<QuizzesState> {
     String? description,
     int maxAttempts = 1,
     int? timeLimit,
+    bool instantFeedback = false,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
@@ -73,6 +74,7 @@ class QuizzesNotifier extends StateNotifier<QuizzesState> {
         description: description,
         maxAttempts: maxAttempts,
         timeLimit: timeLimit,
+        instantFeedback: instantFeedback,
       );
       state = state.copyWith(isLoading: false, quizzes: [q, ...state.quizzes]);
       return q;

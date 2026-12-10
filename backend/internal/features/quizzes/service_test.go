@@ -24,6 +24,8 @@ type memRepo struct {
 	options   map[uuid.UUID]*domain.Option
 	attempts  map[uuid.UUID]*domain.QuizAttempt
 	answers   map[uuid.UUID][]*domain.StudentAnswer
+	// «ответ сразу»: [attempt, question] → первый проверенный ответ
+	checks map[[2]uuid.UUID]string
 }
 
 func newMemRepo() *memRepo {
@@ -173,6 +175,26 @@ func (r *memRepo) ListAttempts(_ context.Context, quizID uuid.UUID, studentID *u
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].StartedAt.Before(out[j].StartedAt) })
+	return out, nil
+}
+func (r *memRepo) LockCheck(_ context.Context, attemptID, questionID uuid.UUID, answer string) (string, error) {
+	if r.checks == nil {
+		r.checks = map[[2]uuid.UUID]string{}
+	}
+	k := [2]uuid.UUID{attemptID, questionID}
+	if prev, ok := r.checks[k]; ok {
+		return prev, nil
+	}
+	r.checks[k] = answer
+	return answer, nil
+}
+func (r *memRepo) LockedAnswers(_ context.Context, attemptID uuid.UUID) (map[uuid.UUID]string, error) {
+	out := map[uuid.UUID]string{}
+	for k, v := range r.checks {
+		if k[0] == attemptID {
+			out[k[1]] = v
+		}
+	}
 	return out, nil
 }
 func (r *memRepo) FinishAttempt(_ context.Context, id uuid.UUID, score, maxScore int16) error {
@@ -666,6 +688,53 @@ func TestWave1_PartialScoreEndToEnd(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int16(3), *res.Attempt.Score, "1 пропуск + порядок + 1 пара")
 	assert.Equal(t, "went · was", res.QuestionResults[0].CorrectBody)
+}
+
+// «Ответ сразу»: проверенный ответ фиксируется — после подсказки его не
+// исправить ни повторной проверкой, ни при отправке.
+func TestInstantFeedback_LocksCheckedAnswer(t *testing.T) {
+	ctx := context.Background()
+	svc, _, gid := buildSvc()
+
+	plain, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "P", MaxAttempts: 1})
+	addQuestionWithCorrectOption(t, svc, plain.ID)
+	_, _ = svc.Publish(ctx, plain.ID, teacherID, true)
+	pa, _ := svc.StartAttempt(ctx, plain.ID, studentID)
+	_, err := svc.CheckAnswer(ctx, pa.ID, studentID, quizzes.CheckAnswerRequest{QuestionID: uuid.New(), Answer: "x"})
+	assert.ErrorIs(t, err, domain.ErrForbidden, "тест без «ответа сразу»")
+
+	q, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1, InstantFeedback: true})
+	q1, right1 := addQuestionWithCorrectOption(t, svc, q.ID)
+	q2, right2 := addQuestionWithCorrectOption(t, svc, q.ID)
+	_, _ = svc.Publish(ctx, q.ID, teacherID, true)
+	_, _, opts, _ := svc.GetQuiz(ctx, q.ID, teacherID, domain.RoleTeacher)
+	var wrong1 uuid.UUID
+	for _, o := range opts[q1] {
+		if !o.IsCorrect {
+			wrong1 = o.ID
+		}
+	}
+
+	a, err := svc.StartAttempt(ctx, q.ID, studentID)
+	require.NoError(t, err)
+	_, err = svc.CheckAnswer(ctx, a.ID, uuid.New(), quizzes.CheckAnswerRequest{QuestionID: q1, Answer: wrong1.String()})
+	assert.ErrorIs(t, err, domain.ErrForbidden, "чужая попытка")
+
+	item, err := svc.CheckAnswer(ctx, a.ID, studentID, quizzes.CheckAnswerRequest{QuestionID: q1, Answer: wrong1.String()})
+	require.NoError(t, err)
+	assert.False(t, item.IsCorrect)
+	assert.Equal(t, "4", item.CorrectBody, "сразу видно правильный ответ")
+
+	again, err := svc.CheckAnswer(ctx, a.ID, studentID, quizzes.CheckAnswerRequest{QuestionID: q1, Answer: right1.String()})
+	require.NoError(t, err)
+	assert.False(t, again.IsCorrect, "после подсказки ответ не исправить")
+
+	res, err := svc.SubmitAttempt(ctx, a.ID, studentID, quizzes.SubmitAnswersRequest{Answers: map[string]string{
+		q1.String(): right1.String(), // попытка подменить при отправке
+		q2.String(): right2.String(),
+	}})
+	require.NoError(t, err)
+	assert.Equal(t, int16(1), *res.Attempt.Score, "засчитан только q2")
 }
 
 func TestImport_RefusesToSaveWithProblems(t *testing.T) {

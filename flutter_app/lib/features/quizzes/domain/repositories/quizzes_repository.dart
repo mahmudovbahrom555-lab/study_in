@@ -9,6 +9,7 @@ abstract class QuizzesRepository {
     String? description,
     int? timeLimit,
     int maxAttempts,
+    bool instantFeedback,
   });
   Future<Quiz> publishQuiz(String quizId);
   Future<Quiz> unpublishQuiz(String quizId);
@@ -45,5 +46,13 @@ abstract class QuizzesRepository {
     required String quizId,
     required String attemptId,
     required Map<String, String> answers,
+  });
+
+  /// «Проверить» один вопрос (тест с ответом сразу); ответ фиксируется.
+  Future<QuestionResult> checkAnswer({
+    required String quizId,
+    required String attemptId,
+    required String questionId,
+    required String answer,
   });
 }

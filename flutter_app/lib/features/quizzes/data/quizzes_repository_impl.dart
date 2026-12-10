@@ -35,6 +35,7 @@ class QuizzesRepositoryImpl implements QuizzesRepository {
     String? description,
     int? timeLimit,
     int maxAttempts = 1,
+    bool instantFeedback = false,
   }) async {
     _currentGroupId = groupId;
     final dto = await _api.createQuiz(
@@ -43,6 +44,7 @@ class QuizzesRepositoryImpl implements QuizzesRepository {
       description: description,
       timeLimit: timeLimit,
       maxAttempts: maxAttempts,
+      instantFeedback: instantFeedback,
     );
     return dto.toDomain();
   }
@@ -145,6 +147,23 @@ class QuizzesRepositoryImpl implements QuizzesRepository {
       quizId: quizId,
       attemptId: attemptId,
       answers: answers,
+    );
+    return dto.toDomain();
+  }
+
+  @override
+  Future<QuestionResult> checkAnswer({
+    required String quizId,
+    required String attemptId,
+    required String questionId,
+    required String answer,
+  }) async {
+    final dto = await _api.checkAnswer(
+      groupId: _currentGroupId,
+      quizId: quizId,
+      attemptId: attemptId,
+      questionId: questionId,
+      answer: answer,
     );
     return dto.toDomain();
   }
