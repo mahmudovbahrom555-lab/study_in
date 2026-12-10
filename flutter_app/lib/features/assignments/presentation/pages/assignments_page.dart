@@ -10,6 +10,8 @@ import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../quizzes/presentation/providers/quizzes_provider.dart';
+import '../../../quizzes/presentation/widgets/create_quiz_sheet.dart';
 import '../../domain/entities/assignment.dart';
 import '../providers/assignments_provider.dart';
 import '../../../../core/localization/l10n.dart';
@@ -36,14 +38,17 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(assignmentsProvider(widget.groupId));
     final isTeacher = ref.watch(authProvider).user?.role == 'teacher';
+    final quizzesOn = ref
+        .watch(remoteConfigProvider)
+        .isEnabled(Feature.quizzes);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.tabAssignments),
         actions: [
-          // Тесты — рядом с домашкой (владельцы 2026-12-09), пока функция
-          // включена на сервере (APP_FEATURES=quizzes).
-          if (ref.watch(remoteConfigProvider).isEnabled(Feature.quizzes))
+          // Ученику — переход к тестам. Репетитор создаёт тест через «+»
+          // (владелец 2026-12-10: два входа рядом путали).
+          if (!isTeacher && quizzesOn)
             TextButton.icon(
               icon: const Icon(LucideIcons.clipboardCheck, size: 18),
               label: Text(context.l10n.tabQuizzes),
@@ -55,7 +60,9 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
       floatingActionButton: isTeacher
           ? FloatingActionButton(
               tooltip: context.l10n.createAssignment,
-              onPressed: () => _showCreateSheet(context),
+              onPressed: () => quizzesOn
+                  ? _chooseWhatToCreate(context)
+                  : _showCreateSheet(context),
               child: const Icon(LucideIcons.plus),
             )
           : null,
@@ -81,6 +88,69 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  /// «+» у репетитора: домашнее задание или тест.
+  void _chooseWhatToCreate(BuildContext context) {
+    final l10n = context.l10n;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(LucideIcons.fileText),
+              title: Text(l10n.createHomework),
+              subtitle: Text(l10n.createHomeworkHint),
+              onTap: () {
+                Navigator.pop(sheet);
+                _showCreateSheet(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(LucideIcons.clipboardCheck),
+              title: Text(l10n.createQuizItem),
+              subtitle: Text(l10n.createQuizHint),
+              onTap: () {
+                Navigator.pop(sheet);
+                _showCreateQuiz(context);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Тест: после создания сразу открываем его — там вставка вопросов и ИИ.
+  void _showCreateQuiz(BuildContext context) {
+    final router = GoRouter.of(context);
+    final groupId = widget.groupId;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => CreateQuizSheet(
+        onSubmit:
+            ({
+              required String title,
+              String? description,
+              int maxAttempts = 1,
+              int? timeLimit,
+            }) async {
+              final quiz = await ref
+                  .read(quizzesProvider(groupId).notifier)
+                  .createQuiz(
+                    title: title,
+                    description: description,
+                    maxAttempts: maxAttempts,
+                    timeLimit: timeLimit,
+                  );
+              if (quiz != null) router.push(Routes.quiz(groupId, quiz.id));
+            },
       ),
     );
   }

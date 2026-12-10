@@ -58,7 +58,8 @@ class QuizzesNotifier extends StateNotifier<QuizzesState> {
     }
   }
 
-  Future<void> createQuiz({
+  /// Созданный тест; null — ошибка (текст в state.error).
+  Future<Quiz?> createQuiz({
     required String title,
     String? description,
     int maxAttempts = 1,
@@ -74,8 +75,10 @@ class QuizzesNotifier extends StateNotifier<QuizzesState> {
         timeLimit: timeLimit,
       );
       state = state.copyWith(isLoading: false, quizzes: [q, ...state.quizzes]);
+      return q;
     } catch (e) {
       state = state.copyWith(isLoading: false, error: userErrorMessage(e));
+      return null;
     }
   }
 
