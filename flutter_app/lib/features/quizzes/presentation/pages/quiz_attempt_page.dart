@@ -25,6 +25,7 @@ class _QuizAttemptPageState extends ConsumerState<QuizAttemptPage> {
   Quiz? _quiz;
   bool _loadingQuiz = true;
   bool _started = false;
+  bool _starting = false;
 
   @override
   void initState() {
@@ -47,11 +48,22 @@ class _QuizAttemptPageState extends ConsumerState<QuizAttemptPage> {
     }
   }
 
+  /// Двойное нажатие тратило бы две попытки, неудача (попытки кончились)
+  /// раньше молча открывала вопросы без попытки.
   Future<void> _startAttempt() async {
-    await ref
-        .read(attemptProviderFamily(widget.groupId).notifier)
-        .start(widget.quizId);
-    if (mounted) setState(() => _started = true);
+    setState(() => _starting = true);
+    final provider = attemptProviderFamily(widget.groupId);
+    await ref.read(provider.notifier).start(widget.quizId);
+    if (!mounted) return;
+    final s = ref.read(provider);
+    setState(() {
+      _starting = false;
+      _started = s.attempt != null;
+    });
+    if (s.attempt == null) {
+      final text = s.error ?? context.l10n.errGeneric;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
   }
 
   Future<void> _submit() async {
@@ -68,6 +80,10 @@ class _QuizAttemptPageState extends ConsumerState<QuizAttemptPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Держим попытку живой с первого кадра: провайдер autoDispose, и без
+    // слушателя он уничтожался, пока сервер создавал попытку, — «Начать»
+    // не срабатывал, а попытка на сервере тратилась.
+    ref.watch(attemptProviderFamily(widget.groupId));
     if (_loadingQuiz) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -79,7 +95,10 @@ class _QuizAttemptPageState extends ConsumerState<QuizAttemptPage> {
     }
 
     if (!_started) {
-      return _StartScreen(quiz: _quiz!, onStart: _startAttempt);
+      return _StartScreen(
+        quiz: _quiz!,
+        onStart: _starting ? null : _startAttempt,
+      );
     }
 
     return _AttemptScreen(
@@ -94,7 +113,7 @@ class _StartScreen extends StatelessWidget {
   const _StartScreen({required this.quiz, required this.onStart});
 
   final Quiz quiz;
-  final VoidCallback onStart;
+  final VoidCallback? onStart;
 
   @override
   Widget build(BuildContext context) {
