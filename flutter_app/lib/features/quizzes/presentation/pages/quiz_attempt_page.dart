@@ -51,6 +51,7 @@ class _QuizAttemptPageState extends ConsumerState<QuizAttemptPage> {
   /// Двойное нажатие тратило бы две попытки, неудача (попытки кончились)
   /// раньше молча открывала вопросы без попытки.
   Future<void> _startAttempt() async {
+    if (_starting) return; // второе нажатие в том же кадре, до перерисовки
     setState(() => _starting = true);
     final provider = attemptProviderFamily(widget.groupId);
     await ref.read(provider.notifier).start(widget.quizId);
