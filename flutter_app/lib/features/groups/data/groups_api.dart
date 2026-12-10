@@ -16,13 +16,11 @@ class GroupsApi {
     return resp.data!['data'] as List<dynamic>;
   }
 
-  Future<List<GroupDto>> listMyGroups() async => parseGroups(
-    await listMyGroupsRaw(),
-  );
-
-  static List<GroupDto> parseGroups(List<dynamic> list) => list
-      .map((e) => GroupDto.fromJson(e as Map<String, dynamic>))
-      .toList();
+  static List<GroupDto> parseGroups(List<dynamic> list) {
+    return list
+        .map((e) => GroupDto.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
 
   Future<GroupDto> getGroup(String id) async {
     final resp = await _dio.get<Map<String, dynamic>>('/groups/$id');
