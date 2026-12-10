@@ -165,9 +165,10 @@ class AttemptNotifier extends StateNotifier<AttemptState> {
   Future<void> start(String quizId) async {
     try {
       final attempt = await _repo.startAttempt(quizId);
+      if (!mounted) return;
       state = state.copyWith(attempt: attempt, answers: {});
     } catch (e) {
-      state = state.copyWith(error: userErrorMessage(e));
+      if (mounted) state = state.copyWith(error: userErrorMessage(e));
     }
   }
 
