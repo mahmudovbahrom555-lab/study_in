@@ -27,7 +27,7 @@ void main() {
   });
 
   test('tutor: late/absent open attendance, join request opens the group', () {
-    expect(notificationTarget(n('student_late', {'group_id': g}), role: 'teacher'), Routes.groupAttendance(g));
+    expect(notificationTarget(n('student_late', {'group_id': g}), role: 'teacher'), '${Routes.groupAttendance(g)}?role=teacher');
     expect(notificationTarget(n('join_request', {'group_id': g}), role: 'teacher'), Routes.group(g));
   });
 

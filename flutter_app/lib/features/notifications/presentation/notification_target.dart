@@ -24,7 +24,11 @@ String? notificationTarget(AppNotification n, {required String? role}) {
   if (_assignmentKinds.contains(type)) {
     return assignment == null ? null : Routes.assignment(group, assignment);
   }
-  if (_attendanceKinds.contains(type)) return Routes.groupAttendance(group);
+  // Экран посещаемости выбирает вид по ?role= (так же открывает группа):
+  // без него репетитор видел «Мою посещаемость» ученика — пустую.
+  if (_attendanceKinds.contains(type)) {
+    return '${Routes.groupAttendance(group)}?role=$role';
+  }
   if (_groupKinds.contains(type)) return Routes.group(group);
   return null;
 }
