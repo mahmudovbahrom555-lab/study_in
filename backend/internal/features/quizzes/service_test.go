@@ -97,6 +97,8 @@ func (r *memRepo) ListQuestions(_ context.Context, quizID uuid.UUID) ([]*domain.
 			out = append(out, &cp)
 		}
 	}
+	// Как в Postgres (ORDER BY position): map отдаёт порядок случайно.
+	sort.Slice(out, func(i, j int) bool { return out[i].Position < out[j].Position })
 	return out, nil
 }
 func (r *memRepo) UpdateQuestion(_ context.Context, q *domain.Question) error {

@@ -1,11 +1,12 @@
 package quizzes
 
 import (
-	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
 )
 
 func correctIndex(q ParsedQuestion) int {
