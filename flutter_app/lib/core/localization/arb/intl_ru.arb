@@ -418,7 +418,7 @@
   "joinOnlineLesson": "Войти на онлайн-урок",
   "onlineUrlLabel": "Ссылка на онлайн-урок (Zoom, Meet, Telegram)",
   "onlineUrlInvalid": "Ссылка должна начинаться с https://",
-  "loginSubtitleChild": "Введите номер телефона родителя — код придёт ему в Telegram",
+  "loginSubtitleChild": "Введите номер родителя — код придёт ему в Telegram. Взрослый вводит свой номер.",
   "haveParentCode": "У меня есть код от родителя",
   "parentCodeHint": "Попроси родителя открыть MaMu Learn → «Мои дети» → значок телефона рядом с твоим именем.",
   "childPickerTitle": "Кто будет заниматься?",
@@ -474,5 +474,13 @@
   "aiQuizCreate": "Создать",
   "errAiLimit": "Лимит тестов от ИИ на этот месяц закончился. Новый — с 1-го числа.",
   "errAiEmptyDraft": "ИИ не смог составить тест. Уточните тему или вставьте учебный текст.",
-  "errAiDisabled": "Создание тестов с ИИ сейчас недоступно."
+  "errAiDisabled": "Создание тестов с ИИ сейчас недоступно.",
+  "quizMyAttempts": "Ваши попытки: {used} из {max}",
+  "quizAttemptUnfinished": "Не завершена",
+  "quizTryAgain": "Пройти ещё раз (осталось: {left})",
+  "quizNoAttemptsLeft": "Попытки закончились. В журнал идёт лучший результат.",
+  "dueToday": "сегодня, {time}",
+  "dueTomorrow": "завтра, {time}",
+  "resendCodeIn": "Отправить код повторно через {seconds} с",
+  "quizHistory": "Попытки: {list}"
 }

@@ -384,8 +384,16 @@ class _GradeTile extends StatelessWidget {
       leading: CircleAvatar(
         backgroundColor: color.withValues(alpha: 0.15),
         child: Text(
-          formatScore(grade.value, locale),
-          style: TextStyle(color: color, fontWeight: FontWeight.bold),
+          // «2» из 3 читается как двойка — не по 100-балльной шкале
+          // показываем процент.
+          grade.maxValue == 100
+              ? formatScore(grade.value, locale)
+              : '${grade.percentage.round()}%',
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.bold,
+            fontSize: grade.maxValue == 100 ? null : 12,
+          ),
         ),
       ),
       title: Row(

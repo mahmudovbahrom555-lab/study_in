@@ -6,9 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/utils/due_format.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/error_message.dart';
 import '../../../../core/widgets/error_view.dart';
@@ -435,7 +435,9 @@ class _AssignmentHeader extends StatelessWidget {
         if (due != null) ...[
           const SizedBox(height: 8),
           Text(
-            context.l10n.dueDate(DateFormat('dd.MM.yyyy HH:mm').format(due)),
+            context.l10n.dueDate(
+              formatDue(context.l10n, context.l10n.localeName, due),
+            ),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: assignment.isOverdue
                   ? theme.colorScheme.error

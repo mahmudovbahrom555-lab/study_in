@@ -2,6 +2,7 @@ package quizzes_test
 
 import (
 	"context"
+	"sort"
 	"testing"
 	"time"
 
@@ -159,6 +160,17 @@ func (r *memRepo) CountAttempts(_ context.Context, quizID, studentID uuid.UUID) 
 	}
 	return count, nil
 }
+func (r *memRepo) ListAttempts(_ context.Context, quizID uuid.UUID, studentID *uuid.UUID) ([]*domain.QuizAttempt, error) {
+	var out []*domain.QuizAttempt
+	for _, a := range r.attempts {
+		if a.QuizID == quizID && (studentID == nil || a.StudentID == *studentID) {
+			cp := *a
+			out = append(out, &cp)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].StartedAt.Before(out[j].StartedAt) })
+	return out, nil
+}
 func (r *memRepo) FinishAttempt(_ context.Context, id uuid.UUID, score, maxScore int16) error {
 	if a, ok := r.attempts[id]; ok {
 		now := time.Now()
@@ -299,6 +311,36 @@ func TestPublish_SendsSnapshotToObserver(t *testing.T) {
 	_, err = svc.Publish(context.Background(), q.ID, teacherID, false)
 	require.NoError(t, err)
 	assert.Equal(t, 1, rec.calls, "unpublish is not a final version")
+}
+
+func TestAttemptsHistory_StudentAndTeacherSeeEveryAttempt(t *testing.T) {
+	ctx := context.Background()
+	svc, _, gid := buildSvc()
+	q, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 3})
+	qID, correct := addQuestionWithCorrectOption(t, svc, q.ID)
+	_, _ = svc.Publish(ctx, q.ID, teacherID, true)
+
+	for _, right := range []bool{false, true} {
+		a, err := svc.StartAttempt(ctx, q.ID, studentID)
+		require.NoError(t, err)
+		ans := quizzes.SubmitAnswersRequest{Answers: map[string]string{}}
+		if right {
+			ans.Answers[qID.String()] = correct.String()
+		}
+		_, err = svc.SubmitAttempt(ctx, a.ID, studentID, ans)
+		require.NoError(t, err)
+		time.Sleep(2 * time.Millisecond) // distinct started_at for ordering
+	}
+
+	mine, err := svc.MyAttempts(ctx, q.ID, studentID)
+	require.NoError(t, err)
+	require.Len(t, mine, 2)
+	assert.Equal(t, int16(0), *mine[0].Score)
+	assert.Equal(t, int16(1), *mine[1].Score)
+
+	other, err := svc.MyAttempts(ctx, q.ID, uuid.New())
+	require.NoError(t, err)
+	assert.Empty(t, other)
 }
 
 func TestStartAttempt_StudentSuccess(t *testing.T) {

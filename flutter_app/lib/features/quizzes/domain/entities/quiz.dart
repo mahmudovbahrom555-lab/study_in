@@ -15,6 +15,7 @@ class Quiz {
     this.openAt,
     this.closeAt,
     this.questions = const [],
+    this.myAttempts = const [],
   });
 
   final String id;
@@ -29,6 +30,12 @@ class Quiz {
   final bool isPublished;
   final DateTime createdAt;
   final List<Question> questions;
+
+  /// Попытки ученика, который открыл тест (репетитору приходит пусто).
+  final List<QuizAttempt> myAttempts;
+
+  int get attemptsLeft =>
+      (maxAttempts - myAttempts.length).clamp(0, maxAttempts);
 
   bool get isClosed => closeAt != null && closeAt!.isBefore(DateTime.now());
 
@@ -85,6 +92,18 @@ class QuizAttempt {
     this.score,
   });
 
+  factory QuizAttempt.fromJson(Map<String, dynamic> j) => QuizAttempt(
+    id: j['id'] as String,
+    quizId: j['quiz_id'] as String,
+    studentId: j['student_id'] as String,
+    maxScore: j['max_score'] as int? ?? 0,
+    startedAt: DateTime.parse(j['started_at'] as String),
+    finishedAt: j['finished_at'] != null
+        ? DateTime.parse(j['finished_at'] as String)
+        : null,
+    score: j['score'] as int?,
+  );
+
   final String id;
   final String quizId;
   final String studentId;
@@ -94,6 +113,13 @@ class QuizAttempt {
   final int? score;
 
   bool get isFinished => finishedAt != null;
+
+  /// Процент за попытку, 0–100; null — попытка не завершена.
+  int? get percent {
+    final s = score;
+    if (s == null || !isFinished) return null;
+    return maxScore == 0 ? 0 : (s * 100 / maxScore).round();
+  }
 }
 
 @immutable
@@ -242,6 +268,10 @@ class QuizStats {
           best: s['best'] as int? ?? 0,
           maxScore: s['max_score'] as int? ?? 0,
           attempts: s['attempts'] as int? ?? 0,
+          history: [
+            for (final a in (s['history'] as List<dynamic>? ?? const []))
+              QuizAttempt.fromJson(a as Map<String, dynamic>),
+          ],
         ),
     ],
     averagePercent: (j['average_percent'] as num?)?.toDouble(),
@@ -256,7 +286,16 @@ class QuizStats {
   );
 
   final int groupStudents;
-  final List<({String name, int best, int maxScore, int attempts})> students;
+  final List<
+    ({
+      String name,
+      int best,
+      int maxScore,
+      int attempts,
+      List<QuizAttempt> history,
+    })
+  >
+  students;
   final double? averagePercent;
   final List<({String body, int answered, int correct})> questions;
 }
