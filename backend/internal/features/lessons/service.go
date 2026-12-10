@@ -93,7 +93,7 @@ func (s *Service) SendReminders(ctx context.Context, now time.Time) (int, error)
 			continue
 		}
 		for _, id := range ids {
-			if err := s.notify.Notify(ctx, id, "lesson_soon", map[string]string{"group": l.GroupName, "time": l.StartTime}); err != nil {
+			if err := s.notify.Notify(ctx, id, "lesson_soon", map[string]string{"group": l.GroupName, "time": l.StartTime, "group_id": l.GroupID.String()}); err != nil {
 				slog.WarnContext(ctx, "lesson reminder failed", slog.Any("err", err))
 			}
 		}
@@ -128,6 +128,7 @@ func (s *Service) Notice(ctx context.Context, groupID, studentID uuid.UUID, kind
 	name, _ := s.repo.UserName(ctx, studentID)
 	return s.notify.Notify(ctx, g.TeacherID, "student_"+kind, map[string]string{
 		"student": name, "group": g.Name, "date": now.In(s.loc).Format("02.01.2006"),
+		"group_id": g.ID.String(), "student_id": studentID.String(),
 	})
 }
 

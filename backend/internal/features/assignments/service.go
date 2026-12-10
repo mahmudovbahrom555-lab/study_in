@@ -67,7 +67,10 @@ func (s *Service) CreateAssignment(ctx context.Context, teacherID, groupID uuid.
 	if s.events != nil {
 		if members, err := s.groups.ListMembers(ctx, groupID); err == nil {
 			for _, m := range members {
-				s.notify(ctx, m.StudentID, "new_assignment", map[string]string{"group": g.Name, "title": a.Title})
+				s.notify(ctx, m.StudentID, "new_assignment", map[string]string{
+					"group": g.Name, "title": a.Title,
+					"group_id": a.GroupID.String(), "assignment_id": a.ID.String(),
+				})
 			}
 		}
 	}
@@ -370,6 +373,7 @@ func (s *Service) Grade(ctx context.Context, submissionID, teacherID uuid.UUID, 
 	sub.GradedAt = &now
 	s.notify(ctx, sub.StudentID, "homework_graded", map[string]string{
 		"title": a.Title, "score": fmt.Sprintf("%d/100", req.Grade),
+		"group_id": a.GroupID.String(), "assignment_id": a.ID.String(),
 	})
 	return sub, nil
 }
@@ -453,5 +457,8 @@ func (s *Service) notifySubmitted(ctx context.Context, a *domain.Assignment, stu
 			}
 		}
 	}
-	s.notify(ctx, a.TeacherID, "homework_submitted", map[string]string{"student": name, "group": g.Name, "title": a.Title})
+	s.notify(ctx, a.TeacherID, "homework_submitted", map[string]string{
+		"student": name, "group": g.Name, "title": a.Title,
+		"group_id": a.GroupID.String(), "assignment_id": a.ID.String(),
+	})
 }
