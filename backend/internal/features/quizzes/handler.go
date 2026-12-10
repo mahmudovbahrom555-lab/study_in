@@ -3,6 +3,7 @@ package quizzes
 import (
 	"encoding/json"
 	"errors"
+	"math/rand/v2"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -129,14 +130,17 @@ func (h *Handler) getQuiz(w http.ResponseWriter, r *http.Request) {
 			Points:      qst.Points,
 			Kind:        kindOrSingle(qst.Kind),
 		}
-		if !isTeacher && qstResp.Kind == domain.QuestionText {
-			resp.Questions = append(resp.Questions, qstResp)
-			continue // варианты «впишите ответ» — это ответы
+		if !isTeacher {
+			if studentQuestion(&qstResp, optMap[qst.ID]) {
+				resp.Questions = append(resp.Questions, qstResp)
+				continue
+			}
 		}
 		for _, o := range optMap[qst.ID] {
 			or := OptionResponse{ID: o.ID, Body: o.Body, Position: o.Position}
 			if isTeacher {
 				or.IsCorrect = &o.IsCorrect
+				or.Blank, or.Match = o.Blank, o.Match
 			}
 			qstResp.Options = append(qstResp.Options, or)
 		}
@@ -363,4 +367,35 @@ func (h *Handler) stats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+// studentQuestion готовит вопрос нового вида для ученика так, чтобы из ответа
+// сервера нельзя было вычитать правильный ответ. true — вопрос готов.
+func studentQuestion(q *QuestionResponse, opts []*domain.Option) bool {
+	switch q.Kind {
+	case domain.QuestionText:
+		return true // варианты — это ответы
+	case domain.QuestionCloze:
+		for _, o := range opts {
+			if o.Blank != nil {
+				q.Blanks = max(q.Blanks, int(*o.Blank))
+			}
+		}
+		return true
+	case domain.QuestionOrder:
+		for i, j := range rand.Perm(len(opts)) {
+			q.Options = append(q.Options, OptionResponse{ID: opts[j].ID, Body: opts[j].Body, Position: int16(i)})
+		}
+		return true
+	case domain.QuestionMatch:
+		for _, o := range opts {
+			q.Options = append(q.Options, OptionResponse{ID: o.ID, Body: o.Body, Position: o.Position})
+			if o.Match != nil {
+				q.Matches = append(q.Matches, *o.Match)
+			}
+		}
+		rand.Shuffle(len(q.Matches), func(i, j int) { q.Matches[i], q.Matches[j] = q.Matches[j], q.Matches[i] })
+		return true
+	}
+	return false
 }

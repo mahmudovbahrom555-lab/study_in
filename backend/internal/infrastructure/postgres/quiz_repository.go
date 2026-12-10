@@ -139,8 +139,8 @@ func (r *QuizRepository) DeleteQuestion(ctx context.Context, id uuid.UUID) error
 
 func (r *QuizRepository) CreateOption(ctx context.Context, o *domain.Option) error {
 	_, err := r.db.NamedExecContext(ctx, `
-		INSERT INTO options (id, question_id, body, is_correct, position)
-		VALUES (:id, :question_id, :body, :is_correct, :position)`, o)
+		INSERT INTO options (id, question_id, body, is_correct, position, blank, match_text)
+		VALUES (:id, :question_id, :body, :is_correct, :position, :blank, :match_text)`, o)
 	if err != nil {
 		return fmt.Errorf("QuizRepository.CreateOption: %w", err)
 	}

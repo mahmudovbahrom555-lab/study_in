@@ -1,6 +1,8 @@
 package quizzes
 
 import (
+	"encoding/json"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -12,10 +14,60 @@ import (
 
 // checkedAnswer — ответ ученика на один вопрос после проверки.
 type checkedAnswer struct {
-	correct  bool
+	correct  bool       // всё верно
+	earned   int16      // баллов: у пропусков и пар — за каждый верный, иначе 0/1
 	optionID *uuid.UUID // «один верный»
 	text     *string    // вписанный ответ или id вариантов через запятую
 	body     string     // что показать ученику: вариант(ы) или его текст
+}
+
+// partialKind — вид, где баллы начисляются за каждый пропуск или пару.
+func partialKind(k string) bool {
+	return k == domain.QuestionCloze || k == domain.QuestionMatch
+}
+
+// correctText — правильный ответ для показа ученику после попытки.
+func correctText(kind string, opts []*domain.Option) string {
+	var parts []string
+	switch kind {
+	case domain.QuestionCloze:
+		// Первый допустимый ответ каждого пропуска — по номеру пропуска.
+		first := map[int16]string{}
+		var blanks int16
+		for _, o := range opts {
+			if o.Blank == nil {
+				continue
+			}
+			if _, ok := first[*o.Blank]; !ok {
+				first[*o.Blank] = o.Body
+			}
+			blanks = max(blanks, *o.Blank)
+		}
+		for n := int16(1); n <= blanks; n++ {
+			parts = append(parts, first[n])
+		}
+		return strings.Join(parts, " · ")
+	case domain.QuestionOrder:
+		sorted := slices.Clone(opts)
+		sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Position < sorted[j].Position })
+		for _, o := range sorted {
+			parts = append(parts, o.Body)
+		}
+		return strings.Join(parts, " ")
+	case domain.QuestionMatch:
+		for _, o := range opts {
+			if o.Match != nil {
+				parts = append(parts, o.Body+" = "+*o.Match)
+			}
+		}
+		return strings.Join(parts, "; ")
+	}
+	for _, o := range opts {
+		if o.IsCorrect {
+			parts = append(parts, o.Body)
+		}
+	}
+	return strings.Join(parts, "; ")
 }
 
 func kindOrSingle(k string) string {
@@ -30,6 +82,12 @@ func kindOrSingle(k string) string {
 // nil — ответа нет или он не про этот вопрос (чужой id).
 func checkAnswer(kind, raw string, opts []*domain.Option) *checkedAnswer {
 	switch kind {
+	case domain.QuestionCloze:
+		return checkCloze(raw, opts)
+	case domain.QuestionOrder:
+		return checkOrder(raw, opts)
+	case domain.QuestionMatch:
+		return checkMatch(raw, opts)
 	case domain.QuestionText:
 		typed := strings.TrimSpace(raw)
 		if typed == "" {
@@ -93,4 +151,88 @@ func normalizeAnswer(s string) string {
 	return strings.TrimRightFunc(s, func(r rune) bool {
 		return r == '.' || r == '!' || r == '?' || unicode.IsSpace(r)
 	})
+}
+
+// checkCloze: raw — JSON-массив ответов по порядку пропусков. Балл за каждый
+// верный пропуск.
+func checkCloze(raw string, opts []*domain.Option) *checkedAnswer {
+	var typed []string
+	if json.Unmarshal([]byte(raw), &typed) != nil || len(typed) == 0 {
+		return nil
+	}
+	accepted := map[int16][]string{}
+	var blanks int16
+	for _, o := range opts {
+		if o.Blank != nil {
+			accepted[*o.Blank] = append(accepted[*o.Blank], normalizeAnswer(o.Body))
+			blanks = max(blanks, *o.Blank)
+		}
+	}
+	var earned int16
+	shown := make([]string, len(typed))
+	for i, t := range typed {
+		shown[i] = strings.TrimSpace(t)
+		if slices.Contains(accepted[int16(i+1)], normalizeAnswer(t)) {
+			earned++
+		}
+	}
+	if strings.Join(shown, "") == "" {
+		return nil
+	}
+	text := raw
+	return &checkedAnswer{correct: earned == blanks, earned: earned, text: &text, body: strings.Join(shown, " · ")}
+}
+
+// checkOrder: raw — id кусочков через запятую в порядке ученика. Сравниваются
+// тексты, а не id: два одинаковых слова можно поставить в любом порядке.
+func checkOrder(raw string, opts []*domain.Option) *checkedAnswer {
+	byID := map[uuid.UUID]*domain.Option{}
+	for _, o := range opts {
+		byID[o.ID] = o
+	}
+	var got []string
+	for _, part := range strings.Split(raw, ",") {
+		id, err := uuid.Parse(strings.TrimSpace(part))
+		if err != nil || byID[id] == nil {
+			continue
+		}
+		got = append(got, byID[id].Body)
+	}
+	if len(got) == 0 {
+		return nil
+	}
+	want := make([]*domain.Option, len(opts))
+	copy(want, opts)
+	sort.SliceStable(want, func(i, j int) bool { return want[i].Position < want[j].Position })
+	correct := len(got) == len(want)
+	for i := 0; correct && i < len(want); i++ {
+		correct = normalizeAnswer(got[i]) == normalizeAnswer(want[i].Body)
+	}
+	text := raw
+	return &checkedAnswer{correct: correct, text: &text, body: strings.Join(got, " ")}
+}
+
+// checkMatch: raw — JSON {id левой части: выбранная правая}. Балл за каждую пару.
+func checkMatch(raw string, opts []*domain.Option) *checkedAnswer {
+	var picks map[string]string
+	if json.Unmarshal([]byte(raw), &picks) != nil || len(picks) == 0 {
+		return nil
+	}
+	var earned int16
+	var shown []string
+	for _, o := range opts {
+		pick, ok := picks[o.ID.String()]
+		if !ok {
+			continue
+		}
+		shown = append(shown, o.Body+" = "+pick)
+		if o.Match != nil && normalizeAnswer(pick) == normalizeAnswer(*o.Match) {
+			earned++
+		}
+	}
+	if len(shown) == 0 {
+		return nil
+	}
+	text := raw
+	return &checkedAnswer{correct: int(earned) == len(opts), earned: earned, text: &text, body: strings.Join(shown, "; ")}
 }

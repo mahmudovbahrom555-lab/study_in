@@ -114,6 +114,8 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
           Text(l10n.quizImportHint, style: theme.textTheme.bodySmall),
           if (ref.watch(remoteConfigProvider).isEnabled(Feature.quizKinds))
             Text(l10n.quizImportHintKinds, style: theme.textTheme.bodySmall),
+          if (ref.watch(remoteConfigProvider).isEnabled(Feature.quizKindsV2))
+            Text(l10n.quizImportHintKindsV2, style: theme.textTheme.bodySmall),
           const SizedBox(height: 12),
           if (ref.watch(remoteConfigProvider).isEnabled(Feature.aiQuizzes)) ...[
             OutlinedButton.icon(
@@ -173,7 +175,15 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
                               color: o.isCorrect ? Colors.green : Colors.grey,
                             ),
                             const SizedBox(width: 6),
-                            Expanded(child: Text(o.body)),
+                            Expanded(
+                              child: Text(
+                                o.match != null
+                                    ? '${o.body} = ${o.match}'
+                                    : o.blank != null
+                                    ? '${o.body} (${o.blank})'
+                                    : o.body,
+                              ),
+                            ),
                           ],
                         ),
                       for (final p in q.problems)
@@ -209,5 +219,8 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
 String? kindLabel(AppLocalizations l10n, String kind) => switch (kind) {
   QuestionKind.multiple => l10n.quizKindMultiple,
   QuestionKind.text => l10n.quizKindText,
+  QuestionKind.cloze => l10n.quizKindCloze,
+  QuestionKind.order => l10n.quizKindOrder,
+  QuestionKind.match => l10n.quizKindMatch,
   _ => null,
 };

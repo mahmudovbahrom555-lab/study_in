@@ -53,6 +53,8 @@ class Question {
     this.explanation,
     this.options = const [],
     this.kind = QuestionKind.single,
+    this.blanks = 0,
+    this.matches = const [],
   });
 
   final String id;
@@ -66,6 +68,16 @@ class Question {
   /// репетитору — приходят как допустимые ответы.
   final List<Option> options;
   final String kind;
+
+  /// Ученику: сколько пропусков в тексте (cloze) и правые части пар
+  /// вперемешку (match).
+  final int blanks;
+  final List<String> matches;
+
+  /// Текст для показа: у пропусков на месте {1} — «(1) ______».
+  String get displayBody => kind == QuestionKind.cloze
+      ? body.replaceAllMapped(RegExp(r'\{(\d+)\}'), (m) => '(${m[1]}) ______')
+      : body;
 }
 
 /// Виды вопросов (как на сервере).
@@ -73,6 +85,9 @@ abstract final class QuestionKind {
   static const single = 'single';
   static const multiple = 'multiple';
   static const text = 'text';
+  static const cloze = 'cloze';
+  static const order = 'order';
+  static const match = 'match';
 }
 
 @immutable
@@ -83,6 +98,8 @@ class Option {
     required this.body,
     required this.position,
     this.isCorrect,
+    this.blank,
+    this.match,
   });
 
   final String id;
@@ -90,6 +107,17 @@ class Option {
   final String body;
   final int position;
   final bool? isCorrect;
+
+  /// Только репетитору: номер пропуска (cloze) и правая часть пары (match).
+  final int? blank;
+  final String? match;
+
+  /// Как показать вариант репетитору: «apple = olma», «went (пропуск 1)».
+  String get tutorText => match != null
+      ? '$body = $match'
+      : blank != null
+      ? '$body ($blank)'
+      : body;
 }
 
 @immutable
@@ -193,6 +221,8 @@ class ParsedQuestion {
         (
           body: (o as Map<String, dynamic>)['body'] as String? ?? '',
           isCorrect: o['is_correct'] as bool? ?? false,
+          blank: o['blank'] as int?,
+          match: o['match'] as String?,
         ),
     ],
     problems: [
@@ -206,7 +236,8 @@ class ParsedQuestion {
 
   /// У «впишите ответ» options — допустимые ответы.
   final String kind;
-  final List<({String body, bool isCorrect})> options;
+  final List<({String body, bool isCorrect, int? blank, String? match})>
+  options;
 
   /// no_correct, many_correct, few_options, too_long.
   final List<String> problems;

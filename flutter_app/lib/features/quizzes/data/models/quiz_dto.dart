@@ -7,6 +7,8 @@ class OptionDto {
     body: json['body'] as String,
     position: json['position'] as int? ?? 0,
     isCorrect: json['is_correct'] as bool?,
+    blank: json['blank'] as int?,
+    match: json['match'] as String?,
   );
 
   const OptionDto({
@@ -15,6 +17,8 @@ class OptionDto {
     required this.body,
     required this.position,
     this.isCorrect,
+    this.blank,
+    this.match,
   });
 
   final String id;
@@ -22,6 +26,8 @@ class OptionDto {
   final String body;
   final int position;
   final bool? isCorrect;
+  final int? blank;
+  final String? match;
 
   Option toDomain() => Option(
     id: id,
@@ -29,6 +35,8 @@ class OptionDto {
     body: body,
     position: position,
     isCorrect: isCorrect,
+    blank: blank,
+    match: match,
   );
 }
 
@@ -44,6 +52,11 @@ class QuestionDto {
         .map((e) => OptionDto.fromJson(e as Map<String, dynamic>))
         .toList(),
     kind: json['kind'] as String? ?? QuestionKind.single,
+    blanks: json['blanks'] as int? ?? 0,
+    matches: [
+      for (final m in (json['matches'] as List<dynamic>? ?? const []))
+        m as String,
+    ],
   );
 
   const QuestionDto({
@@ -55,6 +68,8 @@ class QuestionDto {
     this.explanation,
     this.options = const [],
     this.kind = QuestionKind.single,
+    this.blanks = 0,
+    this.matches = const [],
   });
 
   final String id;
@@ -65,6 +80,8 @@ class QuestionDto {
   final int points;
   final List<OptionDto> options;
   final String kind;
+  final int blanks;
+  final List<String> matches;
 
   Question toDomain() => Question(
     id: id,
@@ -75,6 +92,8 @@ class QuestionDto {
     points: points,
     options: options.map((o) => o.toDomain()).toList(),
     kind: kind,
+    blanks: blanks,
+    matches: matches,
   );
 }
 

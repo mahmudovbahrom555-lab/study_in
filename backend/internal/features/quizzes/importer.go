@@ -20,7 +20,11 @@ import (
 //
 // Виды вопросов: отмечено несколько верных — «несколько верных»; под
 // вопросом без вариантов строка «Ответ: go; goes» — «впишите ответ»
-// (допустимые ответы через «;»).
+// (допустимые ответы через «;»). Волна 1:
+//
+//	I [went|go] to the park. It [was] sunny.   — пропуски в тексте (cloze)
+//	Порядок: I / go / to school                — соберите предложение
+//	apple = olma                               — пары (две строки и больше)
 //
 // Вопросы без номеров разделяются пустой строкой. Результат — черновик:
 // репетитор проверяет его перед сохранением, поэтому сомнительные места
@@ -30,6 +34,8 @@ import (
 type ParsedOption struct {
 	Body      string `json:"body"`
 	IsCorrect bool   `json:"is_correct"`
+	Blank     int    `json:"blank,omitempty"` // cloze: номер пропуска (с 1)
+	Match     string `json:"match,omitempty"` // match: правая часть пары
 }
 
 // ParsedQuestion — вопрос из текста.
@@ -60,6 +66,12 @@ var (
 	reKeyPair  = regexp.MustCompile(`(\d{1,3})\s*[-–.)=:]?\s*([a-fA-Fа-еА-Е])\b`)
 	// Ответ под вопросом без вариантов: «Ответ: go; goes».
 	reAnswer = regexp.MustCompile(`^(?i:правильный ответ|ответ|answer|javob|to['‘’ʻ]?g['‘’ʻ]?ri javob)\s*[:\-–]\s*(.+)$`)
+	// Соберите предложение: «Порядок: I / go / to school».
+	reOrder = regexp.MustCompile(`^(?i:порядок|tartib|order)\s*:\s*(.+)$`)
+	// Пара «apple = olma» — знак «=» с пробелами вокруг.
+	rePair = regexp.MustCompile(`^(.+?)\s+=\s+(.+)$`)
+	// Пропуск в тексте: [went] или [went|go].
+	reBlank = regexp.MustCompile(`\[([^\[\]\n]+)\]`)
 	// Строка целиком из пар «1-b, 2-a» — это ключ, а не вписанный ответ.
 	reKeyOnly = regexp.MustCompile(`^(?:\s*\d{1,3}\s*[-–.)=:]?\s*[a-fA-Fа-еА-Е]\b[\s,;.]*)+$`)
 )
@@ -105,7 +117,9 @@ func ParseQuizText(text string) []ParsedQuestion {
 		num     int
 		body    []string
 		opts    []ParsedOption
-		answers []string // «впишите ответ»
+		answers []string    // «впишите ответ»
+		order   []string    // соберите предложение, в верном порядке
+		pairs   [][2]string // пары
 	}
 	var qs []*q
 	var cur *q
@@ -113,7 +127,8 @@ func ParseQuizText(text string) []ParsedQuestion {
 	inKey := false
 
 	flush := func() {
-		if cur != nil && (len(cur.body) > 0 || len(cur.opts) > 0 || len(cur.answers) > 0) {
+		if cur != nil && (len(cur.body) > 0 || len(cur.opts) > 0 || len(cur.answers) > 0 ||
+			len(cur.order) > 0 || len(cur.pairs) > 0) {
 			qs = append(qs, cur)
 		}
 		cur = nil
@@ -135,10 +150,24 @@ func ParseQuizText(text string) []ParsedQuestion {
 			continue
 		}
 		if line == "" {
-			// Пустая строка завершает вопрос, у которого уже есть варианты.
-			if cur != nil && len(cur.opts) > 0 {
+			// Пустая строка завершает вопрос, у которого уже есть варианты или пары.
+			if cur != nil && (len(cur.opts) > 0 || len(cur.pairs) > 1) {
 				flush()
 			}
+			continue
+		}
+		bare := cur != nil && len(cur.body) > 0 && len(cur.opts) == 0 && len(cur.answers) == 0
+		if m := reOrder.FindStringSubmatch(line); m != nil && bare && len(cur.pairs) == 0 {
+			for _, part := range strings.Split(m[1], "/") {
+				if part = strings.TrimSpace(part); part != "" {
+					cur.order = append(cur.order, part)
+				}
+			}
+			flush()
+			continue
+		}
+		if m := rePair.FindStringSubmatch(line); m != nil && bare && !reQuestion.MatchString(line) {
+			cur.pairs = append(cur.pairs, [2]string{strings.TrimSpace(m[1]), strings.TrimSpace(m[2])})
 			continue
 		}
 		if m := reAnswer.FindStringSubmatch(line); m != nil && cur != nil &&
@@ -188,7 +217,27 @@ func ParseQuizText(text string) []ParsedQuestion {
 
 	out := make([]ParsedQuestion, 0, len(qs))
 	for i, x := range qs {
+		// Одна строка «a = b» — не пары, а продолжение текста вопроса.
+		if len(x.pairs) == 1 {
+			x.body = append(x.body, x.pairs[0][0]+" = "+x.pairs[0][1])
+			x.pairs = nil
+		}
 		pq := ParsedQuestion{Body: strings.Join(x.body, "\n"), Kind: domain.QuestionSingle, Options: x.opts}
+		switch {
+		case len(x.order) > 0:
+			pq.Kind = domain.QuestionOrder
+			for _, w := range x.order {
+				pq.Options = append(pq.Options, ParsedOption{Body: w, IsCorrect: true})
+			}
+		case len(x.pairs) > 0:
+			pq.Kind = domain.QuestionMatch
+			for _, p := range x.pairs {
+				pq.Options = append(pq.Options, ParsedOption{Body: p[0], Match: p[1], IsCorrect: true})
+			}
+		case len(x.opts) == 0 && len(x.answers) == 0 && reBlank.MatchString(pq.Body):
+			pq.Kind = domain.QuestionCloze
+			pq.Body, pq.Options = parseBlanks(pq.Body)
+		}
 		if len(x.answers) > 0 {
 			pq.Kind = domain.QuestionText
 			pq.Options = nil
@@ -218,8 +267,12 @@ func ParseQuizText(text string) []ParsedQuestion {
 			pq.Problems = appendOnce(pq.Problems, problemTooLong)
 		}
 		switch {
-		case pq.Kind == domain.QuestionText:
-			// хотя бы один допустимый ответ есть — иначе это не «впишите ответ»
+		case pq.Kind == domain.QuestionText, pq.Kind == domain.QuestionCloze:
+			// ответ есть по построению
+		case pq.Kind == domain.QuestionOrder || pq.Kind == domain.QuestionMatch:
+			if len(pq.Options) < 2 {
+				pq.Problems = append(pq.Problems, problemFewOptions)
+			}
 		case len(pq.Options) < 2:
 			pq.Problems = append(pq.Problems, problemFewOptions)
 		case correct == 0:
@@ -230,6 +283,37 @@ func ParseQuizText(text string) []ParsedQuestion {
 		out = append(out, pq)
 	}
 	return out
+}
+
+// parseBlanks: «I [went|go] home» → «I {1} home» и допустимые ответы пропуска 1.
+func parseBlanks(body string) (string, []ParsedOption) {
+	var opts []ParsedOption
+	n := 0
+	out := reBlank.ReplaceAllStringFunc(body, func(m string) string {
+		n++
+		for _, a := range strings.Split(m[1:len(m)-1], "|") {
+			if a = strings.TrimSpace(a); a != "" {
+				opts = append(opts, ParsedOption{Body: a, IsCorrect: true, Blank: n})
+			}
+		}
+		return fmt.Sprintf("{%d}", n)
+	})
+	return out, opts
+}
+
+// QuestionPoints — баллов за вопрос: у пропусков и пар — по одному за каждый.
+func QuestionPoints(q ParsedQuestion) int16 {
+	switch q.Kind {
+	case domain.QuestionCloze:
+		blanks := 0
+		for _, o := range q.Options {
+			blanks = max(blanks, o.Blank)
+		}
+		return int16(max(blanks, 1))
+	case domain.QuestionMatch:
+		return int16(max(len(q.Options), 1))
+	}
+	return 1
 }
 
 func appendOnce(list []string, v string) []string {
@@ -254,6 +338,25 @@ func FormatQuizText(qs []ParsedQuestion) string {
 		if i > 0 {
 			b.WriteString("\n")
 		}
+		switch q.Kind {
+		case domain.QuestionCloze:
+			// Текст для чтения — с переносами строк, как его написал репетитор.
+			fmt.Fprintf(&b, "%d. %s\n", i+1, fillBlanks(q))
+			continue
+		case domain.QuestionOrder:
+			parts := make([]string, 0, len(q.Options))
+			for _, o := range q.Options {
+				parts = append(parts, oneLine(o.Body))
+			}
+			fmt.Fprintf(&b, "%d. %s\nПорядок: %s\n", i+1, oneLine(q.Body), strings.Join(parts, " / "))
+			continue
+		case domain.QuestionMatch:
+			fmt.Fprintf(&b, "%d. %s\n", i+1, oneLine(q.Body))
+			for _, o := range q.Options {
+				fmt.Fprintf(&b, "%s = %s\n", oneLine(o.Body), oneLine(o.Match))
+			}
+			continue
+		}
 		fmt.Fprintf(&b, "%d. %s\n", i+1, oneLine(q.Body))
 		if q.Kind == domain.QuestionText {
 			answers := make([]string, 0, len(q.Options))
@@ -276,6 +379,21 @@ func FormatQuizText(qs []ParsedQuestion) string {
 		}
 	}
 	return b.String()
+}
+
+// fillBlanks возвращает в текст пропусков их ответы: {1} → [went|go].
+func fillBlanks(q ParsedQuestion) string {
+	body := q.Body
+	for n := 1; strings.Contains(body, fmt.Sprintf("{%d}", n)); n++ {
+		var answers []string
+		for _, o := range q.Options {
+			if o.Blank == n {
+				answers = append(answers, oneLine(o.Body))
+			}
+		}
+		body = strings.Replace(body, fmt.Sprintf("{%d}", n), "["+strings.Join(answers, "|")+"]", 1)
+	}
+	return body
 }
 
 func oneLine(s string) string {

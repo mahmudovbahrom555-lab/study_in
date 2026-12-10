@@ -19,6 +19,14 @@ type Service struct {
 	// kinds — новые виды вопросов (несколько верных, впишите ответ) включены
 	// флагом quiz_kinds: старые версии приложения их не покажут ученику.
 	kinds bool
+	// kinds2 — волна 1 (пропуски, порядок, пары), флаг quiz_kinds_v2.
+	kinds2 bool
+}
+
+// WithKindsV2 включает пропуски в тексте, порядок слов и пары при вставке.
+func (s *Service) WithKindsV2(on bool) *Service {
+	s.kinds2 = on
+	return s
 }
 
 // WithKinds включает новые виды вопросов при вставке текстом.
@@ -358,17 +366,14 @@ func (s *Service) SubmitAttempt(ctx context.Context, attemptID, studentID uuid.U
 			Explanation:  qst.Explanation,
 			Kind:         kindOrSingle(qst.Kind),
 		}
-		var correctBodies []string
 		for _, o := range opts {
 			if o.IsCorrect {
-				if item.CorrectOptionID == nil {
-					cid := o.ID
-					item.CorrectOptionID = &cid
-				}
-				correctBodies = append(correctBodies, o.Body)
+				cid := o.ID
+				item.CorrectOptionID = &cid
+				break
 			}
 		}
-		item.CorrectBody = strings.Join(correctBodies, "; ")
+		item.CorrectBody = correctText(item.Kind, opts)
 
 		if raw, ok := req.Answers[qst.ID.String()]; ok {
 			if ans := checkAnswer(item.Kind, raw, opts); ans != nil {
@@ -376,7 +381,11 @@ func (s *Service) SubmitAttempt(ctx context.Context, attemptID, studentID uuid.U
 				item.IsCorrect = ans.correct
 				item.SelectedOptionID = ans.optionID
 				item.SelectedBody = &ans.body
-				if ans.correct {
+				// Пропуски и пары — балл за каждый верный; остальное — всё или ничего.
+				switch {
+				case partialKind(item.Kind):
+					score += min(ans.earned, qst.Points)
+				case ans.correct:
 					score += qst.Points
 				}
 				correct := ans.correct
@@ -477,6 +486,14 @@ func (s *Service) Import(ctx context.Context, quizID, teacherID uuid.UUID, req I
 			}
 		}
 	}
+	if !s.kinds2 {
+		for i := range parsed {
+			switch parsed[i].Kind {
+			case domain.QuestionCloze, domain.QuestionOrder, domain.QuestionMatch:
+				parsed[i].Problems = appendOnce(parsed[i].Problems, problemKindOff)
+			}
+		}
+	}
 	resp := &ImportResponse{Questions: parsed}
 	if req.DryRun {
 		return resp, nil
@@ -498,12 +515,20 @@ func (s *Service) Import(ctx context.Context, quizID, teacherID uuid.UUID, req I
 	}
 	pos := int16(len(existing))
 	for _, pq := range parsed {
-		qst := &domain.Question{ID: uuid.New(), QuizID: quizID, Body: pq.Body, Position: pos, Points: 1, Kind: pq.Kind}
+		qst := &domain.Question{ID: uuid.New(), QuizID: quizID, Body: pq.Body, Position: pos, Points: QuestionPoints(pq), Kind: pq.Kind}
 		if err := s.repo.CreateQuestion(ctx, qst); err != nil {
 			return nil, fmt.Errorf("quizzes.Import question: %w", err)
 		}
 		for i, o := range pq.Options {
 			opt := &domain.Option{ID: uuid.New(), QuestionID: qst.ID, Body: o.Body, IsCorrect: o.IsCorrect, Position: int16(i)}
+			if o.Blank > 0 {
+				b := int16(o.Blank)
+				opt.Blank = &b
+			}
+			if o.Match != "" {
+				m := o.Match
+				opt.Match = &m
+			}
 			if err := s.repo.CreateOption(ctx, opt); err != nil {
 				return nil, fmt.Errorf("quizzes.Import option: %w", err)
 			}

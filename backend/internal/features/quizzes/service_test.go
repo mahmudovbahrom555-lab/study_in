@@ -2,6 +2,7 @@ package quizzes_test
 
 import (
 	"context"
+	"encoding/json"
 	"sort"
 	"strings"
 	"testing"
@@ -619,6 +620,52 @@ func TestImport_KindsBehindFlag(t *testing.T) {
 	assert.Equal(t, int16(2), *res.Attempt.Score)
 	assert.Equal(t, "go", res.QuestionResults[1].CorrectBody)
 	assert.True(t, res.QuestionResults[1].Answered)
+}
+
+// Волна 1: пропуски и пары дают частичные баллы, максимум — по их числу.
+func TestWave1_PartialScoreEndToEnd(t *testing.T) {
+	ctx := context.Background()
+	text := "1. Fill in:\nI [went] home. It [was] late.\n\n2. Order\nПорядок: I / go / home\n\n3. Pairs\napple = olma\nbook = kitob"
+
+	svc, _, gid := buildSvc()
+	q, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "T", MaxAttempts: 1})
+	dry, err := svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: text, DryRun: true})
+	require.NoError(t, err)
+	for _, pq := range dry.Questions {
+		assert.Equal(t, []string{"kind_off"}, pq.Problems, "без флага quiz_kinds_v2 — %s", pq.Kind)
+	}
+
+	svc.WithKindsV2(true)
+	_, err = svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: text})
+	require.NoError(t, err)
+	_, _ = svc.Publish(ctx, q.ID, teacherID, true)
+	_, qs, opts, err := svc.GetQuiz(ctx, q.ID, teacherID, domain.RoleTeacher)
+	require.NoError(t, err)
+	require.Len(t, qs, 3)
+
+	a, err := svc.StartAttempt(ctx, q.ID, studentID)
+	require.NoError(t, err)
+	assert.Equal(t, int16(5), a.MaxScore, "2 пропуска + порядок + 2 пары")
+
+	words := opts[qs[1].ID]
+	sort.Slice(words, func(i, j int) bool { return words[i].Position < words[j].Position })
+	var order []string
+	for _, o := range words {
+		order = append(order, o.ID.String())
+	}
+	pairs := map[string]string{}
+	for _, o := range opts[qs[2].ID] {
+		pairs[o.ID.String()] = "olma" // верно только для apple
+	}
+	pairsJSON, _ := json.Marshal(pairs)
+	res, err := svc.SubmitAttempt(ctx, a.ID, studentID, quizzes.SubmitAnswersRequest{Answers: map[string]string{
+		qs[0].ID.String(): `["went","is"]`,
+		qs[1].ID.String(): strings.Join(order, ","),
+		qs[2].ID.String(): string(pairsJSON),
+	}})
+	require.NoError(t, err)
+	assert.Equal(t, int16(3), *res.Attempt.Score, "1 пропуск + порядок + 1 пара")
+	assert.Equal(t, "went · was", res.QuestionResults[0].CorrectBody)
 }
 
 func TestImport_RefusesToSaveWithProblems(t *testing.T) {
