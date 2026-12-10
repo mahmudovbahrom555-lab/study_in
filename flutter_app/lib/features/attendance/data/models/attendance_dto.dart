@@ -42,6 +42,7 @@ class AttendanceDto {
     status: json['status'] == null
         ? null
         : AttendanceStatus.fromJson(json['status'] as String),
+    notice: json['notice'] as String?,
   );
 
   Attendance toDomain() => Attendance(

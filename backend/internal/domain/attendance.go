@@ -35,4 +35,6 @@ type RosterEntry struct {
 	AttendanceID *uuid.UUID        `db:"attendance_id"`
 	Status       *AttendanceStatus `db:"status"`
 	Note         *string           `db:"note"`
+	// Notice — ученик сам предупредил на этот день: "late" | "absent".
+	Notice *string `db:"notice"`
 }

@@ -70,10 +70,15 @@ type GroupResponse struct {
 	AbsenceBurns bool `json:"absence_burns"`
 	MemberCount  int  `json:"member_count,omitempty"`
 	// Чат класса (docs/design/CHAT.md): непрочитанные — только в списке своих классов.
-	UnreadCount    int       `json:"unread_count"`
-	ChatTTLSeconds int       `json:"chat_ttl_seconds"`
-	ChatMode       string    `json:"chat_mode"`
-	CreatedAt      time.Time `json:"created_at"`
+	UnreadCount int `json:"unread_count"`
+	// Только в списке «Мои группы»: расписание (ближайший урок на карточке)
+	// и для репетитора — заявки и сданные работы без оценки.
+	Schedule        []domain.ScheduleSlot `json:"schedule,omitempty"`
+	PendingRequests int                   `json:"pending_requests,omitempty"`
+	ToReview        int                   `json:"to_review,omitempty"`
+	ChatTTLSeconds  int                   `json:"chat_ttl_seconds"`
+	ChatMode        string                `json:"chat_mode"`
+	CreatedAt       time.Time             `json:"created_at"`
 }
 
 type MemberResponse struct {

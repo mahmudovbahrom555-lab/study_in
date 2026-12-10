@@ -268,6 +268,22 @@ class _RosterRow extends StatelessWidget {
                         : _statusColor(status),
                   ),
                 ),
+                // Ученик нажал «Опаздываю» / «Не приду» — подсказка, отметку
+                // всё равно ставит репетитор.
+                if (entry.notice != null)
+                  Text(
+                    entry.notice == 'absent'
+                        ? l10n.attNoticeAbsent
+                        : l10n.attNoticeLate,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: _statusColor(
+                        entry.notice == 'absent'
+                            ? AttendanceStatus.absent
+                            : AttendanceStatus.late,
+                      ),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
               ],
             ),
           ),

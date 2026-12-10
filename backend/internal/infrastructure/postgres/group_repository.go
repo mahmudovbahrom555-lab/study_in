@@ -388,6 +388,56 @@ func (r *GroupRepository) DeclineJoinRequest(ctx context.Context, requestID uuid
 	return nil
 }
 
+func (r *GroupRepository) GroupSummaries(ctx context.Context, groupIDs []uuid.UUID) (map[uuid.UUID]*domain.GroupSummary, error) {
+	out := make(map[uuid.UUID]*domain.GroupSummary, len(groupIDs))
+	if len(groupIDs) == 0 {
+		return out, nil
+	}
+	for _, id := range groupIDs {
+		out[id] = &domain.GroupSummary{}
+	}
+	var counts []struct {
+		GroupID  uuid.UUID `db:"group_id"`
+		Requests int       `db:"requests"`
+		Review   int       `db:"review"`
+	}
+	q, args, err := sqlx.In(`
+		SELECT g.id AS group_id,
+		       (SELECT COUNT(*) FROM group_join_requests jr
+		         WHERE jr.group_id = g.id AND jr.status = 'pending') AS requests,
+		       (SELECT COUNT(*) FROM submissions s
+		          JOIN assignments a ON a.id = s.assignment_id
+		         WHERE a.group_id = g.id AND a.deleted_at IS NULL AND s.grade IS NULL) AS review
+		FROM groups g WHERE g.id IN (?)`, groupIDs)
+	if err == nil {
+		err = r.db.SelectContext(ctx, &counts, r.db.Rebind(q), args...)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("GroupRepository.GroupSummaries counts: %w", err)
+	}
+	for _, c := range counts {
+		out[c.GroupID].PendingRequests, out[c.GroupID].ToReview = c.Requests, c.Review
+	}
+	var slots []struct {
+		GroupID uuid.UUID `db:"group_id"`
+		domain.ScheduleSlot
+	}
+	q, args, err = sqlx.In(`
+		SELECT group_id, weekday, to_char(start_time, 'HH24:MI') AS start_time, duration_min
+		FROM group_schedule WHERE group_id IN (?)
+		ORDER BY weekday, start_time`, groupIDs)
+	if err == nil {
+		err = r.db.SelectContext(ctx, &slots, r.db.Rebind(q), args...)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("GroupRepository.GroupSummaries schedule: %w", err)
+	}
+	for _, s := range slots {
+		out[s.GroupID].Schedule = append(out[s.GroupID].Schedule, s.ScheduleSlot)
+	}
+	return out, nil
+}
+
 func (r *GroupRepository) ListSchedule(ctx context.Context, groupID uuid.UUID) ([]domain.ScheduleSlot, error) {
 	var out []domain.ScheduleSlot
 	err := r.db.SelectContext(ctx, &out, `

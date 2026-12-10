@@ -49,6 +49,7 @@ class RosterEntry {
     required this.studentName,
     this.attendanceId,
     this.status,
+    this.notice,
   });
 
   final String studentId;
@@ -56,11 +57,15 @@ class RosterEntry {
   final String? attendanceId;
   final AttendanceStatus? status;
 
+  /// Ученик сам предупредил на этот день: 'late' | 'absent'.
+  final String? notice;
+
   RosterEntry withMark(String? attendanceId, AttendanceStatus? status) =>
       RosterEntry(
         studentId: studentId,
         studentName: studentName,
         attendanceId: attendanceId,
         status: status,
+        notice: notice,
       );
 }

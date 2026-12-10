@@ -535,5 +535,12 @@
   "aiQuizCreate": "Create",
   "errAiLimit": "This month's AI quiz limit is used up. It renews on the 1st.",
   "errAiEmptyDraft": "AI couldn't write a quiz. Make the topic clearer or paste a study text.",
-  "errAiDisabled": "Creating quizzes with AI is unavailable right now."
+  "errAiDisabled": "Creating quizzes with AI is unavailable right now.",
+  "nextLessonAt": "Lesson: {when}",
+  "@nextLessonAt": {"placeholders": {"when": {"type": "String"}}},
+  "groupRequestsCount": "Requests: {count}",
+  "@groupRequestsCount": {"placeholders": {"count": {"type": "int"}}},
+  "attNoticeLate": "Said they'll be late",
+  "attNoticeAbsent": "Said they won't come",
+  "inviteStudents": "Invite students"
 }

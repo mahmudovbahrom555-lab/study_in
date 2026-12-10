@@ -100,6 +100,13 @@ type MyJoinRequest struct {
 
 // ScheduleSlot — урок в расписании группы: день недели (1 — понедельник),
 // время начала «ЧЧ:ММ» по Ташкенту и длительность.
+// GroupSummary — что показать на карточке группы в списке.
+type GroupSummary struct {
+	Schedule        []ScheduleSlot
+	PendingRequests int // заявки, которые ждут репетитора
+	ToReview        int // сданные работы без оценки
+}
+
 type ScheduleSlot struct {
 	Weekday     int    `db:"weekday"      json:"weekday"`
 	StartTime   string `db:"start_time"   json:"start_time"`

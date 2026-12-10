@@ -31,6 +31,9 @@ type Repository interface {
 	IsBanned(ctx context.Context, groupID, userID uuid.UUID) (bool, error)
 
 	ListSchedule(ctx context.Context, groupID uuid.UUID) ([]domain.ScheduleSlot, error)
+	// GroupSummaries — для списка «Мои группы»: расписание каждой группы и
+	// счётчики для репетитора (заявки, работы без оценки). Одним заходом.
+	GroupSummaries(ctx context.Context, groupIDs []uuid.UUID) (map[uuid.UUID]*domain.GroupSummary, error)
 	ReplaceSchedule(ctx context.Context, groupID uuid.UUID, slots []domain.ScheduleSlot) error
 	SearchPublicGroups(ctx context.Context, pattern, username string, limit int) ([]*domain.GroupPreview, error)
 	GetApplicant(ctx context.Context, studentID uuid.UUID) (*domain.Applicant, error)
