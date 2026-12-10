@@ -36,6 +36,14 @@ func (r *FileRepository) Create(ctx context.Context, f *domain.File) error {
 }
 
 // GetByIDs возвращает найденные файлы; отсутствующие ID просто не попадают в ответ.
+// MarkAttached — файл прикреплён (запись к тесту): уборка его не удалит.
+func (r *FileRepository) MarkAttached(ctx context.Context, id uuid.UUID) error {
+	if _, err := r.db.ExecContext(ctx, `UPDATE files SET status = 'attached' WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("FileRepository.MarkAttached: %w", err)
+	}
+	return nil
+}
+
 func (r *FileRepository) GetByIDs(ctx context.Context, ids []uuid.UUID) ([]*domain.File, error) {
 	if len(ids) == 0 {
 		return nil, nil

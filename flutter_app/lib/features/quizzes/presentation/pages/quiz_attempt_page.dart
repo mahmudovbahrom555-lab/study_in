@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../domain/entities/quiz.dart';
 import '../providers/quizzes_provider.dart';
+import '../widgets/quiz_audio_player.dart';
 import 'quiz_result_page.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/error_message.dart';
@@ -207,6 +208,7 @@ class _AttemptScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(attemptProviderFamily(groupId));
+    final audio = quiz.audioUrl;
     final answered = state.answers.length;
     final total = quiz.questions.length;
 
@@ -222,8 +224,13 @@ class _AttemptScreen extends ConsumerWidget {
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: quiz.questions.length,
-        itemBuilder: (_, i) {
+        // Запись к тесту (аудирование) — над вопросами.
+        itemCount: quiz.questions.length + (audio == null ? 0 : 1),
+        itemBuilder: (_, row) {
+          if (audio != null && row == 0) {
+            return QuizAudioPlayer(key: ValueKey(audio), url: audio);
+          }
+          final i = audio == null ? row : row - 1;
           final q = quiz.questions[i];
           return _QuestionCard(
             index: i + 1,
@@ -652,6 +659,8 @@ class _InstantAttemptState extends ConsumerState<_InstantAttempt> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (widget.quiz.audioUrl case final audio?)
+            QuizAudioPlayer(key: ValueKey(audio), url: audio),
           // После проверки ответ не поменять — сервер его уже зафиксировал.
           AbsorbPointer(
             absorbing: feedback != null,

@@ -21,6 +21,11 @@ type CreateQuizRequest struct {
 	InstantFeedback bool `json:"instant_feedback"`
 }
 
+// SetAudioRequest — запись к тесту: id файла с назначением quiz_audio, null — убрать.
+type SetAudioRequest struct {
+	FileID *uuid.UUID `json:"file_id"`
+}
+
 // CheckAnswerRequest — «Проверить» один вопрос по ходу попытки.
 type CheckAnswerRequest struct {
 	QuestionID uuid.UUID `json:"question_id" validate:"required"`
@@ -124,8 +129,10 @@ type QuizResponse struct {
 	CloseAt     *time.Time `json:"close_at"`
 	IsPublished bool       `json:"is_published"`
 	// InstantFeedback — проверять каждый вопрос по ходу (как в Duolingo).
-	InstantFeedback bool               `json:"instant_feedback"`
-	Questions       []QuestionResponse `json:"questions,omitempty"`
+	InstantFeedback bool `json:"instant_feedback"`
+	// AudioURL — временная ссылка на запись к тесту (аудирование).
+	AudioURL  string             `json:"audio_url,omitempty"`
+	Questions []QuestionResponse `json:"questions,omitempty"`
 	// MyAttempts — попытки ученика, который смотрит тест (репетитору не приходит).
 	MyAttempts []AttemptResponse `json:"my_attempts,omitempty"`
 	CreatedAt  time.Time         `json:"created_at"`

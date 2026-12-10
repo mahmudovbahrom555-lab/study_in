@@ -17,6 +17,7 @@ class Quiz {
     this.questions = const [],
     this.myAttempts = const [],
     this.instantFeedback = false,
+    this.audioUrl,
   });
 
   final String id;
@@ -37,6 +38,9 @@ class Quiz {
 
   /// Ответ и пояснение сразу после каждого вопроса (как в Duolingo).
   final bool instantFeedback;
+
+  /// Запись к тесту (аудирование): временная ссылка.
+  final String? audioUrl;
 
   int get attemptsLeft =>
       (maxAttempts - myAttempts.length).clamp(0, maxAttempts);

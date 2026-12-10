@@ -35,6 +35,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 
 			r.Post("/questions", h.addQuestion)
 			r.Post("/import", h.importText)
+			r.Put("/audio", h.setAudio)
 			r.Get("/stats", h.stats)
 			r.Route("/questions/{questionID}", func(r chi.Router) {
 				r.Post("/options", h.addOption)
@@ -146,6 +147,10 @@ func (h *Handler) getQuiz(w http.ResponseWriter, r *http.Request) {
 			qstResp.Options = append(qstResp.Options, or)
 		}
 		resp.Questions = append(resp.Questions, qstResp)
+	}
+	if resp.AudioURL, err = h.svc.AudioURL(r.Context(), q); err != nil {
+		writeServiceError(w, err)
+		return
 	}
 	if role == domain.RoleStudent {
 		// GetQuiz уже проверил, что ученик видит этот тест.
@@ -423,4 +428,28 @@ func (h *Handler) checkAnswer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, item)
+}
+
+// PUT /groups/{groupID}/quizzes/{quizID}/audio — запись к черновику теста.
+func (h *Handler) setAudio(w http.ResponseWriter, r *http.Request) {
+	quizID, ok := parseUUID(w, chi.URLParam(r, "quizID"))
+	if !ok {
+		return
+	}
+	var req SetAudioRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "BAD_REQUEST", "invalid JSON")
+		return
+	}
+	q, err := h.svc.SetAudio(r.Context(), quizID, apimw.UserIDFromCtx(r.Context()), req.FileID)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	resp := quizToResponse(q)
+	if resp.AudioURL, err = h.svc.AudioURL(r.Context(), q); err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, resp)
 }

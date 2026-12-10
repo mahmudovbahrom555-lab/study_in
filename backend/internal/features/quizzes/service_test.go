@@ -177,6 +177,12 @@ func (r *memRepo) ListAttempts(_ context.Context, quizID uuid.UUID, studentID *u
 	sort.Slice(out, func(i, j int) bool { return out[i].StartedAt.Before(out[j].StartedAt) })
 	return out, nil
 }
+func (r *memRepo) SetQuizAudio(_ context.Context, quizID uuid.UUID, fileID *uuid.UUID) error {
+	if q, ok := r.quizzes[quizID]; ok {
+		q.AudioFileID = fileID
+	}
+	return nil
+}
 func (r *memRepo) LockCheck(_ context.Context, attemptID, questionID uuid.UUID, answer string) (string, error) {
 	if r.checks == nil {
 		r.checks = map[[2]uuid.UUID]string{}
@@ -735,6 +741,49 @@ func TestInstantFeedback_LocksCheckedAnswer(t *testing.T) {
 	}})
 	require.NoError(t, err)
 	assert.Equal(t, int16(1), *res.Attempt.Score, "засчитан только q2")
+}
+
+type fakeAudio struct{ files map[uuid.UUID]*domain.File }
+
+func (f fakeAudio) GetFile(_ context.Context, id uuid.UUID) (*domain.File, error) {
+	return f.files[id], nil
+}
+func (f fakeAudio) MarkAttached(_ context.Context, id uuid.UUID) error {
+	f.files[id].Status = domain.FileStatusAttached
+	return nil
+}
+func (f fakeAudio) SignedURL(_ context.Context, file *domain.File) (string, error) {
+	return "https://files/" + file.ID.String(), nil
+}
+
+func TestSetAudio_OwnAudioOnDraftOnly(t *testing.T) {
+	ctx := context.Background()
+	svc, _, gid := buildSvc()
+	mine := &domain.File{ID: uuid.New(), OwnerID: teacherID, Purpose: domain.FilePurposeQuizAudio}
+	homework := &domain.File{ID: uuid.New(), OwnerID: teacherID, Purpose: domain.FilePurposeSubmission}
+	foreign := &domain.File{ID: uuid.New(), OwnerID: uuid.New(), Purpose: domain.FilePurposeQuizAudio}
+	audio := fakeAudio{files: map[uuid.UUID]*domain.File{mine.ID: mine, homework.ID: homework, foreign.ID: foreign}}
+	svc.WithAudio(audio)
+	q, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "Listening", MaxAttempts: 1})
+
+	for _, bad := range []uuid.UUID{homework.ID, foreign.ID, uuid.New()} {
+		_, err := svc.SetAudio(ctx, q.ID, teacherID, &bad)
+		assert.ErrorIs(t, err, domain.ErrValidation)
+	}
+	_, err := svc.SetAudio(ctx, q.ID, uuid.New(), &mine.ID)
+	assert.ErrorIs(t, err, domain.ErrForbidden, "чужой тест")
+
+	got, err := svc.SetAudio(ctx, q.ID, teacherID, &mine.ID)
+	require.NoError(t, err)
+	assert.Equal(t, domain.FileStatusAttached, mine.Status, "уборка не удалит запись")
+	url, err := svc.AudioURL(ctx, got)
+	require.NoError(t, err)
+	assert.Equal(t, "https://files/"+mine.ID.String(), url)
+
+	addQuestionWithCorrectOption(t, svc, q.ID)
+	_, _ = svc.Publish(ctx, q.ID, teacherID, true)
+	_, err = svc.SetAudio(ctx, q.ID, teacherID, nil)
+	assert.ErrorIs(t, err, domain.ErrConflict, "опубликованный тест не меняем")
 }
 
 func TestImport_RefusesToSaveWithProblems(t *testing.T) {

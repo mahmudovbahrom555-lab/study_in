@@ -21,6 +21,58 @@ type Service struct {
 	kinds bool
 	// kinds2 — волна 1 (пропуски, порядок, пары), флаг quiz_kinds_v2.
 	kinds2 bool
+	audio  AudioFiles // nil — аудио к тестам недоступно
+}
+
+// WithAudio подключает записи к тестам (аудирование).
+func (s *Service) WithAudio(a AudioFiles) *Service {
+	s.audio = a
+	return s
+}
+
+var errAudioFile = domain.NewError("AUDIO_FILE_INVALID", "upload an audio file for this quiz first", domain.ErrValidation)
+
+// SetAudio — прикрепить запись к черновику теста (fileID nil — убрать).
+func (s *Service) SetAudio(ctx context.Context, quizID, teacherID uuid.UUID, fileID *uuid.UUID) (*domain.Quiz, error) {
+	q, err := s.ownedQuiz(ctx, quizID, teacherID)
+	if err != nil {
+		return nil, err
+	}
+	if q.IsPublished {
+		return nil, domain.ErrConflict // ученики уже проходят этот тест
+	}
+	if s.audio == nil {
+		return nil, domain.ErrNotFound
+	}
+	if fileID != nil {
+		f, err := s.audio.GetFile(ctx, *fileID)
+		if err != nil {
+			return nil, fmt.Errorf("quizzes.SetAudio file: %w", err)
+		}
+		if f == nil || f.OwnerID != teacherID || f.Purpose != domain.FilePurposeQuizAudio {
+			return nil, errAudioFile
+		}
+		if err := s.audio.MarkAttached(ctx, f.ID); err != nil {
+			return nil, err
+		}
+	}
+	if err := s.repo.SetQuizAudio(ctx, quizID, fileID); err != nil {
+		return nil, err
+	}
+	q.AudioFileID = fileID
+	return q, nil
+}
+
+// AudioURL — временная ссылка на запись теста ("" — записи нет).
+func (s *Service) AudioURL(ctx context.Context, q *domain.Quiz) (string, error) {
+	if q.AudioFileID == nil || s.audio == nil {
+		return "", nil
+	}
+	f, err := s.audio.GetFile(ctx, *q.AudioFileID)
+	if err != nil || f == nil {
+		return "", err
+	}
+	return s.audio.SignedURL(ctx, f)
 }
 
 // WithKindsV2 включает пропуски в тексте, порядок слов и пары при вставке.

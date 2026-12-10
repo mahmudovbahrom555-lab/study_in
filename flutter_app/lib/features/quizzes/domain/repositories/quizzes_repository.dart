@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../entities/quiz.dart';
 
 abstract class QuizzesRepository {
@@ -54,5 +56,14 @@ abstract class QuizzesRepository {
     required String attemptId,
     required String questionId,
     required String answer,
+  });
+
+  /// Загрузить запись и прикрепить к черновику теста; [path] — телефон,
+  /// [bytes] — веб. Без файла — убрать запись.
+  Future<Quiz> setAudio(
+    String quizId, {
+    String? path,
+    Uint8List? bytes,
+    String? name,
   });
 }

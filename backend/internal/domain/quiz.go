@@ -18,10 +18,12 @@ type Quiz struct {
 	CloseAt     *time.Time `db:"close_at"`
 	IsPublished bool       `db:"is_published"`
 	// InstantFeedback — ученик проверяет каждый вопрос по ходу попытки.
-	InstantFeedback bool       `db:"instant_feedback"`
-	CreatedAt       time.Time  `db:"created_at"`
-	UpdatedAt       time.Time  `db:"updated_at"`
-	DeletedAt       *time.Time `db:"deleted_at"`
+	InstantFeedback bool `db:"instant_feedback"`
+	// AudioFileID — запись к тесту (аудирование), файл с назначением quiz_audio.
+	AudioFileID *uuid.UUID `db:"audio_file_id"`
+	CreatedAt   time.Time  `db:"created_at"`
+	UpdatedAt   time.Time  `db:"updated_at"`
+	DeletedAt   *time.Time `db:"deleted_at"`
 }
 
 type Question struct {

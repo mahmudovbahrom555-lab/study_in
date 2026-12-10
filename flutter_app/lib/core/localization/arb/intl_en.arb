@@ -602,5 +602,11 @@
   "@quizPartly": {"placeholders": {"earned": {"type": "int"}, "points": {"type": "int"}}},
   "quizCorrectAnswer": "Right answer: {answer}",
   "@quizCorrectAnswer": {"placeholders": {"answer": {"type": "String"}}},
-  "quizInstantChip": "Instant answers"
+  "quizInstantChip": "Instant answers",
+  "quizAudioPlay": "Play",
+  "quizAudioPause": "Pause",
+  "quizAudioFailed": "Couldn't load the recording. Check the internet and open the quiz again.",
+  "quizHasAudio": "This quiz has a recording — headphones needed",
+  "quizAddAudio": "Add audio (listening)",
+  "quizRemoveAudio": "Remove audio"
 }

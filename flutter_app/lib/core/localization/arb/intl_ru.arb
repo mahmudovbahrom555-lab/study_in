@@ -524,5 +524,11 @@
   "quizWrong": "Неверно",
   "quizPartly": "Частично: {earned} из {points}",
   "quizCorrectAnswer": "Правильный ответ: {answer}",
-  "quizInstantChip": "Ответ сразу"
+  "quizInstantChip": "Ответ сразу",
+  "quizAudioPlay": "Слушать",
+  "quizAudioPause": "Пауза",
+  "quizAudioFailed": "Не удалось загрузить запись. Проверьте интернет и откройте тест снова.",
+  "quizHasAudio": "В тесте есть аудиозапись — нужны наушники",
+  "quizAddAudio": "Добавить аудио (аудирование)",
+  "quizRemoveAudio": "Убрать аудио"
 }

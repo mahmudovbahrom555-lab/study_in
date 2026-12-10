@@ -199,3 +199,43 @@ func TestCleanupPending_RemovesOnlyStaleUnattached(t *testing.T) {
 	assert.Contains(t, repo.files, attached)
 	assert.Len(t, store.objects, 2)
 }
+
+func TestDetect_Audio(t *testing.T) {
+	m4a := append([]byte{0, 0, 0, 0x20}, []byte("ftypM4A \x00\x00\x00\x00")...)
+	wav := append([]byte("RIFF\x24\x00\x00\x00WAVE"), make([]byte, 8)...)
+	cases := []struct {
+		name string
+		data []byte
+		mime string
+	}{
+		{"id3.mp3", append([]byte("ID3\x04\x00"), make([]byte, 20)...), MimeMP3},
+		{"frame.mp3", []byte{0xFF, 0xFB, 0x90, 0x44, 0, 0}, MimeMP3},
+		{"voice.m4a", m4a, MimeM4A},
+		{"a.ogg", []byte("OggS\x00\x02"), MimeOGG},
+		{"a.wav", wav, MimeWAV},
+	}
+	for _, c := range cases {
+		d, ok := detect(c.name, c.data)
+		if !ok || d.mime != c.mime {
+			t.Errorf("%s: %v %q, want %q", c.name, ok, d.mime, c.mime)
+		}
+	}
+}
+
+// Запись к тесту — только звук; сдача ДЗ — без звука.
+func TestUpload_PurposeDecidesTypes(t *testing.T) {
+	svc, _, _ := newSvc()
+	ctx := context.Background()
+	mp3 := append([]byte("ID3\x04\x00"), make([]byte, 64)...)
+	pdf := []byte("%PDF-1.7 hello")
+
+	if _, err := svc.Upload(ctx, uuid.New(), domain.FilePurposeQuizAudio, "l.mp3", bytes.NewReader(mp3)); err != nil {
+		t.Errorf("audio for quiz: %v", err)
+	}
+	if _, err := svc.Upload(ctx, uuid.New(), domain.FilePurposeQuizAudio, "x.pdf", bytes.NewReader(pdf)); err == nil {
+		t.Error("pdf accepted as quiz audio")
+	}
+	if _, err := svc.Upload(ctx, uuid.New(), domain.FilePurposeSubmission, "l.mp3", bytes.NewReader(mp3)); err == nil {
+		t.Error("audio accepted as homework")
+	}
+}

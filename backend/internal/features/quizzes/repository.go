@@ -47,6 +47,7 @@ type Repository interface {
 	// отправке попытки заменяет присланный.
 	LockCheck(ctx context.Context, attemptID, questionID uuid.UUID, answer string) (string, error)
 	LockedAnswers(ctx context.Context, attemptID uuid.UUID) (map[uuid.UUID]string, error)
+	SetQuizAudio(ctx context.Context, quizID uuid.UUID, fileID *uuid.UUID) error
 
 	// Answers
 	SaveAnswers(ctx context.Context, answers []*domain.StudentAnswer) error
@@ -70,4 +71,11 @@ type AnswerObserver interface {
 // pair "generated → published" for quizzes it generated. Fire-and-forget.
 type PublishObserver interface {
 	OnPublish(ctx context.Context, quizID uuid.UUID, final []domain.QuizSnapshotQuestion)
+}
+
+// AudioFiles — записи к тестам в модуле files: найти, прикрепить, ссылка.
+type AudioFiles interface {
+	GetFile(ctx context.Context, id uuid.UUID) (*domain.File, error)
+	MarkAttached(ctx context.Context, id uuid.UUID) error
+	SignedURL(ctx context.Context, f *domain.File) (string, error)
 }
