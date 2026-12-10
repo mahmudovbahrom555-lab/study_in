@@ -17,8 +17,8 @@ class GroupCard extends StatelessWidget {
     final time = DateFormat('HH:mm').format(at);
     final today = DateTime(now.year, now.month, now.day);
     final days = DateTime(at.year, at.month, at.day).difference(today).inDays;
-    if (days == 0) return l10n.dueToday(time);
-    if (days == 1) return l10n.dueTomorrow(time);
+    if (days == 0) return l10n.lessonToday(time);
+    if (days == 1) return l10n.lessonTomorrow(time);
     return '${DateFormat.E(l10n.localeName).format(at)}, $time';
   }
 

@@ -542,5 +542,9 @@
   "@groupRequestsCount": {"placeholders": {"count": {"type": "int"}}},
   "attNoticeLate": "Said they'll be late",
   "attNoticeAbsent": "Said they won't come",
-  "inviteStudents": "Invite students"
+  "inviteStudents": "Invite students",
+  "lessonToday": "today, {time}",
+  "@lessonToday": {"placeholders": {"time": {"type": "String"}}},
+  "lessonTomorrow": "tomorrow, {time}",
+  "@lessonTomorrow": {"placeholders": {"time": {"type": "String"}}}
 }

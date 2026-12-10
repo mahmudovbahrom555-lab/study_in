@@ -479,5 +479,7 @@
   "groupRequestsCount": "Заявки: {count}",
   "attNoticeLate": "Предупредил: опоздает",
   "attNoticeAbsent": "Предупредил: не придёт",
-  "inviteStudents": "Пригласить учеников"
+  "inviteStudents": "Пригласить учеников",
+  "lessonToday": "сегодня, {time}",
+  "lessonTomorrow": "завтра, {time}"
 }
