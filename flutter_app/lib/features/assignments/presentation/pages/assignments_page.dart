@@ -48,9 +48,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
         .isEnabled(Feature.quizzes);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.tabAssignments),
-      ),
+      appBar: AppBar(title: Text(context.l10n.tabAssignments)),
       floatingActionButton: isTeacher
           ? FloatingActionButton(
               tooltip: context.l10n.createAssignment,
