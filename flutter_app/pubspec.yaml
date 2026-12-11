@@ -1,7 +1,7 @@
 name: mamu_learn
 description: Учебная платформа для репетиторов
 publish_to: 'none'
-version: 1.0.3+1
+version: 1.0.4+1
 
 environment:
   sdk: '>=3.10.0 <4.0.0'
