@@ -12,6 +12,7 @@ abstract class QuizzesRepository {
     int? timeLimit,
     int maxAttempts,
     bool instantFeedback,
+    bool shuffle,
   });
   Future<Quiz> publishQuiz(String quizId);
   Future<Quiz> unpublishQuiz(String quizId);

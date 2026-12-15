@@ -61,11 +61,6 @@ func (r *memRepo) ListGroupQuizzes(_ context.Context, groupID uuid.UUID) ([]*dom
 	}
 	return out, nil
 }
-func (r *memRepo) UpdateQuiz(_ context.Context, q *domain.Quiz) error {
-	cp := *q
-	r.quizzes[q.ID] = &cp
-	return nil
-}
 func (r *memRepo) SoftDeleteQuiz(_ context.Context, id uuid.UUID) error {
 	if q, ok := r.quizzes[id]; ok {
 		now := time.Now()

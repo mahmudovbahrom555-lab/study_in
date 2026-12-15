@@ -187,6 +187,7 @@ func (s *Service) CreateQuiz(ctx context.Context, teacherID, groupID uuid.UUID, 
 		IsPublished: false,
 
 		InstantFeedback: req.InstantFeedback,
+		Shuffle:         req.Shuffle,
 		CreatedAt:       now,
 		UpdatedAt:       now,
 	}

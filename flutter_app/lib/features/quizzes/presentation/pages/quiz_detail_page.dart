@@ -106,6 +106,11 @@ class _QuizBody extends ConsumerWidget {
                 avatar: const Icon(LucideIcons.zap, size: 16),
                 label: Text(context.l10n.quizInstantChip),
               ),
+            if (quiz.shuffle)
+              Chip(
+                avatar: const Icon(LucideIcons.shuffle, size: 16),
+                label: Text(context.l10n.quizShuffleChip),
+              ),
             if (quiz.timeLimit != null)
               Chip(
                 avatar: const Icon(LucideIcons.timer, size: 16),

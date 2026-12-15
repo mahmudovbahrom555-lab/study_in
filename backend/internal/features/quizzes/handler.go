@@ -148,6 +148,9 @@ func (h *Handler) getQuiz(w http.ResponseWriter, r *http.Request) {
 		}
 		resp.Questions = append(resp.Questions, qstResp)
 	}
+	if q.Shuffle && !isTeacher {
+		shuffleForStudent(resp.Questions)
+	}
 	if resp.AudioURL, err = h.svc.AudioURL(r.Context(), q); err != nil {
 		writeServiceError(w, err)
 		return
@@ -378,6 +381,26 @@ func (h *Handler) stats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+// shuffleForStudent — свой порядок вопросов и вариантов выбора у каждого
+// ученика (против списывания у соседа). Номера перенумерованы: приложение
+// показывает по ним. Порядок слов, пары и пропуски перемешаны и так или не
+// показывают варианты.
+func shuffleForStudent(qs []QuestionResponse) {
+	rand.Shuffle(len(qs), func(i, j int) { qs[i], qs[j] = qs[j], qs[i] })
+	for i := range qs {
+		qs[i].Position = int16(i)
+		k := qs[i].Kind
+		if k != domain.QuestionSingle && k != domain.QuestionMultiple {
+			continue
+		}
+		opts := qs[i].Options
+		rand.Shuffle(len(opts), func(a, b int) { opts[a], opts[b] = opts[b], opts[a] })
+		for j := range opts {
+			opts[j].Position = int16(j)
+		}
+	}
 }
 
 // studentQuestion готовит вопрос нового вида для ученика так, чтобы из ответа

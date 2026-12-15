@@ -565,5 +565,8 @@
   "quizTimeLeft": "Осталось {time}",
   "@quizTimeLeft": {"placeholders": {"time": {"type": "String"}}},
   "quizTimeUp": "Время вышло — ответы отправлены",
-  "limitRange": "От 1 до 300 минут"
+  "limitRange": "От 1 до 300 минут",
+  "quizShuffle": "Перемешать вопросы и варианты",
+  "quizShuffleHint": "У каждого ученика свой порядок — сложнее списать. Не включайте для аудирования и текста с номерами вопросов.",
+  "quizShuffleChip": "Перемешано"
 }

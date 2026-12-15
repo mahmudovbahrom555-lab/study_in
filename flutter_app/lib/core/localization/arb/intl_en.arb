@@ -649,5 +649,8 @@
   "quizTimeLeft": "{time} left",
   "@quizTimeLeft": {"placeholders": {"time": {"type": "String"}}},
   "quizTimeUp": "Time is up — answers sent",
-  "limitRange": "From 1 to 300 minutes"
+  "limitRange": "From 1 to 300 minutes",
+  "quizShuffle": "Shuffle questions and options",
+  "quizShuffleHint": "Each student gets their own order — harder to copy. Leave off for listening and numbered reading.",
+  "quizShuffleChip": "Shuffled"
 }
