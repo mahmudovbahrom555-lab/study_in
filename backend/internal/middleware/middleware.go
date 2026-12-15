@@ -5,6 +5,7 @@ package middleware
 import (
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5/middleware"
@@ -32,6 +33,22 @@ func Logging(log *slog.Logger) func(http.Handler) http.Handler {
 			)
 		})
 	}
+}
+
+// MaxJSONBody — предел тела обычного запроса. Загрузки (multipart) ставят
+// свой предел сами — по размеру файла.
+const MaxJSONBody = 1 << 20
+
+// LimitBody не даёт прислать тело больше MaxJSONBody: без него один запрос
+// мог занять сколько угодно памяти сервера. Multipart пропускает — у
+// обработчиков загрузки свои лимиты (MaxBytesReader).
+func LimitBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
+			r.Body = http.MaxBytesReader(w, r.Body, MaxJSONBody)
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // Recovery middleware ловит панику и возвращает 500 вместо падения сервера.
