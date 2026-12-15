@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/error_message.dart';
 import '../../../../core/widgets/error_view.dart';
+import '../../../groups/presentation/providers/groups_provider.dart';
 import '../../domain/deck.dart';
 import '../flashcards_providers.dart';
 import 'deck_cards_page.dart';
@@ -12,17 +13,14 @@ import 'study_page.dart';
 
 /// Колоды карточек группы. Ученик учит, репетитор создаёт и видит прогресс.
 class DecksPage extends ConsumerWidget {
-  const DecksPage({super.key, required this.groupId, required this.isOwner});
+  const DecksPage({super.key, required this.groupId});
 
   final String groupId;
-
-  /// Репетитор этой группы. Роль «teacher» не значит «владелец»: репетитор
-  /// может учиться в чужой группе — там он ученик.
-  final bool isOwner;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final isOwner = ref.watch(isGroupOwnerProvider(groupId));
     final decks = ref.watch(decksProvider(groupId));
     return Scaffold(
       appBar: AppBar(title: Text(l10n.decksTitle)),

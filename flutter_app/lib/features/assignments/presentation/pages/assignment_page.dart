@@ -47,8 +47,9 @@ class _AssignmentPageState extends ConsumerState<AssignmentPage> {
         body: const Center(child: CircularProgressIndicator()),
       );
     }
-    final isTeacher = ref.watch(authProvider).user?.role == 'teacher';
-    return isTeacher
+    // Проверяет работы автор задания; остальные — сдают.
+    final isAuthor = ref.watch(authProvider).user?.id == a.teacherId;
+    return isAuthor
         ? ReviewSubmissionsPage(assignment: a)
         : SubmitWorkPage(assignment: a);
   }
