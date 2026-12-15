@@ -373,6 +373,7 @@ class SkillLevelDto {
 class GamificationDto {
   factory GamificationDto.fromJson(Map<String, dynamic> j) => GamificationDto(
     xpTotal: j['xp_total'] as int? ?? 0,
+    xpToday: j['xp_today'] as int? ?? 0,
     streakDays: j['streak_days'] as int? ?? 0,
     longestStreak: j['longest_streak'] as int? ?? 0,
     dailyGoalXp: j['daily_goal_xp'] as int? ?? 50,
@@ -380,18 +381,21 @@ class GamificationDto {
 
   const GamificationDto({
     required this.xpTotal,
+    required this.xpToday,
     required this.streakDays,
     required this.longestStreak,
     required this.dailyGoalXp,
   });
 
   final int xpTotal;
+  final int xpToday;
   final int streakDays;
   final int longestStreak;
   final int dailyGoalXp;
 
   Gamification toDomain() => Gamification(
     xpTotal: xpTotal,
+    xpToday: xpToday,
     streakDays: streakDays,
     longestStreak: longestStreak,
     dailyGoalXp: dailyGoalXp,

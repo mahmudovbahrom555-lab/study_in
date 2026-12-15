@@ -636,5 +636,9 @@
   "gradeGood": "Remember",
   "gradeEasy": "Easy",
   "deckDeleteQ": "Delete the deck?",
-  "deckDeleteBody": "Students' progress on it will be deleted too."
+  "deckDeleteBody": "Students' progress on it will be deleted too.",
+  "xpToday": "Today: {n} XP",
+  "@xpToday": {"placeholders": {"n": {"type": "int"}}},
+  "streakHint": "Take a quiz, review cards or hand in homework — the day counts toward your streak.",
+  "streakTooltip": "Day streak"
 }

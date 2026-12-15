@@ -55,11 +55,12 @@ type MasteryRepository interface {
 	ListWeakTopics(ctx context.Context, studentID uuid.UUID, limit int) ([]*domain.TopicMastery, error)
 }
 
-// GamificationRepository manages XP and streak data.
+// GamificationRepository — очки и серия дней ученика (день — по Ташкенту).
 type GamificationRepository interface {
-	GetOrCreate(ctx context.Context, studentID uuid.UUID) (*domain.StudentGamification, error)
+	// Get — очки и серия на сегодня; ученик без занятий — нули.
+	Get(ctx context.Context, studentID uuid.UUID) (*domain.StudentGamification, error)
+	// AddXP записывает начисление и продлевает серию — одной транзакцией.
 	AddXP(ctx context.Context, studentID uuid.UUID, amount int, reason string) error
-	UpdateStreak(ctx context.Context, studentID uuid.UUID) error
 }
 
 // TopicRepository manages topic tag lookups/creation.

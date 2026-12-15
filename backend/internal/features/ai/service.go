@@ -551,14 +551,13 @@ func (s *Service) GetJob(ctx context.Context, id uuid.UUID) (*domain.AIJob, erro
 // ─── Gamification ─────────────────────────────────────────────────────────────
 
 func (s *Service) GetGamification(ctx context.Context, studentID uuid.UUID) (*domain.StudentGamification, error) {
-	return s.gamif.GetOrCreate(ctx, studentID)
+	return s.gamif.Get(ctx, studentID)
 }
 
+// AwardXP — очки за занятие: тест, карточки, домашнее задание. Любое
+// занятие засчитывает день в серию — и тест без единого верного ответа.
 func (s *Service) AwardXP(ctx context.Context, studentID uuid.UUID, amount int, reason string) error {
-	if err := s.gamif.AddXP(ctx, studentID, amount, reason); err != nil {
-		return err
-	}
-	return s.gamif.UpdateStreak(ctx, studentID)
+	return s.gamif.AddXP(ctx, studentID, amount, reason)
 }
 
 // ─── Spaced repetition ────────────────────────────────────────────────────────
@@ -584,15 +583,6 @@ func (s *Service) RecordAnswer(ctx context.Context, studentID, topicID uuid.UUID
 	m.TotalCount++
 	sm2.Update(m, correct, quality)
 
-	xpAmount := domain.XPQuizCorrect
-	acc := float64(m.CorrectCount) / float64(m.TotalCount)
-	if acc < 0.6 {
-		xpAmount = domain.XPWeakTopicCorrect // bonus for practicing weak topics
-	}
-	if correct {
-		_ = s.AwardXP(ctx, studentID, xpAmount, "quiz_correct")
-	}
-
 	return s.mastery.UpsertMastery(ctx, m)
 }
 
@@ -601,7 +591,7 @@ func (s *Service) GetReviewQueue(ctx context.Context, studentID uuid.UUID) ([]*d
 }
 
 // OnAnswer implements quizzes.AnswerObserver — called after each quiz answer to
-// update SM-2 mastery and award XP. Errors are logged, not propagated (fire-and-forget).
+// update SM-2 mastery. Errors are logged, not propagated (fire-and-forget).
 func (s *Service) OnAnswer(ctx context.Context, studentID, questionID uuid.UUID, correct bool) {
 	topicIDs, err := s.topics.GetTopicsByQuestion(ctx, questionID)
 	if err != nil {

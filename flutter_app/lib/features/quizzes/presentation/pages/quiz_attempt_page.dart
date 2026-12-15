@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../domain/entities/quiz.dart';
+import '../../../ai/presentation/providers/ai_insights_provider.dart';
 import '../providers/quizzes_provider.dart';
 import '../widgets/quiz_audio_player.dart';
 import 'quiz_result_page.dart';
@@ -76,6 +77,7 @@ class _QuizAttemptPageState extends ConsumerState<QuizAttemptPage> {
         .read(attemptProviderFamily(widget.groupId).notifier)
         .submit(widget.quizId);
     if (result != null && mounted) {
+      ref.invalidate(gamificationProvider); // очки за верные ответы
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => QuizResultPage(result: result)),
       );

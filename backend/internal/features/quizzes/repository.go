@@ -61,7 +61,7 @@ type GroupChecker interface {
 }
 
 // AnswerObserver receives quiz answer events so the AI layer can update
-// spaced-repetition state (SM-2) and award XP without coupling the two packages.
+// spaced-repetition state (SM-2) without coupling the two packages.
 // Called fire-and-forget after each submission — errors are logged, not returned.
 type AnswerObserver interface {
 	OnAnswer(ctx context.Context, studentID, questionID uuid.UUID, correct bool)
@@ -71,6 +71,11 @@ type AnswerObserver interface {
 // pair "generated → published" for quizzes it generated. Fire-and-forget.
 type PublishObserver interface {
 	OnPublish(ctx context.Context, quizID uuid.UUID, final []domain.QuizSnapshotQuestion)
+}
+
+// XPAwarder — очки ученику за занятие (модуль ai): засчитывает день в серию.
+type XPAwarder interface {
+	AwardXP(ctx context.Context, studentID uuid.UUID, amount int, reason string) error
 }
 
 // AudioFiles — записи к тестам в модуле files: найти, прикрепить, ссылка.

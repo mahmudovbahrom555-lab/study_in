@@ -12,6 +12,7 @@ import '../../../../core/utils/due_format.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/error_message.dart';
 import '../../../../core/widgets/error_view.dart';
+import '../../../ai/presentation/providers/ai_insights_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/homework_draft_store.dart';
 import '../../domain/entities/assignment.dart';
@@ -277,6 +278,7 @@ class _SubmitWorkPageState extends ConsumerState<SubmitWorkPage> {
             fileIds: ids,
           );
       ref.read(assignmentsProvider(_a.groupId).notifier).load();
+      ref.invalidate(gamificationProvider); // очки за сдачу в срок
       await _drafts.clear(_draftKey);
       if (!mounted) return;
       ScaffoldMessenger.of(

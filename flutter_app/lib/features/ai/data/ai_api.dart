@@ -32,12 +32,12 @@ class AiApi {
     String questionId, {
     required bool accepted,
   }) => _dio.post<void>(
-    '/questions/$questionId/feedback',
+    '/ai/questions/$questionId/feedback',
     data: {'accepted': accepted},
   );
 
   Future<({double rate, int total})> myAcceptanceRate() async {
-    final resp = await _dio.get<Map<String, dynamic>>('/me/acceptance-rate');
+    final resp = await _dio.get<Map<String, dynamic>>('/ai/me/acceptance-rate');
     final d = resp.data!['data'] as Map<String, dynamic>;
     return (
       rate: (d['acceptance_rate'] as num).toDouble(),
@@ -46,7 +46,9 @@ class AiApi {
   }
 
   Future<TeacherGenerationStatsDto> generationStats() async {
-    final resp = await _dio.get<Map<String, dynamic>>('/me/generation-stats');
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '/ai/me/generation-stats',
+    );
     return TeacherGenerationStatsDto.fromJson(
       resp.data!['data'] as Map<String, dynamic>,
     );
@@ -57,13 +59,13 @@ class AiApi {
     required String status,
     String action = '',
   }) => _dio.post<void>(
-    '/recommendations/$recId/action',
+    '/ai/recommendations/$recId/action',
     data: {'status': status, 'action': action},
   );
 
   Future<String> explainRecommendation(String recId) async {
     final resp = await _dio.get<Map<String, dynamic>>(
-      '/recommendations/$recId/explain',
+      '/ai/recommendations/$recId/explain',
     );
     return (resp.data!['data'] as Map<String, dynamic>)['explanation']
             as String? ??
@@ -71,7 +73,7 @@ class AiApi {
   }
 
   Future<GamificationDto> myGamification() async {
-    final resp = await _dio.get<Map<String, dynamic>>('/me/gamification');
+    final resp = await _dio.get<Map<String, dynamic>>('/ai/me/gamification');
     return GamificationDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
   }
 }

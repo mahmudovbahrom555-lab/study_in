@@ -6,6 +6,7 @@ import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/error_message.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../domain/deck.dart';
+import '../../../ai/presentation/providers/ai_insights_provider.dart';
 import '../flashcards_providers.dart';
 
 /// Заучивание: слово → «Показать ответ» → самооценка. «Не помню» ставит
@@ -60,6 +61,8 @@ class _StudyPageState extends ConsumerState<StudyPage> {
         _done++;
         _shown = false;
       });
+      // Первая карточка засчитывает день в серию, последняя — итог очков.
+      if (_done == 1 || queue.isEmpty) ref.invalidate(gamificationProvider);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(

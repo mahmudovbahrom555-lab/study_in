@@ -106,23 +106,17 @@ type TopicMastery struct {
 	UpdatedAt        time.Time `db:"updated_at"`
 }
 
+// StudentGamification — очки и серия ученика. XPToday и StreakDays — на
+// сегодня по Ташкенту: репозиторий обнуляет их, если день прошёл без занятий.
 type StudentGamification struct {
-	StudentID        uuid.UUID  `db:"student_id"`
-	XPTotal          int        `db:"xp_total"`
-	XPToday          int        `db:"xp_today"`
-	DailyGoalXP      int        `db:"daily_goal_xp"`
-	StreakDays       int        `db:"streak_days"`
-	LongestStreak    int        `db:"longest_streak"`
-	LastActivityDate *time.Time `db:"last_activity_date"`
-	UpdatedAt        time.Time  `db:"updated_at"`
-}
-
-type XPEvent struct {
-	ID        uuid.UUID `db:"id"`
-	StudentID uuid.UUID `db:"student_id"`
-	Amount    int       `db:"amount"`
-	Reason    string    `db:"reason"`
-	CreatedAt time.Time `db:"created_at"`
+	StudentID        uuid.UUID  `db:"student_id" json:"student_id"`
+	XPTotal          int        `db:"xp_total" json:"xp_total"`
+	XPToday          int        `db:"xp_today" json:"xp_today"`
+	DailyGoalXP      int        `db:"daily_goal_xp" json:"daily_goal_xp"`
+	StreakDays       int        `db:"streak_days" json:"streak_days"`
+	LongestStreak    int        `db:"longest_streak" json:"longest_streak"`
+	LastActivityDate *time.Time `db:"last_activity_date" json:"last_activity_date"`
+	UpdatedAt        time.Time  `db:"updated_at" json:"updated_at"`
 }
 
 type SkillAssessment struct {
@@ -320,16 +314,11 @@ type SkillLevel struct {
 	LastAssessed time.Time `json:"last_assessed"`
 }
 
-// XP award constants (Duolingo-style).
+// Очки за занятия.
 const (
-	XPQuizCorrect       = 10
-	XPWeakTopicCorrect  = 20
-	XPAssignmentOnTime  = 15
-	XPWritingChecked    = 25
-	XPSpeakingCompleted = 30
-	XPStreakBonus7Days  = 100
-	XPDailyGoalReached  = 50
-	XPPerfectScore      = 50
+	XPQuizCorrect      = 10 // верный ответ в тесте
+	XPCardReviewed     = 2  // карточка, которой пришёл срок
+	XPAssignmentOnTime = 15 // домашнее задание сдано в срок
 )
 
 // ConsentEvent is an immutable record of a user granting or revoking consent.

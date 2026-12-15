@@ -562,3 +562,32 @@ func TestEvents_AssignmentSubmitGrade(t *testing.T) {
 		"title": "Essay", "score": "90/100", "group_id": links["group_id"], "assignment_id": links["assignment_id"],
 	}}, rec.events[2])
 }
+
+type memXP struct{ total int }
+
+func (m *memXP) AwardXP(_ context.Context, _ uuid.UUID, amount int, _ string) error {
+	m.total += amount
+	return nil
+}
+
+// Очки — за первую сдачу в срок: ни за опоздание, ни за пересдачу.
+func TestSubmit_XPOnTimeOnce(t *testing.T) {
+	ctx := context.Background()
+	svc, _, gid := buildSvc()
+	xp := &memXP{}
+	svc.WithXP(xp)
+
+	future, past := time.Now().Add(time.Hour), time.Now().Add(-time.Hour)
+	onTime, err := svc.CreateAssignment(ctx, teacherID, gid, assignments.CreateAssignmentRequest{Title: "A", DueDate: &future})
+	require.NoError(t, err)
+	late, err := svc.CreateAssignment(ctx, teacherID, gid, assignments.CreateAssignmentRequest{Title: "B", DueDate: &past})
+	require.NoError(t, err)
+
+	_, err = svc.Submit(ctx, onTime.ID, studentID, withComment())
+	require.NoError(t, err)
+	_, err = svc.Submit(ctx, onTime.ID, studentID, withComment()) // пересдача
+	require.NoError(t, err)
+	_, err = svc.Submit(ctx, late.ID, studentID, withComment())
+	require.NoError(t, err)
+	assert.Equal(t, domain.XPAssignmentOnTime, xp.total)
+}

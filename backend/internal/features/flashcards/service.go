@@ -6,6 +6,7 @@ package flashcards
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"math/rand/v2"
 	"strings"
 	"time"
@@ -50,13 +51,25 @@ type GroupChecker interface {
 	GetMember(ctx context.Context, groupID, userID uuid.UUID) (*domain.GroupMember, error)
 }
 
+// XPAwarder — очки ученику за занятие (модуль ai): засчитывает день в серию.
+type XPAwarder interface {
+	AwardXP(ctx context.Context, studentID uuid.UUID, amount int, reason string) error
+}
+
 // newPerSession — сколько новых слов за один подход: больше — не запомнится.
 const newPerSession = 20
 
 type Service struct {
 	repo   Repository
 	groups GroupChecker
+	xp     XPAwarder // nil — без очков
 	now    func() time.Time
+}
+
+// WithXP начисляет ученику очки за карточки, которым пришёл срок.
+func (s *Service) WithXP(x XPAwarder) *Service {
+	s.xp = x
+	return s
 }
 
 func NewService(repo Repository, groups GroupChecker) *Service {
@@ -244,13 +257,22 @@ func (s *Service) Review(ctx context.Context, groupID, deckID, studentID, cardID
 	if err != nil {
 		return nil, err
 	}
+	now := s.now()
 	r := newReview(cardID, studentID)
 	if prev != nil {
 		r = *prev
 	}
-	r = next(r, g, s.now())
+	// Очки — за новую карточку или ту, которой пришёл срок: повторять одну и
+	// ту же раньше срока ради очков бессмысленно.
+	due := prev == nil || !prev.DueAt.After(now)
+	r = next(r, g, now)
 	if err := s.repo.SaveReview(ctx, &r); err != nil {
 		return nil, err
+	}
+	if due && s.xp != nil {
+		if err := s.xp.AwardXP(ctx, studentID, domain.XPCardReviewed, "card"); err != nil {
+			slog.WarnContext(ctx, "award xp failed", slog.String("reason", "card"), slog.Any("err", err))
+		}
 	}
 	return &r, nil
 }

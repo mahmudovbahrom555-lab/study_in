@@ -92,7 +92,8 @@ func (r *InsightsRepository) ClassInsights(ctx context.Context, groupID uuid.UUI
 		    gm.student_id,
 		    u.name,
 		    COALESCE(sg.xp_total, 0)        AS xp_total,
-		    COALESCE(sg.streak_days, 0)     AS streak_days,
+		    CASE WHEN sg.last_activity_date >= `+tashkentToday+` - 1
+		         THEN sg.streak_days ELSE 0 END AS streak_days,
 		    sg.last_activity_date
 		FROM group_members gm
 		JOIN users u ON u.id = gm.student_id
@@ -257,7 +258,7 @@ func (r *InsightsRepository) StudentProgress(ctx context.Context, groupID, stude
 	// Gamification.
 	var g domain.StudentGamification
 	if err := r.db.GetContext(ctx, &g,
-		`SELECT * FROM student_gamification WHERE student_id=$1`, studentID); err == nil {
+		`SELECT `+gamificationColumns+` FROM student_gamification WHERE student_id=$1`, studentID); err == nil {
 		out.Gamification = &g
 	}
 

@@ -46,6 +46,7 @@ final generationStatsProvider = FutureProvider<TeacherGenerationStats>((ref) {
 });
 
 // ─── Student gamification (XP + streak) ──────────────────────────────────────
+// Сбрасывать (ref.invalidate) после того, что даёт очки: тест, карточки, ДЗ.
 
 final gamificationProvider = FutureProvider<Gamification>((ref) {
   return ref.watch(aiRepositoryProvider).myGamification();

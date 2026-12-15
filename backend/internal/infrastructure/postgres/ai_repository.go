@@ -314,48 +314,68 @@ func NewAIGamificationRepository(db *sqlx.DB) *AIGamificationRepository {
 	return &AIGamificationRepository{db: db}
 }
 
-func (r *AIGamificationRepository) GetOrCreate(ctx context.Context, studentID uuid.UUID) (*domain.StudentGamification, error) {
-	_, err := r.db.ExecContext(ctx,
-		`INSERT INTO student_gamification (student_id) VALUES ($1) ON CONFLICT DO NOTHING`, studentID)
+// tashkentToday — сегодняшняя дата по Ташкенту: день серии кончается в
+// полночь у ученика, а не у сервера.
+const tashkentToday = `(NOW() AT TIME ZONE 'Asia/Tashkent')::date`
+
+// gamificationColumns — student_gamification на сегодня: очки за день
+// обнуляются наутро, серия — если вчера занятий не было.
+const gamificationColumns = `student_id, xp_total, daily_goal_xp, longest_streak,
+	last_activity_date, updated_at,
+	CASE WHEN last_activity_date = ` + tashkentToday + ` THEN xp_today ELSE 0 END AS xp_today,
+	CASE WHEN last_activity_date >= ` + tashkentToday + ` - 1 THEN streak_days ELSE 0 END AS streak_days`
+
+// defaultDailyGoalXP — как DEFAULT daily_goal_xp в миграции 011.
+const defaultDailyGoalXP = 50
+
+func (r *AIGamificationRepository) Get(ctx context.Context, studentID uuid.UUID) (*domain.StudentGamification, error) {
+	var g domain.StudentGamification
+	err := r.db.GetContext(ctx, &g,
+		`SELECT `+gamificationColumns+` FROM student_gamification WHERE student_id=$1`, studentID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return &domain.StudentGamification{StudentID: studentID, DailyGoalXP: defaultDailyGoalXP}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
-	var g domain.StudentGamification
-	err = r.db.GetContext(ctx, &g, `SELECT * FROM student_gamification WHERE student_id=$1`, studentID)
-	return &g, err
+	return &g, nil
 }
 
 func (r *AIGamificationRepository) AddXP(ctx context.Context, studentID uuid.UUID, amount int, reason string) error {
-	_, err := r.db.ExecContext(ctx,
-		`INSERT INTO xp_events (id, student_id, amount, reason) VALUES (gen_random_uuid(),$1,$2,$3)`,
-		studentID, amount, reason)
+	tx, err := r.db.BeginTxx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	_, err = r.db.ExecContext(ctx,
-		`UPDATE student_gamification SET xp_total=xp_total+$1, xp_today=xp_today+$1, updated_at=NOW()
-		 WHERE student_id=$2`, amount, studentID)
-	return err
-}
-
-func (r *AIGamificationRepository) UpdateStreak(ctx context.Context, studentID uuid.UUID) error {
-	today := time.Now().Format("2006-01-02")
-	_, err := r.db.ExecContext(ctx, `
-		UPDATE student_gamification SET
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO xp_events (student_id, amount, reason) VALUES ($1,$2,$3)`,
+		studentID, amount, reason); err != nil {
+		return err
+	}
+	// Вчера были занятия — серия растёт; сегодня уже были — не меняется;
+	// иначе начинается заново. Одна строка UPSERT — без гонки двух запросов.
+	if _, err := tx.ExecContext(ctx, `
+		WITH d AS (SELECT `+tashkentToday+` AS today)
+		INSERT INTO student_gamification AS g
+		    (student_id, xp_total, xp_today, streak_days, longest_streak, last_activity_date)
+		SELECT $1, $2, $2, 1, 1, today FROM d
+		ON CONFLICT (student_id) DO UPDATE SET
+		    xp_total = g.xp_total + $2,
+		    xp_today = CASE WHEN g.last_activity_date = EXCLUDED.last_activity_date
+		                    THEN g.xp_today + $2 ELSE $2 END,
 		    streak_days = CASE
-		        WHEN last_activity_date = $2::date - interval '1 day' THEN streak_days + 1
-		        WHEN last_activity_date = $2::date THEN streak_days
-		        ELSE 1
-		    END,
-		    longest_streak = GREATEST(longest_streak,
-		        CASE
-		            WHEN last_activity_date = $2::date - interval '1 day' THEN streak_days + 1
-		            ELSE 1
-		        END),
-		    last_activity_date = $2::date,
-		    updated_at = NOW()
-		WHERE student_id = $1`, studentID, today)
-	return err
+		        WHEN g.last_activity_date = EXCLUDED.last_activity_date THEN g.streak_days
+		        WHEN g.last_activity_date = EXCLUDED.last_activity_date - 1 THEN g.streak_days + 1
+		        ELSE 1 END,
+		    longest_streak = GREATEST(g.longest_streak, CASE
+		        WHEN g.last_activity_date = EXCLUDED.last_activity_date THEN g.streak_days
+		        WHEN g.last_activity_date = EXCLUDED.last_activity_date - 1 THEN g.streak_days + 1
+		        ELSE 1 END),
+		    last_activity_date = EXCLUDED.last_activity_date,
+		    updated_at = NOW()`, studentID, amount); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // ─── AITopicRepository ────────────────────────────────────────────────────────

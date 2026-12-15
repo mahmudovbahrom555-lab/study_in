@@ -3,6 +3,7 @@ package quizzes
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -22,6 +23,13 @@ type Service struct {
 	// kinds2 — волна 1 (пропуски, порядок, пары), флаг quiz_kinds_v2.
 	kinds2 bool
 	audio  AudioFiles // nil — аудио к тестам недоступно
+	xp     XPAwarder  // nil — без очков
+}
+
+// WithXP начисляет ученику очки за верные ответы в завершённом тесте.
+func (s *Service) WithXP(x XPAwarder) *Service {
+	s.xp = x
+	return s
 }
 
 // WithAudio подключает записи к тестам (аудирование).
@@ -431,7 +439,7 @@ func (s *Service) SubmitAttempt(ctx context.Context, attemptID, studentID uuid.U
 		resultItems = append(resultItems, item)
 	}
 
-	// Notify AI layer for SM-2 / XP updates (fire-and-forget, non-blocking).
+	// Notify AI layer for SM-2 updates (fire-and-forget, non-blocking).
 	if s.observer != nil {
 		for _, item := range resultItems {
 			if item.Answered {
@@ -450,10 +458,29 @@ func (s *Service) SubmitAttempt(ctx context.Context, attemptID, studentID uuid.U
 		return nil, fmt.Errorf("quizzes.SubmitAttempt finish: %w", err)
 	}
 
+	s.awardQuizXP(ctx, attempt.StudentID, resultItems)
+
 	attempt.Score = &score
 	now := time.Now()
 	attempt.FinishedAt = &now
 	return &SubmitAttemptResult{Attempt: attempt, QuestionResults: resultItems}, nil
+}
+
+// awardQuizXP — очки за верные ответы; день засчитывается и без них.
+// Ошибка не мешает сдать тест.
+func (s *Service) awardQuizXP(ctx context.Context, studentID uuid.UUID, items []QuizResultItem) {
+	if s.xp == nil {
+		return
+	}
+	correct := 0
+	for _, it := range items {
+		if it.IsCorrect {
+			correct++
+		}
+	}
+	if err := s.xp.AwardXP(ctx, studentID, correct*domain.XPQuizCorrect, "quiz"); err != nil {
+		slog.WarnContext(ctx, "award xp failed", slog.String("reason", "quiz"), slog.Any("err", err))
+	}
 }
 
 // gradeQuestion проверяет ответ на один вопрос: одинаково для «Проверить»
