@@ -36,24 +36,6 @@ class AiApi {
     data: {'accepted': accepted},
   );
 
-  Future<({double rate, int total})> myAcceptanceRate() async {
-    final resp = await _dio.get<Map<String, dynamic>>('/ai/me/acceptance-rate');
-    final d = resp.data!['data'] as Map<String, dynamic>;
-    return (
-      rate: (d['acceptance_rate'] as num).toDouble(),
-      total: d['total_questions'] as int,
-    );
-  }
-
-  Future<TeacherGenerationStatsDto> generationStats() async {
-    final resp = await _dio.get<Map<String, dynamic>>(
-      '/ai/me/generation-stats',
-    );
-    return TeacherGenerationStatsDto.fromJson(
-      resp.data!['data'] as Map<String, dynamic>,
-    );
-  }
-
   Future<void> recordRecommendationAction(
     String recId, {
     required String status,

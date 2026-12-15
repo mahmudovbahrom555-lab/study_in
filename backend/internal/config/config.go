@@ -60,10 +60,6 @@ type ServerConfig struct {
 	AllowedOrigins []string
 }
 
-func (s ServerConfig) IsDevelopment() bool {
-	return s.Env == "development"
-}
-
 func (s ServerConfig) IsProduction() bool {
 	return s.Env == "production"
 }

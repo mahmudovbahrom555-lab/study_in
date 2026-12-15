@@ -107,19 +107,6 @@ func (m *mockSessionRepo) CreateSession(_ context.Context, s *domain.AISession) 
 func (m *mockSessionRepo) GetSession(_ context.Context, id uuid.UUID) (*domain.AISession, error) {
 	return m.sessions[id], nil
 }
-func (m *mockSessionRepo) ListUserSessions(_ context.Context, userID uuid.UUID) ([]*domain.AISession, error) {
-	var out []*domain.AISession
-	for _, s := range m.sessions {
-		if s.UserID == userID {
-			out = append(out, s)
-		}
-	}
-	return out, nil
-}
-func (m *mockSessionRepo) DeleteSession(_ context.Context, id uuid.UUID) error {
-	delete(m.sessions, id)
-	return nil
-}
 func (m *mockSessionRepo) AddMessage(_ context.Context, msg *domain.AIMessage) error {
 	msg.ID = uuid.New()
 	m.messages = append(m.messages, msg)
@@ -215,9 +202,6 @@ type mockTopicRepo struct{}
 
 func (m *mockTopicRepo) UpsertTopic(_ context.Context, name string, subject *string) (*domain.TopicTag, error) {
 	return &domain.TopicTag{ID: uuid.New(), Name: name, Subject: subject}, nil
-}
-func (m *mockTopicRepo) GetTopic(_ context.Context, id uuid.UUID) (*domain.TopicTag, error) {
-	return &domain.TopicTag{ID: id}, nil
 }
 func (m *mockTopicRepo) GetTopicsByQuestion(_ context.Context, _ uuid.UUID) ([]uuid.UUID, error) {
 	return nil, nil

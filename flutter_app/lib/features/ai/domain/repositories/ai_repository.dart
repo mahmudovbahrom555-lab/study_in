@@ -7,8 +7,6 @@ abstract class AiRepository {
     String questionId, {
     required bool accepted,
   });
-  Future<({double rate, int total})> myAcceptanceRate();
-  Future<TeacherGenerationStats> generationStats();
   Future<void> recordRecommendationAction(
     String recId, {
     required String status,
