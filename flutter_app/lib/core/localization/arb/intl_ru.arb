@@ -556,5 +556,8 @@
   "xpToday": "Сегодня: {n} XP",
   "@xpToday": {"placeholders": {"n": {"type": "int"}}},
   "streakHint": "Пройдите тест, повторите карточки или сдайте задание — день засчитается в серию.",
-  "streakTooltip": "Серия дней"
+  "streakTooltip": "Серия дней",
+  "deckSkipped": "Не поняли строк: {count} — нужен вид «слово = перевод»",
+  "@deckSkipped": {"placeholders": {"count": {"type": "int"}}},
+  "errDeckEmpty": "Не нашли ни одного слова. Пишите по одному на строке: apple = яблоко"
 }
