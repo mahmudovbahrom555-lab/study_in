@@ -51,18 +51,16 @@ QuestionResult _qResult({
 // QuizResultPage читает геймификацию из API: подменяем её на «вечную загрузку»,
 // чтобы тест не ходил в сеть и проверял только результат теста.
 Widget _wrap(Widget child) => ProviderScope(
-  overrides: [
-    gamificationProvider.overrideWith(
-      (ref) => Completer<Gamification>().future,
-    ),
-  ],
-  child: MaterialApp(
-    locale: const Locale('ru'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: child,
-  ),
-);
+      overrides: [
+        gamificationProvider.overrideWith((ref) => Completer<Gamification>().future),
+      ],
+      child: MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: child,
+      ),
+    );
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -105,9 +103,7 @@ void main() {
       expect(find.text('80%'), findsOneWidget);
     });
 
-    testWidgets('shows "+80 XP" for score=8 (xpEarned = score * 10)', (
-      tester,
-    ) async {
+    testWidgets('shows "+80 XP" for score=8 (xpEarned = score * 10)', (tester) async {
       await tester.pumpWidget(_wrap(QuizResultPage(result: result80pct)));
       expect(find.text('+80 XP'), findsOneWidget);
     });
