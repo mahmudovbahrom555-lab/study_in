@@ -38,6 +38,7 @@ class QuizzesRepositoryImpl implements QuizzesRepository {
     int? timeLimit,
     int maxAttempts = 1,
     bool instantFeedback = false,
+    bool shuffle = false,
   }) async {
     _currentGroupId = groupId;
     final dto = await _api.createQuiz(
@@ -47,6 +48,7 @@ class QuizzesRepositoryImpl implements QuizzesRepository {
       timeLimit: timeLimit,
       maxAttempts: maxAttempts,
       instantFeedback: instantFeedback,
+      shuffle: shuffle,
     );
     return dto.toDomain();
   }

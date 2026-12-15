@@ -10,6 +10,7 @@ class CreateQuizSheet extends StatefulWidget {
     int maxAttempts,
     int? timeLimit,
     bool instantFeedback,
+    bool shuffle,
   })
   onSubmit;
 
@@ -26,6 +27,10 @@ class _CreateQuizSheetState extends State<CreateQuizSheet> {
 
   /// По умолчанию включено: разбор сразу учит сильнее, чем оценка в конце.
   bool _instant = true;
+
+  /// По умолчанию выключено: в аудировании и тексте с номерами вопросов
+  /// порядок важен.
+  bool _shuffle = false;
 
   @override
   void dispose() {
@@ -48,6 +53,7 @@ class _CreateQuizSheetState extends State<CreateQuizSheet> {
       maxAttempts: attempts,
       timeLimit: timeLimit,
       instantFeedback: _instant,
+      shuffle: _shuffle,
     );
     Navigator.of(context).pop();
   }
@@ -131,6 +137,13 @@ class _CreateQuizSheetState extends State<CreateQuizSheet> {
               subtitle: Text(context.l10n.quizInstantFeedbackHint),
               value: _instant,
               onChanged: (v) => setState(() => _instant = v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.l10n.quizShuffle),
+              subtitle: Text(context.l10n.quizShuffleHint),
+              value: _shuffle,
+              onChanged: (v) => setState(() => _shuffle = v),
             ),
             const SizedBox(height: 20),
             FilledButton(onPressed: _submit, child: Text(context.l10n.create)),

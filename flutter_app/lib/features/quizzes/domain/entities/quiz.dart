@@ -17,6 +17,7 @@ class Quiz {
     this.questions = const [],
     this.myAttempts = const [],
     this.instantFeedback = false,
+    this.shuffle = false,
     this.audioUrl,
   });
 
@@ -38,6 +39,9 @@ class Quiz {
 
   /// Ответ и пояснение сразу после каждого вопроса (как в Duolingo).
   final bool instantFeedback;
+
+  /// У каждого ученика свой порядок вопросов и вариантов (сервер перемешивает).
+  final bool shuffle;
 
   /// Запись к тесту (аудирование): временная ссылка.
   final String? audioUrl;

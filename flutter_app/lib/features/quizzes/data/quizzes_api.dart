@@ -33,6 +33,7 @@ class QuizzesApi {
     int? timeLimit,
     int maxAttempts = 1,
     bool instantFeedback = false,
+    bool shuffle = false,
   }) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/groups/$groupId/quizzes',
@@ -42,6 +43,7 @@ class QuizzesApi {
         if (timeLimit != null) 'time_limit': timeLimit,
         'max_attempts': maxAttempts,
         'instant_feedback': instantFeedback,
+        'shuffle': shuffle,
       },
     );
     return QuizDto.fromJson(resp.data!['data'] as Map<String, dynamic>);

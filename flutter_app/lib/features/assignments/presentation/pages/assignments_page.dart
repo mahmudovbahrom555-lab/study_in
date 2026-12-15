@@ -159,6 +159,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
               int maxAttempts = 1,
               int? timeLimit,
               bool instantFeedback = false,
+              bool shuffle = false,
             }) async {
               final quiz = await ref
                   .read(quizzesProvider(groupId).notifier)
@@ -168,6 +169,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
                     maxAttempts: maxAttempts,
                     timeLimit: timeLimit,
                     instantFeedback: instantFeedback,
+                    shuffle: shuffle,
                   );
               if (quiz != null) router.push(Routes.quiz(groupId, quiz.id));
             },
