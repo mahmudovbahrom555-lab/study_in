@@ -19,6 +19,8 @@ type Quiz struct {
 	IsPublished bool       `db:"is_published"`
 	// InstantFeedback — ученик проверяет каждый вопрос по ходу попытки.
 	InstantFeedback bool `db:"instant_feedback"`
+	// Shuffle — у каждого ученика свой порядок вопросов и вариантов.
+	Shuffle bool `db:"shuffle"`
 	// AudioFileID — запись к тесту (аудирование), файл с назначением quiz_audio.
 	AudioFileID *uuid.UUID `db:"audio_file_id"`
 	CreatedAt   time.Time  `db:"created_at"`

@@ -25,8 +25,8 @@ func NewQuizRepository(db *sqlx.DB) quizzes.Repository {
 
 func (r *QuizRepository) CreateQuiz(ctx context.Context, q *domain.Quiz) error {
 	_, err := r.db.NamedExecContext(ctx, `
-		INSERT INTO quizzes (id, group_id, teacher_id, title, description, time_limit, max_attempts, open_at, close_at, is_published, instant_feedback, created_at, updated_at)
-		VALUES (:id, :group_id, :teacher_id, :title, :description, :time_limit, :max_attempts, :open_at, :close_at, :is_published, :instant_feedback, :created_at, :updated_at)`, q)
+		INSERT INTO quizzes (id, group_id, teacher_id, title, description, time_limit, max_attempts, open_at, close_at, is_published, instant_feedback, shuffle, created_at, updated_at)
+		VALUES (:id, :group_id, :teacher_id, :title, :description, :time_limit, :max_attempts, :open_at, :close_at, :is_published, :instant_feedback, :shuffle, :created_at, :updated_at)`, q)
 	if err != nil {
 		return fmt.Errorf("QuizRepository.CreateQuiz: %w", err)
 	}

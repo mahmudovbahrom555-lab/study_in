@@ -19,6 +19,8 @@ type CreateQuizRequest struct {
 	CloseAt     *time.Time `json:"close_at"`
 	// InstantFeedback — ответ и пояснение сразу после каждого вопроса.
 	InstantFeedback bool `json:"instant_feedback"`
+	// Shuffle — свой порядок вопросов и вариантов у каждого ученика.
+	Shuffle bool `json:"shuffle"`
 }
 
 // SetAudioRequest — запись к тесту: id файла с назначением quiz_audio, null — убрать.
@@ -130,6 +132,7 @@ type QuizResponse struct {
 	IsPublished bool       `json:"is_published"`
 	// InstantFeedback — проверять каждый вопрос по ходу (как в Duolingo).
 	InstantFeedback bool `json:"instant_feedback"`
+	Shuffle         bool `json:"shuffle"`
 	// AudioURL — временная ссылка на запись к тесту (аудирование).
 	AudioURL  string             `json:"audio_url,omitempty"`
 	Questions []QuestionResponse `json:"questions,omitempty"`
@@ -166,6 +169,7 @@ func quizToResponse(q *domain.Quiz) QuizResponse {
 		CreatedAt:   q.CreatedAt,
 
 		InstantFeedback: q.InstantFeedback,
+		Shuffle:         q.Shuffle,
 	}
 }
 
