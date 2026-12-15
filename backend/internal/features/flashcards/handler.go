@@ -34,6 +34,7 @@ type deckResponse struct {
 	ID        uuid.UUID     `json:"id"`
 	Title     string        `json:"title"`
 	Cards     int           `json:"cards"`
+	Skipped   int           `json:"skipped,omitempty"` // только при создании: строки, которые не поняли
 	CreatedAt time.Time     `json:"created_at"`
 	Student   *StudentStats `json:"student,omitempty"`
 	Teacher   *TeacherStats `json:"teacher,omitempty"`
@@ -94,12 +95,12 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, domain.ErrValidation)
 		return
 	}
-	d, n, err := h.svc.CreateDeck(r.Context(), groupID, apimw.UserIDFromCtx(r.Context()), req.Title, req.Text)
+	c, err := h.svc.CreateDeck(r.Context(), groupID, apimw.UserIDFromCtx(r.Context()), req.Title, req.Text)
 	if err != nil {
 		response.Error(w, err)
 		return
 	}
-	response.Created(w, deckResponse{ID: d.ID, Title: d.Title, Cards: n, CreatedAt: d.CreatedAt})
+	response.Created(w, deckResponse{ID: c.Deck.ID, Title: c.Deck.Title, Cards: c.Cards, Skipped: c.Skipped, CreatedAt: c.Deck.CreatedAt})
 }
 
 // GET .../decks/{deckID}/cards — все карточки колоды.

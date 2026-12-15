@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/error_message.dart';
 import '../../../../core/widgets/error_view.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/deck.dart';
 import '../flashcards_providers.dart';
 import 'deck_cards_page.dart';
@@ -13,18 +12,21 @@ import 'study_page.dart';
 
 /// Колоды карточек группы. Ученик учит, репетитор создаёт и видит прогресс.
 class DecksPage extends ConsumerWidget {
-  const DecksPage({super.key, required this.groupId});
+  const DecksPage({super.key, required this.groupId, required this.isOwner});
 
   final String groupId;
+
+  /// Репетитор этой группы. Роль «teacher» не значит «владелец»: репетитор
+  /// может учиться в чужой группе — там он ученик.
+  final bool isOwner;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final isTeacher = ref.watch(authProvider).user?.role == 'teacher';
     final decks = ref.watch(decksProvider(groupId));
     return Scaffold(
       appBar: AppBar(title: Text(l10n.decksTitle)),
-      floatingActionButton: isTeacher
+      floatingActionButton: isOwner
           ? FloatingActionButton(
               tooltip: l10n.deckCreate,
               onPressed: () => showModalBottomSheet<void>(
@@ -47,7 +49,7 @@ class DecksPage extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  isTeacher ? l10n.decksEmptyTeacher : l10n.decksEmpty,
+                  isOwner ? l10n.decksEmptyTeacher : l10n.decksEmpty,
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -61,7 +63,7 @@ class DecksPage extends ConsumerWidget {
               itemBuilder: (_, i) => _DeckTile(
                 deck: list[i],
                 groupId: groupId,
-                isTeacher: isTeacher,
+                isTeacher: isOwner,
               ),
             ),
           );
@@ -156,13 +158,20 @@ class _CreateDeckSheetState extends ConsumerState<_CreateDeckSheet> {
     final l10n = context.l10n;
     setState(() => _busy = true);
     try {
-      final d = await ref
+      final r = await ref
           .read(flashcardsApiProvider)
           .create(widget.groupId, _title.text.trim(), _text.text);
       ref.invalidate(decksProvider(widget.groupId));
       navigator.pop();
+      final created = l10n.deckCreated(r.deck.cards);
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.deckCreated(d.cards))),
+        SnackBar(
+          content: Text(
+            r.skipped == 0
+                ? created
+                : '$created\n${l10n.deckSkipped(r.skipped)}',
+          ),
+        ),
       );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
@@ -182,40 +191,47 @@ class _CreateDeckSheetState extends ConsumerState<_CreateDeckSheet> {
         16,
         MediaQuery.viewInsetsOf(context).bottom + 16,
       ),
-      child: ListView(
-        shrinkWrap: true,
-        children: [
-          Text(l10n.deckCreate, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _title,
-            decoration: InputDecoration(
-              labelText: l10n.deckTitle,
-              hintText: l10n.deckTitleHint,
-              border: const OutlineInputBorder(),
+      // Полоса прокрутки — только у поля слов: две рядом путали (отзыв 2026-12-15).
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Text(
+              l10n.deckCreate,
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _text,
-            minLines: 6,
-            maxLines: 14,
-            decoration: InputDecoration(
-              labelText: l10n.deckWords,
-              hintText: 'apple = olma\nbook = kitob\nwater = suv',
-              helperText: l10n.deckWordsHint,
-              helperMaxLines: 3,
-              border: const OutlineInputBorder(),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _title,
+              decoration: InputDecoration(
+                labelText: l10n.deckTitle,
+                hintText: l10n.deckTitleHint,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (_) => setState(() {}),
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _busy || !ready ? null : _save,
-            child: Text(l10n.save),
-          ),
-        ],
+            const SizedBox(height: 12),
+            TextField(
+              controller: _text,
+              minLines: 6,
+              maxLines: 14,
+              decoration: InputDecoration(
+                labelText: l10n.deckWords,
+                hintText: 'apple = olma\nbook = kitob\nwater = suv',
+                helperText: l10n.deckWordsHint,
+                helperMaxLines: 3,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _busy || !ready ? null : _save,
+              child: Text(l10n.save),
+            ),
+          ],
+        ),
       ),
     );
   }

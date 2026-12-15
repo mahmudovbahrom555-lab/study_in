@@ -640,5 +640,8 @@
   "xpToday": "Today: {n} XP",
   "@xpToday": {"placeholders": {"n": {"type": "int"}}},
   "streakHint": "Take a quiz, review cards or hand in homework — the day counts toward your streak.",
-  "streakTooltip": "Day streak"
+  "streakTooltip": "Day streak",
+  "deckSkipped": "Lines not understood: {count} — use «word = translation»",
+  "@deckSkipped": {"placeholders": {"count": {"type": "int"}}},
+  "errDeckEmpty": "No words found. Write one per line: apple = olma"
 }

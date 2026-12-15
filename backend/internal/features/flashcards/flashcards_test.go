@@ -52,10 +52,15 @@ func TestNext_Schedule(t *testing.T) {
 }
 
 func TestParseDeck(t *testing.T) {
-	got := parseDeck("1. apple = olma\n2) book — kitob\n- water - suv\n10 apples = 10 ta olma\nno separator here\napple = olma (again)\n\n  cat=mushuk")
-	want := []parsedCard{{"apple", "olma"}, {"book", "kitob"}, {"water", "suv"}, {"10 apples", "10 ta olma"}}
+	got, skipped := parseDeck("1. apple = olma\n2) book — kitob\n- water - suv\n10 apples = 10 ta olma\nno separator here\napple = olma (again)\n\n  cat=mushuk\napple= яблоко\ndog\tit\nwell-known word")
+	// «apple= яблоко» — повтор apple, пропущен молча; «cat=mushuk» и табуляция —
+	// карточки (так вставляют из заметок и Excel); тире без пробелов — не разделитель.
+	want := []parsedCard{{"apple", "olma"}, {"book", "kitob"}, {"water", "suv"}, {"10 apples", "10 ta olma"}, {"cat", "mushuk"}, {"dog", "it"}}
 	if len(got) != len(want) {
 		t.Fatalf("got %+v", got)
+	}
+	if skipped != 2 { // «no separator here», «well-known word»
+		t.Errorf("skipped %d, want 2", skipped)
 	}
 	for i := range want {
 		if got[i] != want[i] {
@@ -187,16 +192,17 @@ func TestService_TutorCreatesStudentLearns(t *testing.T) {
 	now := time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC)
 	svc.now = func() time.Time { return now }
 
-	if _, _, err := svc.CreateDeck(ctx, g.ID, student, "Food", "apple = olma"); !errors.Is(err, domain.ErrForbidden) {
+	if _, err := svc.CreateDeck(ctx, g.ID, student, "Food", "apple = olma"); !errors.Is(err, domain.ErrForbidden) {
 		t.Errorf("student created a deck: %v", err)
 	}
-	if _, _, err := svc.CreateDeck(ctx, g.ID, teacher, "Food", "nothing useful"); !errors.Is(err, domain.ErrValidation) {
+	if _, err := svc.CreateDeck(ctx, g.ID, teacher, "Food", "nothing useful"); !errors.Is(err, domain.ErrValidation) {
 		t.Errorf("empty deck: %v", err)
 	}
-	d, n, err := svc.CreateDeck(ctx, g.ID, teacher, "Food", "apple = olma\nbread = non")
-	if err != nil || n != 2 {
-		t.Fatalf("create: %v %d", err, n)
+	c, err := svc.CreateDeck(ctx, g.ID, teacher, "Food", "apple = olma\nbread = non")
+	if err != nil || c.Cards != 2 {
+		t.Fatalf("create: %v %+v", err, c)
 	}
+	d := c.Deck
 	if _, err := svc.Study(ctx, g.ID, d.ID, outsider); !errors.Is(err, domain.ErrForbidden) {
 		t.Errorf("outsider studies: %v", err)
 	}
@@ -248,10 +254,11 @@ func TestService_XPOnlyForDueCards(t *testing.T) {
 	svc := NewService(repo, memGroups{group: g, members: map[uuid.UUID]bool{student: true}}).WithXP(xp)
 	now := time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC)
 	svc.now = func() time.Time { return now }
-	d, _, err := svc.CreateDeck(ctx, g.ID, teacher, "Food", "apple = olma")
+	c, err := svc.CreateDeck(ctx, g.ID, teacher, "Food", "apple = olma")
 	if err != nil {
 		t.Fatal(err)
 	}
+	d := c.Deck
 	card := repo.cards[0]
 
 	review := func() *domain.CardReview {

@@ -121,7 +121,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
           _GroupInfoCard(group: group, isOwner: isOwner),
           ScheduleCard(group: group, isOwner: isOwner),
           const Divider(height: 1),
-          _QuickActions(groupId: widget.groupId, isTeacher: isTeacher),
+          _QuickActions(groupId: widget.groupId, isOwner: isOwner),
           const Divider(height: 1),
           if (isOwner) JoinRequestsSection(groupId: widget.groupId),
           Padding(
@@ -291,15 +291,15 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
 // ─── Quick action buttons ─────────────────────────────────────────────────────
 
 class _QuickActions extends ConsumerWidget {
-  const _QuickActions({required this.groupId, required this.isTeacher});
+  const _QuickActions({required this.groupId, required this.isOwner});
 
   final String groupId;
-  final bool isTeacher;
+  final bool isOwner;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(remoteConfigProvider);
-    final role = isTeacher ? 'teacher' : 'student';
+    final role = isOwner ? 'teacher' : 'student';
     // Порядок — по частоте: посещаемость и ДЗ отмечают каждое занятие.
     final tiles = [
       _ActionTile(
@@ -319,7 +319,7 @@ class _QuickActions extends ConsumerWidget {
           label: context.l10n.decksTitle,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => DecksPage(groupId: groupId),
+              builder: (_) => DecksPage(groupId: groupId, isOwner: isOwner),
             ),
           ),
         ),
@@ -333,7 +333,7 @@ class _QuickActions extends ConsumerWidget {
         label: context.l10n.tabFeed,
         onTap: () => context.push(Routes.groupFeed(groupId)),
       ),
-      if (isTeacher && config.isEnabled(Feature.reports))
+      if (isOwner && config.isEnabled(Feature.reports))
         _ActionTile(
           icon: LucideIcons.triangleAlert,
           label: context.l10n.tabRisks,

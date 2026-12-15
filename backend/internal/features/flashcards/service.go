@@ -119,22 +119,30 @@ func (s *Service) deckIn(ctx context.Context, groupID, deckID, userID uuid.UUID)
 	return d, owner, nil
 }
 
+// CreatedDeck — новая колода: сколько карточек вошло и сколько строк текста
+// не удалось понять.
+type CreatedDeck struct {
+	Deck    *domain.Deck
+	Cards   int
+	Skipped int
+}
+
 // CreateDeck — колода из текста: строки «слово = перевод».
-func (s *Service) CreateDeck(ctx context.Context, groupID, teacherID uuid.UUID, title, text string) (*domain.Deck, int, error) {
+func (s *Service) CreateDeck(ctx context.Context, groupID, teacherID uuid.UUID, title, text string) (*CreatedDeck, error) {
 	owner, err := s.access(ctx, groupID, teacherID)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	if !owner {
-		return nil, 0, domain.ErrForbidden
+		return nil, domain.ErrForbidden
 	}
-	parsed := parseDeck(text)
+	parsed, skipped := parseDeck(text)
 	if len(parsed) == 0 {
-		return nil, 0, errNoCards
+		return nil, errNoCards
 	}
 	title = strings.TrimSpace(title)
 	if title == "" {
-		return nil, 0, domain.NewError("VALIDATION", "title is required", domain.ErrValidation)
+		return nil, domain.NewError("VALIDATION", "title is required", domain.ErrValidation)
 	}
 	d := &domain.Deck{ID: uuid.New(), GroupID: groupID, TeacherID: teacherID, Title: title, CreatedAt: s.now()}
 	cards := make([]*domain.Card, len(parsed))
@@ -142,9 +150,9 @@ func (s *Service) CreateDeck(ctx context.Context, groupID, teacherID uuid.UUID, 
 		cards[i] = &domain.Card{ID: uuid.New(), DeckID: d.ID, Front: p.front, Back: p.back, Position: i}
 	}
 	if err := s.repo.CreateDeck(ctx, d, cards); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
-	return d, len(cards), nil
+	return &CreatedDeck{Deck: d, Cards: len(cards), Skipped: skipped}, nil
 }
 
 // DeckView — колода в списке: число карточек и статистика по роли.

@@ -18,12 +18,18 @@ class FlashcardsApi {
   }
 
   /// Колода из текста: строки «слово = перевод».
-  Future<Deck> create(String groupId, String title, String text) async {
+  /// Новая колода и число строк текста, которые сервер не понял.
+  Future<({Deck deck, int skipped})> create(
+    String groupId,
+    String title,
+    String text,
+  ) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       _decks(groupId),
       data: {'title': title, 'text': text},
     );
-    return Deck.fromJson(resp.data!['data'] as Map<String, dynamic>);
+    final j = resp.data!['data'] as Map<String, dynamic>;
+    return (deck: Deck.fromJson(j), skipped: j['skipped'] as int? ?? 0);
   }
 
   Future<List<FlashCard>> _cards(String path) async {
