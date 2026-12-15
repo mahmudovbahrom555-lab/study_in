@@ -138,6 +138,7 @@ class QuizAttempt {
     required this.startedAt,
     this.finishedAt,
     this.score,
+    this.secondsLeft,
   });
 
   factory QuizAttempt.fromJson(Map<String, dynamic> j) => QuizAttempt(
@@ -159,6 +160,9 @@ class QuizAttempt {
   final DateTime startedAt;
   final DateTime? finishedAt;
   final int? score;
+
+  /// Сколько секунд осталось при старте — по часам сервера; null — без лимита.
+  final int? secondsLeft;
 
   bool get isFinished => finishedAt != null;
 

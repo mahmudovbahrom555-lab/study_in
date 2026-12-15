@@ -258,7 +258,12 @@ func (h *Handler) startAttempt(w http.ResponseWriter, r *http.Request) {
 		writeServiceError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, attemptToResponse(a))
+	resp := attemptToResponse(a)
+	if resp.SecondsLeft, err = h.svc.AttemptSecondsLeft(r.Context(), a); err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, resp)
 }
 
 func (h *Handler) submitAttempt(w http.ResponseWriter, r *http.Request) {
