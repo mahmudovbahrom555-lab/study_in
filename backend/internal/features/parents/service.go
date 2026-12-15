@@ -171,10 +171,21 @@ func (s *Service) ChildSummary(ctx context.Context, parentID, studentID uuid.UUI
 	if err != nil {
 		return nil, err
 	}
+	teacherIDs := make([]uuid.UUID, len(gs))
+	for i, g := range gs {
+		teacherIDs[i] = g.TeacherID
+	}
+	contacts, err := s.repo.TeacherContacts(ctx, teacherIDs)
+	if err != nil {
+		return nil, fmt.Errorf("parents.ChildSummary teachers: %w", err)
+	}
 	out := make([]GroupSummaryResponse, 0, len(gs))
 	monthAgo := now.AddDate(0, 0, -30)
 	for _, g := range gs {
 		sum := GroupSummaryResponse{GroupID: g.ID, Name: g.Name, Subject: g.Subject}
+		if c, ok := contacts[g.TeacherID]; ok {
+			sum.Teacher = &c
+		}
 		if sum.Schedule, err = s.groupMember.ListSchedule(ctx, g.ID); err != nil {
 			return nil, fmt.Errorf("parents.ChildSummary schedule: %w", err)
 		}

@@ -92,6 +92,25 @@ func (r *ParentRepository) ClaimDigest(ctx context.Context, parentID, studentID 
 	return n == 1, nil
 }
 
+func (r *ParentRepository) TeacherContacts(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]parents.TeacherContact, error) {
+	out := map[uuid.UUID]parents.TeacherContact{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	q, args, err := sqlx.In(`SELECT id, name, phone FROM users WHERE id IN (?) AND deleted_at IS NULL`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("TeacherContacts: %w", err)
+	}
+	var rows []parents.TeacherContact
+	if err := r.db.SelectContext(ctx, &rows, r.db.Rebind(q), args...); err != nil {
+		return nil, fmt.Errorf("TeacherContacts: %w", err)
+	}
+	for _, c := range rows {
+		out[c.ID] = c
+	}
+	return out, nil
+}
+
 func (r *ParentRepository) ListParents(ctx context.Context, studentID uuid.UUID) ([]*domain.ParentLink, error) {
 	var links []*domain.ParentLink
 	err := r.db.SelectContext(ctx, &links,
