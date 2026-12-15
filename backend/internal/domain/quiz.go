@@ -12,7 +12,7 @@ type Quiz struct {
 	TeacherID   uuid.UUID  `db:"teacher_id"`
 	Title       string     `db:"title"`
 	Description *string    `db:"description"`
-	TimeLimit   *int       `db:"time_limit"`
+	TimeLimit   *int       `db:"time_limit"` // минуты на попытку; nil — без лимита
 	MaxAttempts int16      `db:"max_attempts"`
 	OpenAt      *time.Time `db:"open_at"`
 	CloseAt     *time.Time `db:"close_at"`

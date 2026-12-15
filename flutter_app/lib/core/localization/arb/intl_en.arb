@@ -645,5 +645,9 @@
   "@deckSkipped": {"placeholders": {"count": {"type": "int"}}},
   "errDeckEmpty": "No words found. Write one per line: apple = olma",
   "tutorName": "Tutor: {name}",
-  "@tutorName": {"placeholders": {"name": {"type": "String"}}}
+  "@tutorName": {"placeholders": {"name": {"type": "String"}}},
+  "quizTimeLeft": "{time} left",
+  "@quizTimeLeft": {"placeholders": {"time": {"type": "String"}}},
+  "quizTimeUp": "Time is up — answers sent",
+  "limitRange": "From 1 to 300 minutes"
 }

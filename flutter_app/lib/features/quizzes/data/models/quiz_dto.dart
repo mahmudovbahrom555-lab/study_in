@@ -188,6 +188,7 @@ class QuizAttemptDto {
         ? DateTime.parse(json['finished_at'] as String)
         : null,
     score: json['score'] as int?,
+    secondsLeft: json['seconds_left'] as int?,
   );
 
   const QuizAttemptDto({
@@ -198,6 +199,7 @@ class QuizAttemptDto {
     required this.startedAt,
     this.finishedAt,
     this.score,
+    this.secondsLeft,
   });
 
   final String id;
@@ -207,6 +209,7 @@ class QuizAttemptDto {
   final DateTime startedAt;
   final DateTime? finishedAt;
   final int? score;
+  final int? secondsLeft;
 
   QuizAttempt toDomain() => QuizAttempt(
     id: id,
@@ -216,6 +219,7 @@ class QuizAttemptDto {
     startedAt: startedAt,
     finishedAt: finishedAt,
     score: score,
+    secondsLeft: secondsLeft,
   );
 }
 

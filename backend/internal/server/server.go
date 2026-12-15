@@ -222,6 +222,7 @@ func (s *Server) setupRouter() {
 	quizService := quizzes.NewService(quizRepo, groupRepo, nil).
 		WithKinds(slices.Contains(s.cfg.App.Features, "quiz_kinds")).
 		WithKindsV2(slices.Contains(s.cfg.App.Features, "quiz_kinds_v2")).
+		WithTimer(slices.Contains(s.cfg.App.Features, "quiz_timer")).
 		WithAudio(quizAudioAdapter{repo: fileRepo, svc: s.filesSvc})
 	quizHandler := quizzes.NewHandler(quizService)
 

@@ -112,6 +112,15 @@ class _CreateQuizSheetState extends State<CreateQuizSheet> {
                       labelText: context.l10n.limitMinutes,
                     ),
                     keyboardType: TextInputType.number,
+                    // Пусто — без лимита; иначе минуты, как проверяет сервер.
+                    validator: (v) {
+                      final t = v?.trim() ?? '';
+                      if (t.isEmpty) return null;
+                      final n = int.tryParse(t);
+                      return n == null || n < 1 || n > 300
+                          ? context.l10n.limitRange
+                          : null;
+                    },
                   ),
                 ),
               ],

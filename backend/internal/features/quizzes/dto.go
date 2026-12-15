@@ -13,7 +13,7 @@ import (
 type CreateQuizRequest struct {
 	Title       string     `json:"title"        validate:"required,min=2,max=300"`
 	Description *string    `json:"description"`
-	TimeLimit   *int       `json:"time_limit"`
+	TimeLimit   *int       `json:"time_limit"   validate:"omitempty,min=1,max=300"` // минуты
 	MaxAttempts int16      `json:"max_attempts" validate:"min=1,max=10"`
 	OpenAt      *time.Time `json:"open_at"`
 	CloseAt     *time.Time `json:"close_at"`
@@ -35,7 +35,7 @@ type CheckAnswerRequest struct {
 type UpdateQuizRequest struct {
 	Title       *string    `json:"title"        validate:"omitempty,min=2,max=300"`
 	Description *string    `json:"description"`
-	TimeLimit   *int       `json:"time_limit"`
+	TimeLimit   *int       `json:"time_limit"   validate:"omitempty,min=1,max=300"` // минуты
 	MaxAttempts *int16     `json:"max_attempts" validate:"omitempty,min=1,max=10"`
 	OpenAt      *time.Time `json:"open_at"`
 	CloseAt     *time.Time `json:"close_at"`
@@ -146,6 +146,9 @@ type AttemptResponse struct {
 	FinishedAt *time.Time `json:"finished_at"`
 	Score      *int16     `json:"score"`
 	MaxScore   int16      `json:"max_score"`
+	// SecondsLeft — сколько осталось по часам сервера (часы телефона могут
+	// врать); только у начатой попытки теста с лимитом.
+	SecondsLeft *int `json:"seconds_left,omitempty"`
 }
 
 func quizToResponse(q *domain.Quiz) QuizResponse {

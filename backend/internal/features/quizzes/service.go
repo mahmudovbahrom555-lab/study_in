@@ -23,7 +23,11 @@ type Service struct {
 	// kinds2 — волна 1 (пропуски, порядок, пары), флаг quiz_kinds_v2.
 	kinds2 bool
 	audio  AudioFiles // nil — аудио к тестам недоступно
-	xp     XPAwarder  // nil — без очков
+	// timer — лимит времени строгий: после срока ответы не принимаются.
+	// Флаг quiz_timer: включать, когда приложение с отсчётом есть в Play,
+	// иначе ученик со старой версией не видит таймер и теряет ответы.
+	timer bool
+	xp    XPAwarder // nil — без очков
 }
 
 // WithXP начисляет ученику очки за верные ответы в завершённом тесте.
@@ -81,6 +85,52 @@ func (s *Service) AudioURL(ctx context.Context, q *domain.Quiz) (string, error) 
 		return "", err
 	}
 	return s.audio.SignedURL(ctx, f)
+}
+
+// AttemptSecondsLeft — остаток времени попытки по часам сервера; nil — без лимита.
+func (s *Service) AttemptSecondsLeft(ctx context.Context, a *domain.QuizAttempt) (*int, error) {
+	q, err := s.repo.GetQuizByID(ctx, a.QuizID)
+	if err != nil {
+		return nil, fmt.Errorf("quizzes.AttemptSecondsLeft: %w", err)
+	}
+	if q == nil {
+		return nil, nil
+	}
+	return SecondsLeft(q, a, time.Now()), nil
+}
+
+// WithTimer делает лимит времени строгим (флаг quiz_timer).
+func (s *Service) WithTimer(on bool) *Service {
+	s.timer = on
+	return s
+}
+
+// timeGrace — запас после срока: ответы, отправленные в последнюю секунду,
+// успевают дойти по медленному интернету.
+const timeGrace = time.Minute
+
+// deadline — до какого момента идёт попытка; ok=false — лимита нет.
+func deadline(q *domain.Quiz, a *domain.QuizAttempt) (at time.Time, ok bool) {
+	if q.TimeLimit == nil || *q.TimeLimit <= 0 {
+		return time.Time{}, false
+	}
+	return a.StartedAt.Add(time.Duration(*q.TimeLimit) * time.Minute), true
+}
+
+// SecondsLeft — сколько секунд осталось у попытки; nil — лимита нет.
+func SecondsLeft(q *domain.Quiz, a *domain.QuizAttempt, now time.Time) *int {
+	end, ok := deadline(q, a)
+	if !ok {
+		return nil
+	}
+	left := max(0, int(end.Sub(now).Seconds()))
+	return &left
+}
+
+// timeIsUp — срок вышел (с запасом), и лимит строгий.
+func (s *Service) timeIsUp(q *domain.Quiz, a *domain.QuizAttempt, now time.Time) bool {
+	end, ok := deadline(q, a)
+	return s.timer && ok && now.After(end.Add(timeGrace))
 }
 
 // WithKindsV2 включает пропуски в тексте, порядок слов и пары при вставке.
@@ -405,6 +455,15 @@ func (s *Service) SubmitAttempt(ctx context.Context, attemptID, studentID uuid.U
 	if attempt.FinishedAt != nil {
 		return nil, domain.ErrConflict // already submitted
 	}
+	q, err := s.repo.GetQuizByID(ctx, attempt.QuizID)
+	if err != nil {
+		return nil, fmt.Errorf("quizzes.SubmitAttempt quiz: %w", err)
+	}
+	// После срока присланное не считается: иначе лимит обходится, если
+	// не нажимать «Сдать». Остаются ответы, проверенные по ходу («ответ сразу»).
+	if q != nil && s.timeIsUp(q, attempt, time.Now()) {
+		req.Answers = nil
+	}
 
 	questions, err := s.repo.ListQuestions(ctx, attempt.QuizID)
 	if err != nil {
@@ -530,6 +589,9 @@ func gradeQuestion(attemptID uuid.UUID, qst *domain.Question, opts []*domain.Opt
 
 var errNoInstantFeedback = domain.NewError("NO_INSTANT_FEEDBACK", "this quiz shows answers only at the end", domain.ErrForbidden)
 
+// errTimeUp — лимит времени вышел: проверять ответы больше нельзя, только сдать.
+var errTimeUp = domain.NewError("TIME_UP", "time is up", domain.ErrConflict)
+
 // CheckAnswer — «Проверить» один вопрос по ходу попытки (тест с ответом
 // сразу). Первый проверенный ответ фиксируется: повторная проверка вернёт
 // его же, а при отправке попытки он заменит присланный.
@@ -553,6 +615,9 @@ func (s *Service) CheckAnswer(ctx context.Context, attemptID, studentID uuid.UUI
 	}
 	if q == nil || !q.InstantFeedback {
 		return nil, errNoInstantFeedback
+	}
+	if s.timeIsUp(q, attempt, time.Now()) {
+		return nil, errTimeUp
 	}
 	qst, err := s.repo.GetQuestion(ctx, req.QuestionID)
 	if err != nil {

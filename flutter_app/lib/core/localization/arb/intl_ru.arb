@@ -561,5 +561,9 @@
   "@deckSkipped": {"placeholders": {"count": {"type": "int"}}},
   "errDeckEmpty": "Не нашли ни одного слова. Пишите по одному на строке: apple = яблоко",
   "tutorName": "Репетитор: {name}",
-  "@tutorName": {"placeholders": {"name": {"type": "String"}}}
+  "@tutorName": {"placeholders": {"name": {"type": "String"}}},
+  "quizTimeLeft": "Осталось {time}",
+  "@quizTimeLeft": {"placeholders": {"time": {"type": "String"}}},
+  "quizTimeUp": "Время вышло — ответы отправлены",
+  "limitRange": "От 1 до 300 минут"
 }

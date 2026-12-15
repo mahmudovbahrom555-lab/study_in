@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../domain/entities/quiz.dart';
 import '../../../ai/presentation/providers/ai_insights_provider.dart';
 import '../providers/quizzes_provider.dart';
+import '../widgets/quiz_countdown.dart';
 import '../widgets/quiz_audio_player.dart';
 import 'quiz_result_page.dart';
 import '../../../../core/localization/l10n.dart';
@@ -73,9 +74,10 @@ class _QuizAttemptPageState extends ConsumerState<QuizAttemptPage> {
   }
 
   Future<void> _submit() async {
-    final result = await ref
-        .read(attemptProviderFamily(widget.groupId).notifier)
-        .submit(widget.quizId);
+    final provider = attemptProviderFamily(widget.groupId);
+    // Время вышло в ту же секунду, когда нажали «Сдать», — второй раз не шлём.
+    if (ref.read(provider).isSubmitting) return;
+    final result = await ref.read(provider.notifier).submit(widget.quizId);
     if (result != null && mounted) {
       ref.invalidate(gamificationProvider); // очки за верные ответы
       await Navigator.of(context).push(
@@ -83,6 +85,14 @@ class _QuizAttemptPageState extends ConsumerState<QuizAttemptPage> {
       );
       if (mounted) Navigator.of(context).pop();
     }
+  }
+
+  /// Лимит времени вышел — сдаём то, что есть, и говорим почему.
+  void _timeUp() {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.quizTimeUp)));
+    _submit();
   }
 
   @override
@@ -113,12 +123,14 @@ class _QuizAttemptPageState extends ConsumerState<QuizAttemptPage> {
         quiz: _quiz!,
         groupId: widget.groupId,
         onSubmit: _submit,
+        onTimeUp: _timeUp,
       );
     }
     return _AttemptScreen(
       quiz: _quiz!,
       groupId: widget.groupId,
       onSubmit: _submit,
+      onTimeUp: _timeUp,
     );
   }
 }
@@ -201,11 +213,13 @@ class _AttemptScreen extends ConsumerWidget {
     required this.quiz,
     required this.groupId,
     required this.onSubmit,
+    required this.onTimeUp,
   });
 
   final Quiz quiz;
   final String groupId;
   final VoidCallback onSubmit;
+  final VoidCallback onTimeUp;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -217,6 +231,10 @@ class _AttemptScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(quiz.title),
+        actions: [
+          if (state.attempt?.secondsLeft case final left?)
+            QuizCountdown(seconds: left, onTimeUp: onTimeUp),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(
@@ -579,11 +597,13 @@ class _InstantAttempt extends ConsumerStatefulWidget {
     required this.quiz,
     required this.groupId,
     required this.onSubmit,
+    required this.onTimeUp,
   });
 
   final Quiz quiz;
   final String groupId;
   final VoidCallback onSubmit;
+  final VoidCallback onTimeUp;
 
   @override
   ConsumerState<_InstantAttempt> createState() => _InstantAttemptState();
@@ -653,6 +673,10 @@ class _InstantAttemptState extends ConsumerState<_InstantAttempt> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.quiz.title),
+        actions: [
+          if (state.attempt?.secondsLeft case final left?)
+            QuizCountdown(seconds: left, onTimeUp: widget.onTimeUp),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(value: done / questions.length),
