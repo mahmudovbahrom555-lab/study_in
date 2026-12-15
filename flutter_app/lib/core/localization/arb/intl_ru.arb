@@ -559,5 +559,7 @@
   "streakTooltip": "Серия дней",
   "deckSkipped": "Не поняли строк: {count} — нужен вид «слово = перевод»",
   "@deckSkipped": {"placeholders": {"count": {"type": "int"}}},
-  "errDeckEmpty": "Не нашли ни одного слова. Пишите по одному на строке: apple = яблоко"
+  "errDeckEmpty": "Не нашли ни одного слова. Пишите по одному на строке: apple = яблоко",
+  "tutorName": "Репетитор: {name}",
+  "@tutorName": {"placeholders": {"name": {"type": "String"}}}
 }

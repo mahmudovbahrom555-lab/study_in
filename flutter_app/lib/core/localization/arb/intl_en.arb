@@ -643,5 +643,7 @@
   "streakTooltip": "Day streak",
   "deckSkipped": "Lines not understood: {count} — use «word = translation»",
   "@deckSkipped": {"placeholders": {"count": {"type": "int"}}},
-  "errDeckEmpty": "No words found. Write one per line: apple = olma"
+  "errDeckEmpty": "No words found. Write one per line: apple = olma",
+  "tutorName": "Tutor: {name}",
+  "@tutorName": {"placeholders": {"name": {"type": "String"}}}
 }

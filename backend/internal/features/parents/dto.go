@@ -134,6 +134,7 @@ type GroupSummaryResponse struct {
 	Late30d         int                `json:"late_30d"`
 	HomeworkOverdue int                `json:"homework_overdue"` // срок прошёл, не сдано
 	HomeworkPending int                `json:"homework_pending"` // ещё не сдано, срок не прошёл
+	Teacher         *TeacherContact    `json:"teacher"`          // nil — репетитор удалил аккаунт
 }
 
 // LastGradeResponse — последняя оценка в группе.

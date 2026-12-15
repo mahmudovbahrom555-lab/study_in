@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/pages/child_picker_page.dart';
@@ -299,6 +300,12 @@ class _ChildGroupsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final groupsAsync = ref.watch(childGroupsProvider(studentId));
+    // Контакт репетитора — из сводки, которую карточка ребёнка уже грузит.
+    final summaries = {
+      for (final s
+          in ref.watch(childSummaryProvider(studentId)).valueOrNull ?? const [])
+        s.groupId: s,
+    };
 
     return groupsAsync.when(
       loading: () => const Padding(
@@ -329,6 +336,11 @@ class _ChildGroupsSection extends ConsumerWidget {
                   ),
                   subtitle: Wrap(
                     children: [
+                      if (summaries[g.id]?.teacherName case final name?)
+                        _TutorContact(
+                          name: name,
+                          phone: summaries[g.id]?.teacherPhone,
+                        ),
                       TextButton.icon(
                         icon: const Icon(LucideIcons.fileText, size: 18),
                         label: Text(context.l10n.tabAssignments),
@@ -411,6 +423,34 @@ class _ChildGroupsSection extends ConsumerWidget {
               .toList(),
         );
       },
+    );
+  }
+}
+
+/// Репетитор группы: имя и телефон — нажатие звонит.
+class _TutorContact extends StatelessWidget {
+  const _TutorContact({required this.name, this.phone});
+
+  final String name;
+  final String? phone;
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = this.phone;
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(context.l10n.tutorName(name)),
+          if (phone != null)
+            TextButton.icon(
+              icon: const Icon(LucideIcons.phone, size: 18),
+              label: Text(phone),
+              onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -18,10 +18,13 @@ class ChildGroupSummary {
     this.late30d = 0,
     this.homeworkOverdue = 0,
     this.homeworkPending = 0,
+    this.teacherName,
+    this.teacherPhone,
   });
 
   factory ChildGroupSummary.fromJson(Map<String, dynamic> j) {
     final last = j['last_grade'] as Map<String, dynamic>?;
+    final teacher = j['teacher'] as Map<String, dynamic>?;
     return ChildGroupSummary(
       groupId: j['group_id'] as String,
       name: j['name'] as String? ?? '',
@@ -38,6 +41,8 @@ class ChildGroupSummary {
       late30d: j['late_30d'] as int? ?? 0,
       homeworkOverdue: j['homework_overdue'] as int? ?? 0,
       homeworkPending: j['homework_pending'] as int? ?? 0,
+      teacherName: teacher?['name'] as String?,
+      teacherPhone: teacher?['phone'] as String?,
     );
   }
 
@@ -55,6 +60,11 @@ class ChildGroupSummary {
   final int late30d;
   final int homeworkOverdue;
   final int homeworkPending;
+
+  /// Репетитор группы — родителю, чтобы связаться. Телефона нет у вошедших
+  /// через Google.
+  final String? teacherName;
+  final String? teacherPhone;
 }
 
 /// Задание группы и что с ним у ребёнка.

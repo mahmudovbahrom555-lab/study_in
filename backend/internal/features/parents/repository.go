@@ -25,6 +25,18 @@ type Repository interface {
 	// «отправлено за эту неделю» (false — уже было).
 	ListAllChildren(ctx context.Context) ([]*domain.ChildLink, error)
 	ClaimDigest(ctx context.Context, parentID, studentID uuid.UUID, weekStart time.Time) (bool, error)
+
+	// TeacherContacts — имя и телефон репетиторов (родитель связывается с ними
+	// по поводу ребёнка). Нет в ответе — пользователь удалён.
+	TeacherContacts(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]TeacherContact, error)
+}
+
+// TeacherContact — как связаться с репетитором ребёнка. Phone nil — вошёл
+// через Google и телефона не дал.
+type TeacherContact struct {
+	ID    uuid.UUID `db:"id" json:"-"`
+	Name  string    `db:"name" json:"name"`
+	Phone *string   `db:"phone" json:"phone"`
 }
 
 // GradeReader and AttendanceReader allow parents to read child data without

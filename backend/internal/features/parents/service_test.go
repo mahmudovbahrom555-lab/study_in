@@ -30,6 +30,20 @@ func newMemRepo() *memRepo {
 	}
 }
 
+// tutorID — репетитор группы Math в stubGroups.
+var tutorID = uuid.New()
+
+func (r *memRepo) TeacherContacts(_ context.Context, ids []uuid.UUID) (map[uuid.UUID]parents.TeacherContact, error) {
+	phone := "+998901112233"
+	out := map[uuid.UUID]parents.TeacherContact{}
+	for _, id := range ids {
+		if id == tutorID {
+			out[id] = parents.TeacherContact{ID: id, Name: "Dilnoza", Phone: &phone}
+		}
+	}
+	return out, nil
+}
+
 func (r *memRepo) ListAllChildren(_ context.Context) ([]*domain.ChildLink, error) {
 	var out []*domain.ChildLink
 	for _, l := range r.links {
@@ -120,7 +134,7 @@ func (stubAttendance) ListByGroupStudent(_ context.Context, _, _ uuid.UUID) ([]*
 type stubGroups struct{}
 
 func (stubGroups) ListGroupsByStudent(_ context.Context, _ uuid.UUID) ([]*domain.Group, error) {
-	return []*domain.Group{{ID: groupID, Name: "Math"}}, nil
+	return []*domain.Group{{ID: groupID, Name: "Math", TeacherID: tutorID}}, nil
 }
 
 func (stubGroups) ListSchedule(_ context.Context, _ uuid.UUID) ([]domain.ScheduleSlot, error) {
@@ -315,6 +329,9 @@ func TestChildSummary_CardFacts(t *testing.T) {
 	assert.Equal(t, int16(8), *s.PackageTotal)
 	assert.Equal(t, 1, s.HomeworkOverdue)
 	assert.Equal(t, 1, s.HomeworkPending)
+	require.NotNil(t, s.Teacher, "родитель видит, кто ведёт группу")
+	assert.Equal(t, "Dilnoza", s.Teacher.Name)
+	assert.Equal(t, "+998901112233", *s.Teacher.Phone)
 }
 
 func TestChildAssignments_OnlyChildsGroups(t *testing.T) {

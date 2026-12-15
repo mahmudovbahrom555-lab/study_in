@@ -47,4 +47,22 @@ void main() {
     expect(s.lastGradeValue, isNull);
     expect(s.schedule, isEmpty);
   });
+
+  test('summary: the tutor to contact; Google sign-in has no phone', () {
+    final s = ChildGroupSummary.fromJson(const {
+      'group_id': 'g1',
+      'name': 'IELTS',
+      'teacher': {'name': 'Dilnoza', 'phone': '+998901112233'},
+    });
+    expect(s.teacherName, 'Dilnoza');
+    expect(s.teacherPhone, '+998901112233');
+
+    final google = ChildGroupSummary.fromJson(const {
+      'group_id': 'g2',
+      'name': 'Math',
+      'teacher': {'name': 'Aziz', 'phone': null},
+    });
+    expect(google.teacherName, 'Aziz');
+    expect(google.teacherPhone, isNull);
+  });
 }
