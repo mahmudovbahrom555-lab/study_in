@@ -314,7 +314,7 @@ func (s *Service) Publish(ctx context.Context, quizID, teacherID uuid.UUID, publ
 		if snap, err := s.snapshot(ctx, quizID); err == nil {
 			s.publish.OnPublish(ctx, quizID, snap)
 		} else {
-			fmt.Printf("quizzes.Publish snapshot %s: %v\n", quizID, err)
+			slog.WarnContext(ctx, "quizzes: publish snapshot", slog.String("quiz", quizID.String()), slog.Any("err", err))
 		}
 	}
 	return q, nil

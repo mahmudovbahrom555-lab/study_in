@@ -2,6 +2,7 @@ package auth_test
 
 import (
 	"context"
+	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -27,6 +28,7 @@ type mockRepo struct {
 	markedUsed map[uuid.UUID]bool
 	links      map[[2]uuid.UUID]bool // родитель, ребёнок
 	childCodes map[string]*childCode
+	attemptErr error // сбой записи попытки
 }
 
 type childCode struct {
@@ -120,6 +122,9 @@ func (m *mockRepo) MarkCodeUsed(_ context.Context, id uuid.UUID) error {
 	return nil
 }
 func (m *mockRepo) IncrementCodeAttempts(_ context.Context, id uuid.UUID) error {
+	if m.attemptErr != nil {
+		return m.attemptErr
+	}
 	m.attempts[id]++
 	return nil
 }
@@ -137,7 +142,6 @@ func (m *mockRepo) RevokeRefreshToken(_ context.Context, hash string) error {
 	}
 	return nil
 }
-func (m *mockRepo) RevokeAllUserTokens(_ context.Context, _ uuid.UUID) error { return nil }
 func (m *mockRepo) UpsertDeviceToken(_ context.Context, _ uuid.UUID, _, _ string) error {
 	return nil
 }
@@ -277,6 +281,22 @@ func TestVerify_WrongCode(t *testing.T) {
 	var domErr *domain.Error
 	require.ErrorAs(t, err, &domErr)
 	assert.Equal(t, "INVALID_CODE", domErr.Code)
+}
+
+// Неверный код, а попытку записать не удалось — отказ, а не «неверный код»:
+// иначе код можно перебирать без лимита.
+func TestVerify_WrongCode_AttemptNotCounted(t *testing.T) {
+	repo, smsMock := newMockRepo(), &mockSMS{}
+	svc := buildService(repo, smsMock, allowLimiter{})
+	phone := "+998901234567"
+
+	_, _ = svc.SendCode(context.Background(), &auth.SendCodeRequest{Phone: phone})
+	repo.attemptErr = errors.New("db down")
+	_, err := svc.Verify(context.Background(), &auth.VerifyRequest{Phone: phone, Code: "000000"})
+
+	require.Error(t, err)
+	var domErr *domain.Error
+	assert.False(t, errors.As(err, &domErr), "must not look like a normal wrong code")
 }
 
 func TestVerify_ExpiredCode(t *testing.T) {

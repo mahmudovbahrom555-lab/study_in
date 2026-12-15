@@ -88,24 +88,6 @@ class TeacherRecommendation {
   final int? studentCount;
 }
 
-class TeacherGenerationStats {
-  const TeacherGenerationStats({
-    required this.totalSessions,
-    required this.totalGenerated,
-    required this.totalAccepted,
-    required this.totalEdited,
-    required this.totalRejected,
-    required this.acceptanceRate,
-  });
-
-  final int totalSessions;
-  final int totalGenerated;
-  final int totalAccepted;
-  final int totalEdited;
-  final int totalRejected;
-  final double acceptanceRate;
-}
-
 class StudentProgress {
   const StudentProgress({
     required this.studentId,

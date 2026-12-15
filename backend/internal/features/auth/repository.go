@@ -40,7 +40,6 @@ type Repository interface {
 	CreateRefreshToken(ctx context.Context, token *domain.RefreshToken) error
 	GetRefreshToken(ctx context.Context, tokenHash string) (*domain.RefreshToken, error)
 	RevokeRefreshToken(ctx context.Context, tokenHash string) error
-	RevokeAllUserTokens(ctx context.Context, userID uuid.UUID) error
 
 	// Device tokens
 	UpsertDeviceToken(ctx context.Context, userID uuid.UUID, token, platform string) error

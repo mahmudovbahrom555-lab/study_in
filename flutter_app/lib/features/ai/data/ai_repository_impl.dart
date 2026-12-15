@@ -29,16 +29,6 @@ class AiRepositoryImpl implements AiRepository {
   }) => _api.submitQuestionFeedback(questionId, accepted: accepted);
 
   @override
-  Future<({double rate, int total})> myAcceptanceRate() =>
-      _api.myAcceptanceRate();
-
-  @override
-  Future<TeacherGenerationStats> generationStats() async {
-    final dto = await _api.generationStats();
-    return dto.toDomain();
-  }
-
-  @override
   Future<void> recordRecommendationAction(
     String recId, {
     required String status,

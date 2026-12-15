@@ -3,7 +3,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/google/uuid"
@@ -22,7 +22,7 @@ func (s *Service) OnPublish(ctx context.Context, quizID uuid.UUID, final []domai
 	}
 	sessionID, raw, ok, err := s.genSess.RawOutputByQuiz(ctx, quizID)
 	if err != nil {
-		fmt.Printf("OnPublish: RawOutputByQuiz %s: %v\n", quizID, err)
+		slog.WarnContext(ctx, "ai: raw output by quiz", slog.Any("err", err))
 		return
 	}
 	if !ok {
@@ -30,11 +30,11 @@ func (s *Service) OnPublish(ctx context.Context, quizID uuid.UUID, final []domai
 	}
 	snapshot, err := json.Marshal(final)
 	if err != nil {
-		fmt.Printf("OnPublish: marshal %s: %v\n", quizID, err)
+		slog.WarnContext(ctx, "ai: marshal final quiz", slog.Any("err", err))
 		return
 	}
 	if err := s.genSess.SaveFinal(ctx, sessionID, snapshot, countEdited(raw, final)); err != nil {
-		fmt.Printf("OnPublish: SaveFinal %s: %v\n", quizID, err)
+		slog.WarnContext(ctx, "ai: save final quiz", slog.Any("err", err))
 	}
 }
 

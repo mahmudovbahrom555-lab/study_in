@@ -93,6 +93,7 @@ func (s *Server) setupRouter() {
 	r.Use(middleware.Recovery(s.log))
 	r.Use(middleware.Logging(s.log))
 	r.Use(chimw.Timeout(60 * time.Second))
+	r.Use(middleware.LimitBody)
 
 	allowedOrigins := s.cfg.Server.AllowedOrigins
 	if len(allowedOrigins) == 0 {

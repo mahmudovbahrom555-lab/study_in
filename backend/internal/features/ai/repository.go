@@ -32,8 +32,6 @@ type JobRepository interface {
 type SessionRepository interface {
 	CreateSession(ctx context.Context, s *domain.AISession) error
 	GetSession(ctx context.Context, id uuid.UUID) (*domain.AISession, error)
-	ListUserSessions(ctx context.Context, userID uuid.UUID) ([]*domain.AISession, error)
-	DeleteSession(ctx context.Context, id uuid.UUID) error
 
 	AddMessage(ctx context.Context, m *domain.AIMessage) error
 	ListMessages(ctx context.Context, sessionID uuid.UUID) ([]*domain.AIMessage, error)
@@ -66,7 +64,6 @@ type GamificationRepository interface {
 // TopicRepository manages topic tag lookups/creation.
 type TopicRepository interface {
 	UpsertTopic(ctx context.Context, name string, subject *string) (*domain.TopicTag, error)
-	GetTopic(ctx context.Context, id uuid.UUID) (*domain.TopicTag, error)
 	LinkQuestionTopics(ctx context.Context, questionID uuid.UUID, topicIDs []uuid.UUID) error
 	GetTopicsByQuestion(ctx context.Context, questionID uuid.UUID) ([]uuid.UUID, error)
 }

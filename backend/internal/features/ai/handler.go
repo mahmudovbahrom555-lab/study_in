@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 
@@ -187,7 +188,10 @@ func (h *Handler) uploadDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.enqueue != nil {
-		_ = h.enqueue.EnqueueAIProcessDocument(doc.ID.String(), job.ID.String())
+		if err := h.enqueue.EnqueueAIProcessDocument(doc.ID.String(), job.ID.String()); err != nil {
+			h.queueFailed(w, r, job.ID, err)
+			return
+		}
 	}
 
 	response.Created(w, map[string]any{
@@ -279,7 +283,7 @@ func (h *Handler) generateQuiz(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if h.enqueue != nil {
-		_ = h.enqueue.EnqueueAIGenerateQuiz(GenerateQuizJobPayload{
+		if err := h.enqueue.EnqueueAIGenerateQuiz(GenerateQuizJobPayload{
 			DocumentID:   docID.String(),
 			GroupID:      groupID.String(),
 			TeacherID:    callerID.String(),
@@ -288,7 +292,10 @@ func (h *Handler) generateQuiz(w http.ResponseWriter, r *http.Request) {
 			NumQuestions: numQ,
 			CEFRLevel:    req.CEFRLevel,
 			Subject:      req.Subject,
-		})
+		}); err != nil {
+			h.queueFailed(w, r, job.ID, err)
+			return
+		}
 	}
 
 	response.OK(w, map[string]any{
@@ -653,4 +660,11 @@ func (h *Handler) quota(w http.ResponseWriter, r *http.Request) {
 		item.Used, item.Limit = used, limit
 	}
 	response.OK(w, map[string]quotaItem{FeatureQuizDraft: item})
+}
+
+// queueFailed — очередь недоступна: задача не выполнится никогда, поэтому
+// помечаем её неудачной и просим повторить, а не отвечаем «принято».
+func (h *Handler) queueFailed(w http.ResponseWriter, r *http.Request, jobID uuid.UUID, err error) {
+	_ = h.svc.failJob(r.Context(), jobID, fmt.Errorf("enqueue: %w", err))
+	response.Error(w, domain.NewError("QUEUE_UNAVAILABLE", "try again in a minute", domain.ErrInternal))
 }

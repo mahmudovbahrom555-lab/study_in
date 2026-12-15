@@ -188,18 +188,6 @@ func (r *AISessionRepository) GetSession(ctx context.Context, id uuid.UUID) (*do
 	return &s, err
 }
 
-func (r *AISessionRepository) ListUserSessions(ctx context.Context, userID uuid.UUID) ([]*domain.AISession, error) {
-	var sessions []*domain.AISession
-	err := r.db.SelectContext(ctx, &sessions,
-		`SELECT * FROM ai_sessions WHERE user_id=$1 ORDER BY created_at DESC`, userID)
-	return sessions, err
-}
-
-func (r *AISessionRepository) DeleteSession(ctx context.Context, id uuid.UUID) error {
-	_, err := r.db.ExecContext(ctx, `DELETE FROM ai_sessions WHERE id=$1`, id)
-	return err
-}
-
 func (r *AISessionRepository) AddMessage(ctx context.Context, m *domain.AIMessage) error {
 	_, err := r.db.ExecContext(ctx,
 		`INSERT INTO ai_messages (id, session_id, role, content, tokens_in, tokens_out, model, created_at)
@@ -392,15 +380,6 @@ func (r *AITopicRepository) UpsertTopic(ctx context.Context, name string, subjec
 		`INSERT INTO topic_tags (id, name, subject) VALUES (gen_random_uuid(),$1,$2)
 		 ON CONFLICT (name, subject) DO UPDATE SET name=EXCLUDED.name
 		 RETURNING *`, name, subject)
-	return &tag, err
-}
-
-func (r *AITopicRepository) GetTopic(ctx context.Context, id uuid.UUID) (*domain.TopicTag, error) {
-	var tag domain.TopicTag
-	err := r.db.GetContext(ctx, &tag, `SELECT * FROM topic_tags WHERE id=$1`, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
 	return &tag, err
 }
 

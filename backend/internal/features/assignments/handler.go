@@ -14,7 +14,10 @@ import (
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/pkg/response"
 )
 
-const maxUploadMemory = 32 << 20 // 32 MB multipart buffer
+const (
+	maxUploadMemory   = 32 << 20 // 32 MB multipart buffer
+	multipartOverhead = 1 << 20  // заголовки и поля формы сверх самого файла
+)
 
 type Handler struct {
 	svc      *Service
@@ -173,6 +176,9 @@ func (h *Handler) uploadAssignmentFile(w http.ResponseWriter, r *http.Request) {
 	}
 	callerID := apimw.UserIDFromCtx(r.Context())
 
+	// Лимит до разбора: иначе файл любого размера сначала ляжет на диск,
+	// и только потом сервис его отклонит.
+	r.Body = http.MaxBytesReader(w, r.Body, maxFileSize+multipartOverhead)
 	if err := r.ParseMultipartForm(maxUploadMemory); err != nil {
 		writeError(w, http.StatusBadRequest, "BAD_REQUEST", "multipart parse error")
 		return

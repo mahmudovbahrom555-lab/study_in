@@ -205,13 +205,6 @@ class AttemptNotifier extends StateNotifier<AttemptState> {
   }
 }
 
-final attemptProvider =
-    StateNotifierProvider.autoDispose<AttemptNotifier, AttemptState>((ref) {
-      // groupId must be set on the repo before use; caller uses quizzesRepositoryProvider(groupId)
-      // We use a simple provider here — caller passes groupId-scoped repo via parameter
-      throw UnimplementedError('use attemptProviderFamily');
-    });
-
 final attemptProviderFamily = StateNotifierProvider.autoDispose
     .family<AttemptNotifier, AttemptState, String>((ref, groupId) {
       return AttemptNotifier(ref.watch(quizzesRepositoryProvider(groupId)));

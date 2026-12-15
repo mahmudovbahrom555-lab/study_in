@@ -33,7 +33,7 @@ type Question struct {
 	Explanation *string   `db:"explanation"`
 	Position    int16     `db:"position"`
 	Points      int16     `db:"points"`
-	Kind        string    `db:"kind"` // QuestionSingle | QuestionMultiple | QuestionText
+	Kind        string    `db:"kind"` // Question* ниже: single, multiple, text, cloze, order, match
 }
 
 // Виды вопросов.

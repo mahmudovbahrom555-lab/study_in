@@ -87,43 +87,6 @@ class TeacherRecommendationDto {
   );
 }
 
-class TeacherGenerationStatsDto {
-  factory TeacherGenerationStatsDto.fromJson(Map<String, dynamic> j) =>
-      TeacherGenerationStatsDto(
-        totalSessions: j['total_sessions'] as int? ?? 0,
-        totalGenerated: j['total_generated'] as int? ?? 0,
-        totalAccepted: j['total_accepted'] as int? ?? 0,
-        totalEdited: j['total_edited'] as int? ?? 0,
-        totalRejected: j['total_rejected'] as int? ?? 0,
-        acceptanceRate: (j['acceptance_rate'] as num?)?.toDouble() ?? 0.0,
-      );
-
-  const TeacherGenerationStatsDto({
-    required this.totalSessions,
-    required this.totalGenerated,
-    required this.totalAccepted,
-    required this.totalEdited,
-    required this.totalRejected,
-    required this.acceptanceRate,
-  });
-
-  final int totalSessions;
-  final int totalGenerated;
-  final int totalAccepted;
-  final int totalEdited;
-  final int totalRejected;
-  final double acceptanceRate;
-
-  TeacherGenerationStats toDomain() => TeacherGenerationStats(
-    totalSessions: totalSessions,
-    totalGenerated: totalGenerated,
-    totalAccepted: totalAccepted,
-    totalEdited: totalEdited,
-    totalRejected: totalRejected,
-    acceptanceRate: acceptanceRate,
-  );
-}
-
 class TopicWeaknessDto {
   factory TopicWeaknessDto.fromJson(Map<String, dynamic> j) => TopicWeaknessDto(
     topic: j['topic'] as String,

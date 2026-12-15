@@ -168,17 +168,6 @@ func (r *AuthRepository) RevokeRefreshToken(ctx context.Context, tokenHash strin
 	return nil
 }
 
-func (r *AuthRepository) RevokeAllUserTokens(ctx context.Context, userID uuid.UUID) error {
-	now := time.Now()
-	_, err := r.db.ExecContext(ctx,
-		`UPDATE refresh_tokens SET revoked_at = $1 WHERE user_id = $2 AND revoked_at IS NULL`,
-		now, userID)
-	if err != nil {
-		return fmt.Errorf("revoke all tokens: %w", err)
-	}
-	return nil
-}
-
 // --- Device tokens ---
 
 func (r *AuthRepository) UpsertDeviceToken(ctx context.Context, userID uuid.UUID, token, platform string) error {
