@@ -34,15 +34,6 @@ type CheckAnswerRequest struct {
 	Answer     string    `json:"answer"      validate:"required,max=5000"`
 }
 
-type UpdateQuizRequest struct {
-	Title       *string    `json:"title"        validate:"omitempty,min=2,max=300"`
-	Description *string    `json:"description"`
-	TimeLimit   *int       `json:"time_limit"   validate:"omitempty,min=1,max=300"` // минуты
-	MaxAttempts *int16     `json:"max_attempts" validate:"omitempty,min=1,max=10"`
-	OpenAt      *time.Time `json:"open_at"`
-	CloseAt     *time.Time `json:"close_at"`
-}
-
 type CreateQuestionRequest struct {
 	Body        string  `json:"body"     validate:"required,min=1,max=2000"`
 	Explanation *string `json:"explanation"`

@@ -14,7 +14,6 @@ type Repository interface {
 	CreateQuiz(ctx context.Context, q *domain.Quiz) error
 	GetQuizByID(ctx context.Context, id uuid.UUID) (*domain.Quiz, error)
 	ListGroupQuizzes(ctx context.Context, groupID uuid.UUID) ([]*domain.Quiz, error)
-	UpdateQuiz(ctx context.Context, q *domain.Quiz) error
 	SoftDeleteQuiz(ctx context.Context, id uuid.UUID) error
 	PublishQuiz(ctx context.Context, id uuid.UUID, published bool) error
 

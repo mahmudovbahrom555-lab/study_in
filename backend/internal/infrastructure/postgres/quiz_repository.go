@@ -55,18 +55,6 @@ func (r *QuizRepository) ListGroupQuizzes(ctx context.Context, groupID uuid.UUID
 	return qs, nil
 }
 
-func (r *QuizRepository) UpdateQuiz(ctx context.Context, q *domain.Quiz) error {
-	_, err := r.db.NamedExecContext(ctx, `
-		UPDATE quizzes
-		SET title=:title, description=:description, time_limit=:time_limit,
-		    max_attempts=:max_attempts, open_at=:open_at, close_at=:close_at, updated_at=:updated_at
-		WHERE id=:id AND deleted_at IS NULL`, q)
-	if err != nil {
-		return fmt.Errorf("QuizRepository.UpdateQuiz: %w", err)
-	}
-	return nil
-}
-
 func (r *QuizRepository) SoftDeleteQuiz(ctx context.Context, id uuid.UUID) error {
 	_, err := r.db.ExecContext(ctx,
 		`UPDATE quizzes SET deleted_at=NOW() WHERE id=$1 AND deleted_at IS NULL`, id)
