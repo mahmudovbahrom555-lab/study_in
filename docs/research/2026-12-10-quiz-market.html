@@ -236,6 +236,29 @@ water = suv</pre>
   </ul>
 </section>
 
+<section aria-labelledby="add1215">
+  <span class="eyebrow">Дополнения 15 декабря</span>
+  <h2 id="add1215">Что упустили и что решили</h2>
+  <p>После разбора документа со стороны (владелец, 2026-12-15). Помечено, что проверено, а что — предположение.</p>
+  <ul class="plain">
+    <li><b>Конкуренты, с которыми сравнивать в первую очередь.</b> Не Kahoot, а то, чем репетиторы проверяют сейчас:
+      <b>Google Forms</b> (бесплатно, автопроверка выбора и короткого ответа; пропусков в тексте нет — <i>общеизвестно, сверить</i>);
+      <b>Telegram</b> (встроенные опросы-викторины и боты — там же, где группа; <i>предположение: самый частый способ, спросить в интервью</i>);
+      <b>Wordwall</b> — пропуски (Missing Word, Complete the sentence), пары, порядок слов (Unjumble), верно/неверно; задания с результатами по каждому ученику; бесплатно 3–5 активностей [12];
+      <b>Anki</b> — эталон интервального повторения, с ним сравнят наши карточки; <b>Blooket/Gimkit</b> — как Kahoot.
+      Наше отличие от всех них то же: тест сам попадает в журнал, посещаемость и отчёт родителю.</li>
+    <li><b>Библиотека готовых тестов и колод</b> — самый большой пропуск. Сначала общий доступ внутри центра, потом общая библиотека. В следующую волну, после интервью.</li>
+    <li><b>Таймер и перемешивание</b> — таймер был сделан наполовину (хранился, не показывался, не проверялся; в приложении минуты, в базе «секунды»). Сделан 2026-12-15 (PR #76). Перемешивание вопросов и вариантов — следующим, <i>по выбору репетитора</i>: в аудировании и пронумерованном Reading порядок менять нельзя.</li>
+    <li><b>Форматы экзаменов на наших видах вопросов.</b> True/False/Not Given — один верный из трёх; Matching headings — пары; Form/Sentence/Summary completion — пропуски. Нет: подписи на карте (Map labeling). Точный список Multilevel — по официальным образцам ГЦТ.</li>
+    <li><b>«Почти верно» при опечатке</b> — не сделано; делать осторожно (расстояние в одну букву только для слов длиннее 4 букв и не для ответов-чисел), иначе засчитаем неверное.</li>
+    <li><b>Экономика ИИ</b> — решено в разговоре 2026-12-08…10: лимит в месяц на репетитора, учёт токенов (по нему и считается лимит), дешёвая модель по умолчанию, ключ с потолком расходов.</li>
+    <li><b>Аналитика для репетитора</b> — статистика теста есть; слабые темы и отстающие — в модуле ИИ, ждут ключ.</li>
+    <li><b>Телефоны и слабый интернет</b> — приложение под телефон; офлайна для домашки нет. <b>Узбекский интерфейс</b> отложен в октябре — пора вернуться к вопросу.</li>
+    <li><b>Отложено:</b> интеграция с Modme (неизвестно, есть ли у них открытый API), привязка к датам экзаменов, школьные учителя.</li>
+    <li><b>Интервью до библиотеки</b> — 5–10 репетиторов из разных центров, опросник: <code>docs/research/2026-12-15-tutor-interviews.md</code>.</li>
+  </ul>
+</section>
+
 <section aria-labelledby="src">
   <span class="eyebrow">Источники</span>
   <h2 id="src">Откуда данные</h2>
@@ -251,6 +274,7 @@ water = suv</pre>
     <li><a href="https://modme.uz/en/about">Modme — about</a> · <a href="https://www.linkedin.com/in/jakhongirpulatov/">Jakhongir Pulatov (Modme)</a></li>
     <li><a href="https://bandmate.uz/blog/cefr-national-certificate-uzbekistan-explained/">CEFR National Certificate in Uzbekistan: The Multilevel Test</a> · <a href="https://www.engprogress.com/blog/multilevel-exam-explained">Multilevel exam explained</a></li>
     <li><a href="https://mymockexam.uz/en">mymockexam.uz</a> · <a href="https://examready.uz/exams/multilevel">examready.uz</a></li>
+    <li><a href="https://kinescope.com/edtech-map/wordwall">Wordwall 2026: Templates, Prices and How Students Join</a> · <a href="https://teachersfirst.org/blog/2025/11/tech-tool-of-the-month-wordwall-part-2/">TeachersFirst: Wordwall, part 2</a></li>
   </ol>
 </section>
 
