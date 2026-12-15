@@ -171,7 +171,10 @@ func (s *Service) Verify(ctx context.Context, req *VerifyRequest) (*Response, er
 		return nil, domain.NewError("TOO_MANY_ATTEMPTS", "Превышено количество попыток", domain.ErrRateLimit)
 	}
 	if vc.Code != req.Code {
-		_ = s.repo.IncrementCodeAttempts(ctx, vc.ID)
+		// Попытка не засчиталась — отказ: иначе код можно перебирать без лимита.
+		if err := s.repo.IncrementCodeAttempts(ctx, vc.ID); err != nil {
+			return nil, fmt.Errorf("count code attempt: %w", err)
+		}
 		return nil, domain.NewError("INVALID_CODE", "Неверный код", domain.ErrValidation)
 	}
 	if err := s.repo.MarkCodeUsed(ctx, vc.ID); err != nil {

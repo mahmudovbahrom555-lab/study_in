@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -125,12 +126,12 @@ func (s *Service) ProcessDocument(ctx context.Context, docID uuid.UUID) error {
 		return fmt.Errorf("ai.ProcessDocument fetch: %w", err)
 	}
 
-	_ = s.docs.UpdateDocumentStatus(ctx, docID, domain.AIDocStatusProcessing, 0, nil)
+	warnIf(ctx, "ai: UpdateDocumentStatus", s.docs.UpdateDocumentStatus(ctx, docID, domain.AIDocStatusProcessing, 0, nil))
 
 	data, err := s.store.GetObject(ctx, doc.ObjectKey)
 	if err != nil {
 		msg := err.Error()
-		_ = s.docs.UpdateDocumentStatus(ctx, docID, domain.AIDocStatusFailed, 0, &msg)
+		warnIf(ctx, "ai: UpdateDocumentStatus", s.docs.UpdateDocumentStatus(ctx, docID, domain.AIDocStatusFailed, 0, &msg))
 		return fmt.Errorf("ai.ProcessDocument download: %w", err)
 	}
 
@@ -140,14 +141,14 @@ func (s *Service) ProcessDocument(ctx context.Context, docID uuid.UUID) error {
 		if err != nil {
 			msg = err.Error()
 		}
-		_ = s.docs.UpdateDocumentStatus(ctx, docID, domain.AIDocStatusFailed, 0, &msg)
+		warnIf(ctx, "ai: UpdateDocumentStatus", s.docs.UpdateDocumentStatus(ctx, docID, domain.AIDocStatusFailed, 0, &msg))
 		return fmt.Errorf("ai.ProcessDocument extract: %w", err)
 	}
 
 	chunks := infpdf.ChunkText(text, s.cfg.ChunkSize, s.cfg.ChunkOverlap)
 	if len(chunks) == 0 {
 		msg := "no text chunks extracted"
-		_ = s.docs.UpdateDocumentStatus(ctx, docID, domain.AIDocStatusFailed, 0, &msg)
+		warnIf(ctx, "ai: UpdateDocumentStatus", s.docs.UpdateDocumentStatus(ctx, docID, domain.AIDocStatusFailed, 0, &msg))
 		return fmt.Errorf("ai.ProcessDocument: no chunks")
 	}
 
@@ -167,7 +168,7 @@ func (s *Service) ProcessDocument(ctx context.Context, docID uuid.UUID) error {
 			if embErr != nil {
 				// Log but continue — store chunks without embeddings so text
 				// search still works.
-				fmt.Printf("embed batch %d: %v\n", i, embErr)
+				slog.WarnContext(ctx, "ai: embed batch", slog.Int("batch", i), slog.Any("err", embErr))
 				embeddings = make([][]float32, len(batch))
 			}
 			totalTokens += batchTokens
@@ -209,7 +210,7 @@ func (s *Service) ProcessDocument(ctx context.Context, docID uuid.UUID) error {
 	}
 
 	if totalTokens > 0 {
-		_ = s.logTokens(ctx, doc.TeacherID, oai.ModelEmbedSmall, totalTokens, 0, "doc_embed")
+		s.logTokens(ctx, doc.TeacherID, oai.ModelEmbedSmall, totalTokens, 0, "doc_embed")
 	}
 
 	return s.docs.UpdateDocumentStatus(ctx, docID, domain.AIDocStatusReady, count, nil)
@@ -230,7 +231,7 @@ type GenerateQuizRequest struct {
 // GenerateQuiz is called by the Asynq worker.
 // It retrieves relevant document chunks, calls GPT, and persists the quiz.
 func (s *Service) GenerateQuiz(ctx context.Context, req GenerateQuizRequest, jobID uuid.UUID) error {
-	_ = s.jobs.UpdateJob(ctx, jobID, domain.AIJobProcessing, nil, nil)
+	warnIf(ctx, "ai: UpdateJob", s.jobs.UpdateJob(ctx, jobID, domain.AIJobProcessing, nil, nil))
 
 	doc, err := s.docs.GetDocument(ctx, req.DocumentID)
 	if err != nil || doc == nil {
@@ -277,7 +278,7 @@ func (s *Service) GenerateQuiz(ctx context.Context, req GenerateQuizRequest, job
 		return s.failJob(ctx, jobID, fmt.Errorf("openai quiz gen: %w", err))
 	}
 
-	_ = s.logTokens(ctx, req.TeacherID, resp.Model, resp.TokensIn, resp.TokensOut, "quiz_gen")
+	s.logTokens(ctx, req.TeacherID, resp.Model, resp.TokensIn, resp.TokensOut, "quiz_gen")
 
 	// Open a generation session to track TAR for this quiz.
 	var sessionID uuid.UUID
@@ -358,7 +359,7 @@ func (s *Service) GenerateQuiz(ctx context.Context, req GenerateQuizRequest, job
 
 	// Link session → quiz so TAR queries can join via quiz_id.
 	if s.genSess != nil && sessionID != uuid.Nil {
-		_ = s.genSess.LinkQuiz(ctx, sessionID, quizID)
+		warnIf(ctx, "ai: LinkQuiz", s.genSess.LinkQuiz(ctx, sessionID, quizID))
 	}
 
 	result, _ := json.Marshal(map[string]string{"quiz_id": quizID.String()})
@@ -432,7 +433,7 @@ func (s *Service) SendMentorMessage(ctx context.Context, req SendMessageRequest)
 		return nil, fmt.Errorf("ai.SendMentorMessage openai: %w", err)
 	}
 
-	_ = s.logTokens(ctx, req.UserID, resp.Model, resp.TokensIn, resp.TokensOut, "mentor")
+	s.logTokens(ctx, req.UserID, resp.Model, resp.TokensIn, resp.TokensOut, "mentor")
 
 	assistantMsg := &domain.AIMessage{
 		ID:        uuid.New(),
@@ -486,7 +487,7 @@ func (s *Service) CheckWriting(ctx context.Context, req WritingCheckRequest) (*W
 		return nil, fmt.Errorf("ai.CheckWriting: %w", err)
 	}
 
-	_ = s.logTokens(ctx, req.UserID, resp.Model, resp.TokensIn, resp.TokensOut, "writing")
+	s.logTokens(ctx, req.UserID, resp.Model, resp.TokensIn, resp.TokensOut, "writing")
 
 	var result WritingCheckResult
 	if err = json.Unmarshal([]byte(resp.Content), &result); err != nil {
@@ -595,7 +596,7 @@ func (s *Service) GetReviewQueue(ctx context.Context, studentID uuid.UUID) ([]*d
 func (s *Service) OnAnswer(ctx context.Context, studentID, questionID uuid.UUID, correct bool) {
 	topicIDs, err := s.topics.GetTopicsByQuestion(ctx, questionID)
 	if err != nil {
-		fmt.Printf("OnAnswer: GetTopicsByQuestion %s: %v\n", questionID, err)
+		slog.WarnContext(ctx, "ai: topics by question", slog.String("question", questionID.String()), slog.Any("err", err))
 		return
 	}
 	quality := 0 // SM-2 blackout on wrong
@@ -604,7 +605,7 @@ func (s *Service) OnAnswer(ctx context.Context, studentID, questionID uuid.UUID,
 	}
 	for _, topicID := range topicIDs {
 		if err := s.RecordAnswer(ctx, studentID, topicID, correct, quality); err != nil {
-			fmt.Printf("OnAnswer: RecordAnswer student=%s topic=%s: %v\n", studentID, topicID, err)
+			slog.WarnContext(ctx, "ai: record answer", slog.String("topic", topicID.String()), slog.Any("err", err))
 		}
 	}
 }
@@ -648,8 +649,10 @@ func (s *Service) buildContext(ctx context.Context, docID uuid.UUID, query strin
 	return sb.String(), nil
 }
 
-func (s *Service) logTokens(ctx context.Context, userID uuid.UUID, model string, in, out int, feature string) error {
-	return s.tokens.LogUsage(ctx, &domain.AITokenUsage{
+// logTokens записывает расход токенов. По этим записям считается месячный
+// лимит — сбой записи не ломает ответ, но виден в логах.
+func (s *Service) logTokens(ctx context.Context, userID uuid.UUID, model string, in, out int, feature string) {
+	warnIf(ctx, "ai: LogUsage", s.tokens.LogUsage(ctx, &domain.AITokenUsage{
 		ID:        uuid.New(),
 		UserID:    userID,
 		Model:     model,
@@ -658,12 +661,12 @@ func (s *Service) logTokens(ctx context.Context, userID uuid.UUID, model string,
 		Feature:   feature,
 		CostUSD:   oai.CalcCostUSD(model, in, out),
 		CreatedAt: time.Now(),
-	})
+	}))
 }
 
 func (s *Service) failJob(ctx context.Context, jobID uuid.UUID, err error) error {
 	msg := err.Error()
-	_ = s.jobs.UpdateJob(ctx, jobID, domain.AIJobFailed, nil, &msg)
+	warnIf(ctx, "ai: UpdateJob", s.jobs.UpdateJob(ctx, jobID, domain.AIJobFailed, nil, &msg))
 	return err
 }
 
@@ -702,7 +705,7 @@ func (s *Service) GetClassInsights(ctx context.Context, groupID, teacherID uuid.
 	rawRecs := RunRules(rc)
 
 	// Persist — replaces all pending recs for this group.
-	_ = s.recRepo.ReplaceForGroup(ctx, groupID, rawRecs)
+	warnIf(ctx, "ai: ReplaceForGroup", s.recRepo.ReplaceForGroup(ctx, groupID, rawRecs))
 
 	// Convert to the TeacherRecommendation view (with IDs).
 	recs := make([]domain.TeacherRecommendation, 0, len(rawRecs))
@@ -740,7 +743,7 @@ func (s *Service) measurePendingOutcomes(ctx context.Context, groupID uuid.UUID)
 				RecommendationID: rec.ID,
 				MeasuredAt:       time.Now(),
 			}
-			_ = s.recRepo.SaveOutcome(ctx, o)
+			warnIf(ctx, "ai: SaveOutcome", s.recRepo.SaveOutcome(ctx, o))
 			continue
 		}
 
@@ -752,7 +755,7 @@ func (s *Service) measurePendingOutcomes(ctx context.Context, groupID uuid.UUID)
 		o := s.recRepo.MeasureOutcomeForTopic(ctx, groupID, rec.Topic, snapshot.AvgAccuracy)
 		if o != nil {
 			o.RecommendationID = rec.ID
-			_ = s.recRepo.SaveOutcome(ctx, o)
+			warnIf(ctx, "ai: SaveOutcome", s.recRepo.SaveOutcome(ctx, o))
 		}
 	}
 }
@@ -806,7 +809,7 @@ func (s *Service) ExplainRecommendation(ctx context.Context, recID, teacherID uu
 	if err != nil {
 		return rec.Reason, nil // graceful degradation
 	}
-	_ = s.logTokens(ctx, teacherID, resp.Model, resp.TokensIn, resp.TokensOut, "rec_explain")
+	s.logTokens(ctx, teacherID, resp.Model, resp.TokensIn, resp.TokensOut, "rec_explain")
 	return resp.Content, nil
 }
 
@@ -833,7 +836,7 @@ func (s *Service) SubmitQuestionFeedback(ctx context.Context, questionID, teache
 	}
 	// Lazily sync session counts so TeacherStats stays accurate.
 	if s.genSess != nil {
-		_ = s.genSess.SyncCountsByQuestion(ctx, questionID)
+		warnIf(ctx, "ai: SyncCountsByQuestion", s.genSess.SyncCountsByQuestion(ctx, questionID))
 	}
 	return nil
 }
@@ -880,4 +883,12 @@ func (s *Service) GenerateQuizFromPayload(ctx context.Context, docID, groupID, t
 		CEFRLevel:    cefrLevel,
 		Subject:      subject,
 	}, jID)
+}
+
+// warnIf — для записей, сбой которых не должен ломать запрос, но и пропадать
+// молча не должен.
+func warnIf(ctx context.Context, what string, err error) {
+	if err != nil {
+		slog.WarnContext(ctx, what, slog.Any("err", err))
+	}
 }

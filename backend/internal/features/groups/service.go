@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"log/slog"
 	"math/big"
 	"slices"
 	"strings"
@@ -370,7 +371,9 @@ func (s *Service) notifyParents(ctx context.Context, parents []domain.ParentRef,
 	}
 	for _, p := range parents {
 		title, body := consentMessage(p.Language, child, g.Name, teacher)
-		_ = s.notifier.Send(ctx, p.ID, title, body, map[string]string{"type": "parent_consent"})
+		if err := s.notifier.Send(ctx, p.ID, title, body, map[string]string{"type": "parent_consent"}); err != nil {
+			slog.WarnContext(ctx, "groups: parent consent notice", slog.Any("err", err))
+		}
 	}
 }
 

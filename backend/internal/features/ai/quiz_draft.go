@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -151,11 +152,11 @@ func (d *QuizDrafter) recordSession(ctx context.Context, q *domain.Quiz, resp *o
 		PromptVersion: &version, RawOutput: &raw, CreatedAt: time.Now(),
 	}
 	if err := d.sessions.CreateSession(ctx, sess); err != nil {
-		fmt.Printf("ai.Draft session: %v\n", err)
+		slog.WarnContext(ctx, "ai: draft session", slog.Any("err", err))
 		return
 	}
 	if err := d.sessions.LinkQuiz(ctx, sess.ID, q.ID); err != nil {
-		fmt.Printf("ai.Draft link: %v\n", err)
+		slog.WarnContext(ctx, "ai: draft link", slog.Any("err", err))
 	}
 }
 
