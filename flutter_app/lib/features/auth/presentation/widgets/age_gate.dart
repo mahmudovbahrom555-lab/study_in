@@ -45,24 +45,33 @@ class _AgeGateState extends State<AgeGate> {
             style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey),
           ),
           const SizedBox(height: 40),
-          DropdownButtonFormField<int>(
-            initialValue: _year,
-            isExpanded: true,
-            hint: Text(context.l10n.ageGateYear),
-            menuMaxHeight: 360,
-            items: [
-              for (final y in years)
-                DropdownMenuItem(value: y, child: Text('$y')),
-            ],
-            onChanged: (y) => setState(() => _year = y),
+          // identifier — метка для сквозных тестов (docs/testing/e2e-plan.md).
+          Semantics(
+            identifier: 'auth.year',
+            child: DropdownButtonFormField<int>(
+              initialValue: _year,
+              isExpanded: true,
+              hint: Text(context.l10n.ageGateYear),
+              menuMaxHeight: 360,
+              items: [
+                for (final y in years)
+                  DropdownMenuItem(value: y, child: Text('$y')),
+              ],
+              onChanged: (y) => setState(() => _year = y),
+            ),
           ),
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
             height: 52,
-            child: ElevatedButton(
-              onPressed: _year == null ? null : () => widget.onSelected(_year!),
-              child: Text(context.l10n.continueAction),
+            child: Semantics(
+              identifier: 'auth.yearContinue',
+              child: ElevatedButton(
+                onPressed: _year == null
+                    ? null
+                    : () => widget.onSelected(_year!),
+                child: Text(context.l10n.continueAction),
+              ),
             ),
           ),
         ],

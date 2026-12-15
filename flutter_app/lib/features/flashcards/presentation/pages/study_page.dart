@@ -147,9 +147,12 @@ class _StudyPageState extends ConsumerState<StudyPage> {
             ),
             const SizedBox(height: 16),
             if (!_shown)
-              FilledButton(
-                onPressed: () => setState(() => _shown = true),
-                child: Text(l10n.studyShow),
+              Semantics(
+                identifier: 'study.show',
+                child: FilledButton(
+                  onPressed: () => setState(() => _shown = true),
+                  child: Text(l10n.studyShow),
+                ),
               )
             else
               Row(
@@ -163,13 +166,16 @@ class _StudyPageState extends ConsumerState<StudyPage> {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: color,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Semantics(
+                          identifier: 'study.${g.name}',
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: color,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                            onPressed: _busy ? null : () => _grade(g),
+                            child: Text(label, textAlign: TextAlign.center),
                           ),
-                          onPressed: _busy ? null : () => _grade(g),
-                          child: Text(label, textAlign: TextAlign.center),
                         ),
                       ),
                     ),

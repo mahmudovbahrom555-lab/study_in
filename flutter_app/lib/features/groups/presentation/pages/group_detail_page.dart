@@ -314,6 +314,7 @@ class _QuickActions extends ConsumerWidget {
       if (config.isEnabled(Feature.flashcards))
         _ActionTile(
           icon: LucideIcons.layers,
+          id: 'group.decks',
           label: context.l10n.decksTitle,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
@@ -360,36 +361,43 @@ class _ActionTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.id,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
+  /// Метка для сквозных тестов (docs/testing/e2e-plan.md).
+  final String? id;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-          child: Row(
-            children: [
-              Icon(icon, size: 22, color: theme.colorScheme.primary),
-              const SizedBox(width: 12),
-              // Узкий экран (720 px): длинное слово «Посещаемость» не
-              // обрезаем, а чуть уменьшаем.
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(label, style: theme.textTheme.titleSmall),
+    return Semantics(
+      identifier: id,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+            child: Row(
+              children: [
+                Icon(icon, size: 22, color: theme.colorScheme.primary),
+                const SizedBox(width: 12),
+                // Узкий экран (720 px): длинное слово «Посещаемость» не
+                // обрезаем, а чуть уменьшаем.
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(label, style: theme.textTheme.titleSmall),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

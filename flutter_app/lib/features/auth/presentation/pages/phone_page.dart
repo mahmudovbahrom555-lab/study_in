@@ -251,15 +251,20 @@ class _PhonePageState extends ConsumerState<PhonePage> {
               SizedBox(
                 width: double.infinity,
                 height: 52,
-                child: ElevatedButton(
-                  onPressed: isLoading || _phone.length < 13 ? null : _sendCode,
-                  child: isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(context.l10n.getCode),
+                child: Semantics(
+                  identifier: 'auth.getCode',
+                  child: ElevatedButton(
+                    onPressed: isLoading || _phone.length < 13
+                        ? null
+                        : _sendCode,
+                    child: isLoading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(context.l10n.getCode),
+                  ),
                 ),
               ),
               if (isChild) ...[

@@ -32,26 +32,29 @@ class _CodeInputState extends State<CodeInput> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        TextField(
-          controller: _controller,
-          focusNode: _focus,
-          keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(6),
-          ],
-          textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.headlineMedium?.copyWith(letterSpacing: 16),
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-            hintText: '------',
-            counterText: '',
+        Semantics(
+          identifier: 'auth.code',
+          child: TextField(
+            controller: _controller,
+            focusNode: _focus,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(6),
+            ],
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.headlineMedium?.copyWith(letterSpacing: 16),
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              hintText: '------',
+              counterText: '',
+            ),
+            onChanged: (v) {
+              if (v.length == 6) widget.onCompleted(v);
+            },
           ),
-          onChanged: (v) {
-            if (v.length == 6) widget.onCompleted(v);
-          },
         ),
       ],
     );
