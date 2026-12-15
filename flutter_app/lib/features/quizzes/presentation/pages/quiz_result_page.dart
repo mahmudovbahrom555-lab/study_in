@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../features/ai/domain/entities/class_insights.dart';
 import '../../../../features/ai/presentation/providers/ai_insights_provider.dart';
+import '../../../../features/ai/presentation/widgets/gamification_card.dart';
 import '../../domain/entities/quiz.dart';
 import '../../../../core/localization/l10n.dart';
 
@@ -34,7 +34,7 @@ class QuizResultPage extends ConsumerWidget {
           _ScoreHeader(result: result, color: color),
           const SizedBox(height: 12),
           gamification.when(
-            data: (g) => _GamificationBanner(gamification: g),
+            data: (g) => GamificationCard(gamification: g),
             loading: () => const SizedBox.shrink(),
             error: (_, __) => const SizedBox.shrink(),
           ),
@@ -54,93 +54,6 @@ class QuizResultPage extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _GamificationBanner extends StatelessWidget {
-  const _GamificationBanner({required this.gamification});
-
-  final Gamification gamification;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      color: Colors.deepPurple.withValues(alpha: 0.07),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.deepPurple.withValues(alpha: 0.2)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _Stat(
-              icon: LucideIcons.zap,
-              iconColor: Colors.amber,
-              value: '${gamification.xpTotal} XP',
-              label: context.l10n.totalXp,
-            ),
-            Container(
-              width: 1,
-              height: 36,
-              color: Colors.deepPurple.withValues(alpha: 0.15),
-            ),
-            _Stat(
-              icon: LucideIcons.flame,
-              iconColor: Colors.orange,
-              value: context.l10n.daysShort(gamification.streakDays),
-              label: context.l10n.streak,
-            ),
-            Container(
-              width: 1,
-              height: 36,
-              color: Colors.deepPurple.withValues(alpha: 0.15),
-            ),
-            _Stat(
-              icon: LucideIcons.trophy,
-              iconColor: Colors.deepPurple,
-              value: context.l10n.daysShort(gamification.longestStreak),
-              label: context.l10n.record,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({
-    required this.icon,
-    required this.iconColor,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: iconColor, size: 20),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-        ),
-        Text(
-          label,
-          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-        ),
-      ],
     );
   }
 }

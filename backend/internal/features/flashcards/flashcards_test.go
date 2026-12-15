@@ -231,3 +231,45 @@ func TestService_TutorCreatesStudentLearns(t *testing.T) {
 		t.Errorf("after 11 min: %+v", again)
 	}
 }
+
+type memXP struct{ total int }
+
+func (m *memXP) AwardXP(_ context.Context, _ uuid.UUID, amount int, _ string) error {
+	m.total += amount
+	return nil
+}
+
+func TestService_XPOnlyForDueCards(t *testing.T) {
+	ctx := context.Background()
+	teacher, student := uuid.New(), uuid.New()
+	g := &domain.Group{ID: uuid.New(), TeacherID: teacher}
+	repo := &memRepo{decks: map[uuid.UUID]*domain.Deck{}, reviews: map[[2]uuid.UUID]*domain.CardReview{}}
+	xp := &memXP{}
+	svc := NewService(repo, memGroups{group: g, members: map[uuid.UUID]bool{student: true}}).WithXP(xp)
+	now := time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC)
+	svc.now = func() time.Time { return now }
+	d, _, err := svc.CreateDeck(ctx, g.ID, teacher, "Food", "apple = olma")
+	if err != nil {
+		t.Fatal(err)
+	}
+	card := repo.cards[0]
+
+	review := func() *domain.CardReview {
+		t.Helper()
+		r, err := svc.Review(ctx, g.ID, d.ID, student, card.ID, GradeGood)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	review()      // новая карточка
+	r := review() // раньше срока — без очков
+	if xp.total != domain.XPCardReviewed {
+		t.Fatalf("new + early: %d XP, want %d", xp.total, domain.XPCardReviewed)
+	}
+	now = r.DueAt // срок пришёл
+	review()
+	if xp.total != 2*domain.XPCardReviewed {
+		t.Errorf("due card: %d XP, want %d", xp.total, 2*domain.XPCardReviewed)
+	}
+}

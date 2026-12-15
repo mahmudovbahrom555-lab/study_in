@@ -258,7 +258,8 @@ func (s *Server) setupRouter() {
 	notifHandler := notifications.NewHandler(notifService)
 	s.lessonsSvc = lessons.NewService(postgres.NewLessonRepository(s.db), notifService)
 	lessonsHandler := lessons.NewHandler(s.lessonsSvc)
-	flashcardsHandler := flashcards.NewHandler(flashcards.NewService(postgres.NewFlashcardRepository(s.db), groupRepo))
+	flashcardsSvc := flashcards.NewService(postgres.NewFlashcardRepository(s.db), groupRepo)
+	flashcardsHandler := flashcards.NewHandler(flashcardsSvc)
 
 	// ── AI layer ────────────────────────────────────────────────────────────────
 	openaiClient := openaiinfra.NewClient(
@@ -308,6 +309,10 @@ func (s *Server) setupRouter() {
 	// Wire SM-2 observer now that aiService is ready.
 	quizService.SetObserver(s.aiSvc)
 	quizService.SetPublishObserver(s.aiSvc)
+	// Очки и серия дней: тест, карточки, домашнее задание.
+	quizService.WithXP(s.aiSvc)
+	assignService.WithXP(s.aiSvc)
+	flashcardsSvc.WithXP(s.aiSvc)
 
 	var aiUploader aifeature.DocumentUploader
 	if minioClient != nil {

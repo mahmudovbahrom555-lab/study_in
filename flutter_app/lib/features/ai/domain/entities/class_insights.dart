@@ -175,12 +175,14 @@ class SkillLevel {
 class Gamification {
   const Gamification({
     required this.xpTotal,
+    required this.xpToday,
     required this.streakDays,
     required this.longestStreak,
     required this.dailyGoalXp,
   });
 
   final int xpTotal;
+  final int xpToday;
   final int streakDays;
   final int longestStreak;
   final int dailyGoalXp;

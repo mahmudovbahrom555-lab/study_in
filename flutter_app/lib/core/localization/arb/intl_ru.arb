@@ -552,5 +552,9 @@
   "gradeGood": "Помню",
   "gradeEasy": "Легко",
   "deckDeleteQ": "Удалить колоду?",
-  "deckDeleteBody": "Прогресс учеников по ней тоже удалится."
+  "deckDeleteBody": "Прогресс учеников по ней тоже удалится.",
+  "xpToday": "Сегодня: {n} XP",
+  "@xpToday": {"placeholders": {"n": {"type": "int"}}},
+  "streakHint": "Пройдите тест, повторите карточки или сдайте задание — день засчитается в серию.",
+  "streakTooltip": "Серия дней"
 }

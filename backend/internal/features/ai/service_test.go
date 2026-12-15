@@ -194,28 +194,20 @@ type mockGamifRepo struct {
 func newMockGamifRepo() *mockGamifRepo {
 	return &mockGamifRepo{data: map[uuid.UUID]*domain.StudentGamification{}}
 }
-func (m *mockGamifRepo) GetOrCreate(_ context.Context, id uuid.UUID) (*domain.StudentGamification, error) {
+func (m *mockGamifRepo) Get(_ context.Context, id uuid.UUID) (*domain.StudentGamification, error) {
 	if g, ok := m.data[id]; ok {
 		return g, nil
 	}
-	g := &domain.StudentGamification{StudentID: id, DailyGoalXP: 50, UpdatedAt: time.Now()}
-	m.data[id] = g
-	return g, nil
+	return &domain.StudentGamification{StudentID: id, DailyGoalXP: 50}, nil
 }
 func (m *mockGamifRepo) AddXP(_ context.Context, id uuid.UUID, amount int, _ string) error {
-	g, _ := m.GetOrCreate(context.Background(), id)
+	g, ok := m.data[id]
+	if !ok {
+		g = &domain.StudentGamification{StudentID: id, DailyGoalXP: 50}
+		m.data[id] = g
+	}
 	g.XPTotal += amount
 	g.XPToday += amount
-	return nil
-}
-func (m *mockGamifRepo) UpdateStreak(_ context.Context, id uuid.UUID) error {
-	g, _ := m.GetOrCreate(context.Background(), id)
-	today := time.Now().Truncate(24 * time.Hour)
-	if g.LastActivityDate == nil || g.LastActivityDate.Before(today) {
-		g.StreakDays++
-		t := today
-		g.LastActivityDate = &t
-	}
 	return nil
 }
 
@@ -397,17 +389,16 @@ func TestCreateJob_AssignsID(t *testing.T) {
 }
 
 func TestAwardXP_IncrementsTotal(t *testing.T) {
-	svc, _, _, gamif := buildService()
+	svc, _, _, _ := buildService()
 
 	studentID := uuid.New()
-	_ = svc.AwardXP(context.Background(), studentID, 10, "quiz_correct")
-	_ = svc.AwardXP(context.Background(), studentID, 20, "weak_topic")
+	_ = svc.AwardXP(context.Background(), studentID, 10, "quiz")
+	_ = svc.AwardXP(context.Background(), studentID, 20, "homework")
 
 	g, _ := svc.GetGamification(context.Background(), studentID)
 	if g.XPTotal != 30 {
 		t.Fatalf("expected 30 XP, got %d", g.XPTotal)
 	}
-	_ = gamif
 }
 
 func TestRecordAnswer_UpdatesMastery(t *testing.T) {

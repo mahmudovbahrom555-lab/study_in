@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../ai/presentation/widgets/gamification_card.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/widgets/brand_mark.dart';
 import '../../../../core/widgets/user_avatar.dart';
@@ -114,6 +115,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       appBar: AppBar(
         title: const BrandTitle(),
         actions: [
+          if (user?.role == 'student') const StreakChip(),
           IconButton(
             tooltip: unread > 0
                 ? context.l10n.notificationsUnread(unread)

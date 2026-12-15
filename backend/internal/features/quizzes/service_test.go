@@ -793,3 +793,29 @@ func TestImport_RefusesToSaveWithProblems(t *testing.T) {
 	_, err := svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: "1. Q?\na) x\nb) y"})
 	assert.ErrorIs(t, err, domain.ErrValidation, "нет правильного ответа — не сохраняем")
 }
+
+type memXP struct{ total int }
+
+func (m *memXP) AwardXP(_ context.Context, _ uuid.UUID, amount int, _ string) error {
+	m.total += amount
+	return nil
+}
+
+// Очки за тест — за каждый верный ответ.
+func TestSubmitAttempt_AwardsXPPerCorrectAnswer(t *testing.T) {
+	svc, _, gid := buildSvc()
+	xp := &memXP{}
+	svc.WithXP(xp)
+	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
+		quizzes.CreateQuizRequest{Title: "Math", MaxAttempts: 1})
+	q1, opt1 := addQuestionWithCorrectOption(t, svc, q.ID)
+	q2, _ := addQuestionWithCorrectOption(t, svc, q.ID)
+	_, _ = svc.Publish(context.Background(), q.ID, teacherID, true)
+
+	attempt, _ := svc.StartAttempt(context.Background(), q.ID, studentID)
+	_, err := svc.SubmitAttempt(context.Background(), attempt.ID, studentID, quizzes.SubmitAnswersRequest{
+		Answers: map[string]string{q1.String(): opt1.String(), q2.String(): uuid.New().String()},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, domain.XPQuizCorrect, xp.total)
+}

@@ -21,6 +21,7 @@ const MaxSubmissionFiles = 5
 
 type Service struct {
 	events EventNotifier
+	xp     XPAwarder // nil — без очков
 	repo   Repository
 	groups GroupChecker
 	signer Signer
@@ -282,9 +283,13 @@ func (s *Service) Submit(ctx context.Context, assignmentID, studentID uuid.UUID,
 	if err := s.repo.SaveSubmission(ctx, sub, req.FileIDs); err != nil {
 		return nil, fmt.Errorf("assignments.Submit: %w", err)
 	}
-	// Только первая сдача: правки той же работы не засыпают репетитора сообщениями.
-	if existing == nil && s.events != nil {
-		s.notifySubmitted(ctx, a, studentID)
+	// Только первая сдача: правки той же работы не засыпают репетитора
+	// сообщениями и не дают очков повторно.
+	if existing == nil {
+		if s.events != nil {
+			s.notifySubmitted(ctx, a, studentID)
+		}
+		s.awardOnTime(ctx, a, sub)
 	}
 	return sub, nil
 }
