@@ -9,11 +9,11 @@ import '../../../../core/remote_config/remote_config.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/colors.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../quizzes/presentation/providers/quizzes_provider.dart';
 import '../../../quizzes/domain/entities/quiz.dart';
 import '../../../quizzes/presentation/widgets/create_quiz_sheet.dart';
 import '../../../quizzes/presentation/widgets/quiz_list_item.dart';
+import '../../../groups/presentation/providers/groups_provider.dart';
 import '../../domain/entities/assignment.dart';
 import '../providers/assignments_provider.dart';
 import '../../../../core/localization/l10n.dart';
@@ -42,7 +42,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(assignmentsProvider(widget.groupId));
-    final isTeacher = ref.watch(authProvider).user?.role == 'teacher';
+    final isTeacher = ref.watch(isGroupOwnerProvider(widget.groupId));
     final quizzesOn = ref
         .watch(remoteConfigProvider)
         .isEnabled(Feature.quizzes);

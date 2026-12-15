@@ -39,8 +39,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
         .firstOrNull;
     final membersAsync = ref.watch(membersProvider(widget.groupId));
     final authState = ref.watch(authProvider);
-    final isTeacher = authState.user?.role == 'teacher';
-    final isOwner = isTeacher && group?.teacherId == authState.user?.id;
+    final isOwner = ref.watch(isGroupOwnerProvider(widget.groupId));
 
     if (group == null) {
       return Scaffold(
@@ -99,16 +98,15 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                   value: 'report',
                   child: Text(context.l10n.reportGroup),
                 ),
-                if (!isTeacher)
-                  PopupMenuItem(
-                    value: 'leave',
-                    child: Text(
-                      context.l10n.leave,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
+                PopupMenuItem(
+                  value: 'leave',
+                  child: Text(
+                    context.l10n.leave,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
                     ),
                   ),
+                ),
               ],
             ),
         ],
@@ -319,7 +317,7 @@ class _QuickActions extends ConsumerWidget {
           label: context.l10n.decksTitle,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => DecksPage(groupId: groupId, isOwner: isOwner),
+              builder: (_) => DecksPage(groupId: groupId),
             ),
           ),
         ),

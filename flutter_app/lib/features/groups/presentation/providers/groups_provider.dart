@@ -155,6 +155,19 @@ final groupsProvider = StateNotifierProvider<GroupsNotifier, GroupsState>((
 // ─── Join requests ───────────────────────────────────────────────────────────
 
 /// Карточка группы по коду из ссылки.
+/// Ведёт ли текущий пользователь эту группу. По роли «teacher» этого не
+/// понять: репетитор может учиться в чужой группе — там он ученик, и кнопки
+/// репетитора дали бы «Нет доступа».
+final isGroupOwnerProvider = Provider.family<bool, String>((ref, groupId) {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  final group = ref
+      .watch(groupsProvider)
+      .groups
+      .where((g) => g.id == groupId)
+      .firstOrNull;
+  return userId != null && group?.teacherId == userId;
+});
+
 final groupPreviewProvider = FutureProvider.autoDispose
     .family<GroupPreview, String>((ref, code) {
       final repo = ref.watch(groupsRepositoryProvider);

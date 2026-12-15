@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../groups/presentation/providers/groups_provider.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/feed_provider.dart';
 import '../widgets/create_post_sheet.dart';
@@ -51,7 +52,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
   Widget build(BuildContext context) {
     final feedState = ref.watch(feedProvider(widget.groupId));
     final authUser = ref.watch(authProvider).user;
-    final isTeacher = authUser?.role == 'teacher';
+    final isTeacher = ref.watch(isGroupOwnerProvider(widget.groupId));
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.tabFeed)),
