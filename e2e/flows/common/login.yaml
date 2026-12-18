@@ -1,0 +1,35 @@
+# Вход аккаунтом из e2e/seed.py. Параметры: PHONE — 9 цифр после +998, CODE.
+# Элементы — по меткам Semantics(identifier) из приложения (docs/testing/e2e-plan.md).
+appId: uz.mamulearn.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: auth.year
+    timeout: 30000
+# Год рождения: любой 19xx — взрослый. Список открывается с текущего года.
+- tapOn:
+    id: auth.year
+- scrollUntilVisible:
+    element: "19[0-9][0-9]"
+    direction: DOWN
+- tapOn: "19[0-9][0-9]"
+- tapOn:
+    id: auth.yearContinue
+- tapOn:
+    id: auth.phone
+- inputText: ${PHONE}
+- hideKeyboard
+- tapOn:
+    id: auth.getCode
+- extendedWaitUntil:
+    visible:
+      id: auth.code
+    timeout: 15000
+- tapOn:
+    id: auth.code
+- inputText: ${CODE}
+- extendedWaitUntil:
+    visible: ".*(Мои группы|Мои дети).*"
+    timeout: 30000

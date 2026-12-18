@@ -1,0 +1,58 @@
+# Карточки: репетитор создаёт колоду, ученик учит — очки и серия.
+# Ловит: «apple= olma» без пробела (#71), «не поняли строк», серию дней (#69).
+appId: uz.mamulearn.app
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${TEACHER_PHONE}
+- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.decks
+- tapOn:
+    id: decks.add
+- tapOn:
+    id: deck.title
+- inputText: Words E2E
+- tapOn:
+    id: deck.words
+- inputText: "apple= olma"
+- pressKey: Enter
+- inputText: "bread = non"
+- pressKey: Enter
+- inputText: "no separator here"
+- hideKeyboard
+- tapOn:
+    id: deck.save
+- assertVisible: ".*Колода создана: 2.*"
+- assertVisible: ".*Не поняли строк: 1.*"
+
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${STUDENT_PHONE}
+# Число дней — дочерний элемент значка.
+- assertVisible:
+    text: "0"
+    childOf:
+      id: streak.chip
+- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.decks
+- tapOn: ".*Words E2E.*"
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: study.show
+      - tapOn:
+          id: study.good
+- assertVisible: ".*Повторено: 2.*"
+# Серия — в верхней панели главного экрана: открыть приложение заново.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: "1"
+      childOf:
+        id: streak.chip
+    timeout: 15000

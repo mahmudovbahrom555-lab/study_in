@@ -16,19 +16,23 @@ class PhoneInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: TextInputType.phone,
-      inputFormatters: [UzPhoneFormatter()],
-      decoration: InputDecoration(
-        prefixText: '+998 ',
-        labelText: context.l10n.phoneNumber,
-        hintText: '90 123 45 67',
-        border: const OutlineInputBorder(),
-        counterText: '',
+    return Semantics(
+      container: true,
+      identifier: 'auth.phone',
+      child: TextFormField(
+        controller: controller,
+        keyboardType: TextInputType.phone,
+        inputFormatters: [UzPhoneFormatter()],
+        decoration: InputDecoration(
+          prefixText: '+998 ',
+          labelText: context.l10n.phoneNumber,
+          hintText: '90 123 45 67',
+          border: const OutlineInputBorder(),
+          counterText: '',
+        ),
+        onChanged: (v) => onChanged('+998${v.replaceAll(' ', '')}'),
+        onFieldSubmitted: onSubmitted,
       ),
-      onChanged: (v) => onChanged('+998${v.replaceAll(' ', '')}'),
-      onFieldSubmitted: onSubmitted,
     );
   }
 }

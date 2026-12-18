@@ -175,10 +175,14 @@ class _StartScreen extends StatelessWidget {
               label: context.l10n.attemptsCount(quiz.maxAttempts),
             ),
             const SizedBox(height: 40),
-            FilledButton.icon(
-              icon: const Icon(LucideIcons.play),
-              label: Text(context.l10n.start),
-              onPressed: onStart,
+            Semantics(
+              container: true,
+              identifier: 'attempt.start',
+              child: FilledButton.icon(
+                icon: const Icon(LucideIcons.play),
+                label: Text(context.l10n.start),
+                onPressed: onStart,
+              ),
             ),
           ],
         ),
@@ -649,24 +653,41 @@ class _InstantAttemptState extends ConsumerState<_InstantAttempt> {
 
     final Widget button;
     if (feedback == null) {
-      button = FilledButton(
-        onPressed: _checking || answer == null || state.attempt == null
-            ? null
-            : () => _check(state.attempt!.id, q, answer),
-        child: Text(l10n.quizCheck),
+      button = Semantics(
+        // Свой ключ: на этом месте по очереди три кнопки, без ключа Flutter
+        // переиспользует элемент, и метка для тестов остаётся прежней.
+        key: const ValueKey('attempt.check'),
+        container: true,
+        identifier: 'attempt.check',
+        child: FilledButton(
+          onPressed: _checking || answer == null || state.attempt == null
+              ? null
+              : () => _check(state.attempt!.id, q, answer),
+          child: Text(l10n.quizCheck),
+        ),
       );
     } else if (last) {
-      button = FilledButton(
-        onPressed: state.isSubmitting ? null : widget.onSubmit,
-        child: Text(l10n.quizFinish),
+      button = Semantics(
+        key: const ValueKey('attempt.finish'),
+        container: true,
+        identifier: 'attempt.finish',
+        child: FilledButton(
+          onPressed: state.isSubmitting ? null : widget.onSubmit,
+          child: Text(l10n.quizFinish),
+        ),
       );
     } else {
-      button = FilledButton(
-        onPressed: () => setState(() {
-          _index++;
-          _feedback = null;
-        }),
-        child: Text(l10n.quizNext),
+      button = Semantics(
+        key: const ValueKey('attempt.next'),
+        container: true,
+        identifier: 'attempt.next',
+        child: FilledButton(
+          onPressed: () => setState(() {
+            _index++;
+            _feedback = null;
+          }),
+          child: Text(l10n.quizNext),
+        ),
       );
     }
 

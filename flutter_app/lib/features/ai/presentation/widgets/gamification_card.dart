@@ -104,16 +104,20 @@ class StreakChip extends ConsumerWidget {
     final g = ref.watch(gamificationProvider).valueOrNull;
     if (g == null) return const SizedBox.shrink();
     final active = g.xpToday > 0;
-    return Tooltip(
-      message: context.l10n.streakTooltip,
-      child: TextButton.icon(
-        onPressed: () => _showDetails(context, g),
-        icon: Icon(
-          LucideIcons.flame,
-          color: active ? Colors.orange : Colors.grey,
+    return Semantics(
+      container: true,
+      identifier: 'streak.chip',
+      child: Tooltip(
+        message: context.l10n.streakTooltip,
+        child: TextButton.icon(
+          onPressed: () => _showDetails(context, g),
+          icon: Icon(
+            LucideIcons.flame,
+            color: active ? Colors.orange : Colors.grey,
+          ),
+          label: Text('${g.streakDays}'),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
         ),
-        label: Text('${g.streakDays}'),
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
       ),
     );
   }

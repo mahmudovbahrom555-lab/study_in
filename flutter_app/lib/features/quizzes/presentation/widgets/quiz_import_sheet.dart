@@ -125,25 +125,33 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
             ),
             const SizedBox(height: 12),
           ],
-          TextField(
-            controller: _text,
-            minLines: 6,
-            maxLines: 14,
-            decoration: const InputDecoration(
-              hintText: '1. She ___ to school.\na) go\nb) *goes\nc) going',
-              border: OutlineInputBorder(),
+          Semantics(
+            container: true,
+            identifier: 'import.text',
+            child: TextField(
+              controller: _text,
+              minLines: 6,
+              maxLines: 14,
+              decoration: const InputDecoration(
+                hintText: '1. She ___ to school.\na) go\nb) *goes\nc) going',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (_) {
+                if (_preview != null) setState(() => _preview = null);
+              },
             ),
-            onChanged: (_) {
-              if (_preview != null) setState(() => _preview = null);
-            },
           ),
           const SizedBox(height: 12),
           if (preview == null)
-            FilledButton(
-              onPressed: _busy || _text.text.trim().isEmpty
-                  ? null
-                  : () => _run(dryRun: true),
-              child: Text(l10n.quizImportCheck),
+            Semantics(
+              container: true,
+              identifier: 'import.check',
+              child: FilledButton(
+                onPressed: _busy || _text.text.trim().isEmpty
+                    ? null
+                    : () => _run(dryRun: true),
+                child: Text(l10n.quizImportCheck),
+              ),
             )
           else ...[
             Text(
@@ -201,12 +209,16 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
                 l10n.quizImportFixFirst,
                 style: TextStyle(color: theme.colorScheme.error),
               ),
-            FilledButton(
-              onPressed:
-                  _busy || preview.hasProblems || preview.questions.isEmpty
-                  ? null
-                  : () => _run(dryRun: false),
-              child: Text(l10n.save),
+            Semantics(
+              container: true,
+              identifier: 'import.save',
+              child: FilledButton(
+                onPressed:
+                    _busy || preview.hasProblems || preview.questions.isEmpty
+                    ? null
+                    : () => _run(dryRun: false),
+                child: Text(l10n.save),
+              ),
             ),
           ],
         ],

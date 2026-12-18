@@ -74,15 +74,19 @@ class _CreateQuizSheetState extends State<CreateQuizSheet> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _titleCtrl,
-              decoration: InputDecoration(
-                labelText: context.l10n.titleRequired,
+            Semantics(
+              container: true,
+              identifier: 'quiz.title',
+              child: TextFormField(
+                controller: _titleCtrl,
+                decoration: InputDecoration(
+                  labelText: context.l10n.titleRequired,
+                ),
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? context.l10n.requiredField
+                    : null,
+                textInputAction: TextInputAction.next,
               ),
-              validator: (v) => v == null || v.trim().isEmpty
-                  ? context.l10n.requiredField
-                  : null,
-              textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -146,7 +150,14 @@ class _CreateQuizSheetState extends State<CreateQuizSheet> {
               onChanged: (v) => setState(() => _shuffle = v),
             ),
             const SizedBox(height: 20),
-            FilledButton(onPressed: _submit, child: Text(context.l10n.create)),
+            Semantics(
+              container: true,
+              identifier: 'quiz.create',
+              child: FilledButton(
+                onPressed: _submit,
+                child: Text(context.l10n.create),
+              ),
+            ),
           ],
         ),
       ),

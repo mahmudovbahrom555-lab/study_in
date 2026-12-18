@@ -25,14 +25,18 @@ class DecksPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.decksTitle)),
       floatingActionButton: isOwner
-          ? FloatingActionButton(
-              tooltip: l10n.deckCreate,
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => _CreateDeckSheet(groupId: groupId),
+          ? Semantics(
+              container: true,
+              identifier: 'decks.add',
+              child: FloatingActionButton(
+                tooltip: l10n.deckCreate,
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => _CreateDeckSheet(groupId: groupId),
+                ),
+                child: const Icon(LucideIcons.plus),
               ),
-              child: const Icon(LucideIcons.plus),
             )
           : null,
       body: decks.when(
@@ -200,33 +204,45 @@ class _CreateDeckSheetState extends ConsumerState<_CreateDeckSheet> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _title,
-              decoration: InputDecoration(
-                labelText: l10n.deckTitle,
-                hintText: l10n.deckTitleHint,
-                border: const OutlineInputBorder(),
+            Semantics(
+              container: true,
+              identifier: 'deck.title',
+              child: TextField(
+                controller: _title,
+                decoration: InputDecoration(
+                  labelText: l10n.deckTitle,
+                  hintText: l10n.deckTitleHint,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (_) => setState(() {}),
               ),
-              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _text,
-              minLines: 6,
-              maxLines: 14,
-              decoration: InputDecoration(
-                labelText: l10n.deckWords,
-                hintText: 'apple = olma\nbook = kitob\nwater = suv',
-                helperText: l10n.deckWordsHint,
-                helperMaxLines: 3,
-                border: const OutlineInputBorder(),
+            Semantics(
+              container: true,
+              identifier: 'deck.words',
+              child: TextField(
+                controller: _text,
+                minLines: 6,
+                maxLines: 14,
+                decoration: InputDecoration(
+                  labelText: l10n.deckWords,
+                  hintText: 'apple = olma\nbook = kitob\nwater = suv',
+                  helperText: l10n.deckWordsHint,
+                  helperMaxLines: 3,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (_) => setState(() {}),
               ),
-              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _busy || !ready ? null : _save,
-              child: Text(l10n.save),
+            Semantics(
+              container: true,
+              identifier: 'deck.save',
+              child: FilledButton(
+                onPressed: _busy || !ready ? null : _save,
+                child: Text(l10n.save),
+              ),
             ),
           ],
         ),
