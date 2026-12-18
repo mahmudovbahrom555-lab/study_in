@@ -39,6 +39,10 @@ appId: uz.mamulearn.app
 - tapOn:
     id: import.check
 - assertVisible: ".*Найдено 2 вопроса.*"
+# На маленьком экране кнопка под списком найденных вопросов.
+- scrollUntilVisible:
+    element:
+      id: import.save
 - tapOn:
     id: import.save
 - tapOn:

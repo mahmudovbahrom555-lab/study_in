@@ -45,7 +45,8 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD-SHELL", "nc -z localhost 9000"]
+      # Мастер SeaweedFS отвечает о состоянии кластера, когда сервер готов.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status"]
       interval: 5s
       timeout: 5s
       retries: 30

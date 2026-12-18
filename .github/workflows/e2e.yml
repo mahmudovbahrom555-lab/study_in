@@ -75,6 +75,7 @@ jobs:
         with:
           name: e2e-out
           retention-days: 7
+          include-hidden-files: true # e2e/.out и e2e/.run — скрытые папки
           path: |
             e2e/.out
             e2e/.run/api.log
