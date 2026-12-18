@@ -65,6 +65,7 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
+          profile: pixel_6 # размер экрана как у настоящего телефона (по умолчанию 320×640)
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           script: e2e/device-setup.sh flutter_app/build/app/outputs/flutter-apk/app-debug.apk && e2e/run.sh

@@ -45,6 +45,9 @@ appId: uz.mamulearn.app
       id: import.save
 - tapOn:
     id: import.save
+- scrollUntilVisible:
+    element:
+      id: quiz.publish
 - tapOn:
     id: quiz.publish
 
@@ -56,6 +59,9 @@ appId: uz.mamulearn.app
 - tapOn:
     id: group.assignments
 - tapOn: ".*Quiz E2E.*"
+- scrollUntilVisible:
+    element:
+      id: quiz.start
 - tapOn:
     id: quiz.start
 - tapOn:
