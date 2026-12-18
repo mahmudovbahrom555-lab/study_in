@@ -654,6 +654,9 @@ class _InstantAttemptState extends ConsumerState<_InstantAttempt> {
     final Widget button;
     if (feedback == null) {
       button = Semantics(
+        // Свой ключ: на этом месте по очереди три кнопки, без ключа Flutter
+        // переиспользует элемент, и метка для тестов остаётся прежней.
+        key: const ValueKey('attempt.check'),
         container: true,
         identifier: 'attempt.check',
         child: FilledButton(
@@ -665,6 +668,7 @@ class _InstantAttemptState extends ConsumerState<_InstantAttempt> {
       );
     } else if (last) {
       button = Semantics(
+        key: const ValueKey('attempt.finish'),
         container: true,
         identifier: 'attempt.finish',
         child: FilledButton(
@@ -674,6 +678,7 @@ class _InstantAttemptState extends ConsumerState<_InstantAttempt> {
       );
     } else {
       button = Semantics(
+        key: const ValueKey('attempt.next'),
         container: true,
         identifier: 'attempt.next',
         child: FilledButton(
