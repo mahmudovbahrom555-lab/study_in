@@ -31,9 +31,11 @@ appId: uz.mamulearn.app
     file: common/login.yaml
     env:
       PHONE: ${STUDENT_PHONE}
+# Число дней — дочерний элемент значка.
 - assertVisible:
-    id: streak.chip
     text: "0"
+    childOf:
+      id: streak.chip
 - tapOn: ".*${GROUP}.*"
 - tapOn:
     id: group.decks
@@ -50,6 +52,7 @@ appId: uz.mamulearn.app
 - launchApp
 - extendedWaitUntil:
     visible:
-      id: streak.chip
       text: "1"
+      childOf:
+        id: streak.chip
     timeout: 15000
