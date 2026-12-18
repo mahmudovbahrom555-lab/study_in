@@ -148,6 +148,7 @@ class _StudyPageState extends ConsumerState<StudyPage> {
             const SizedBox(height: 16),
             if (!_shown)
               Semantics(
+                container: true,
                 identifier: 'study.show',
                 child: FilledButton(
                   onPressed: () => setState(() => _shown = true),
@@ -167,6 +168,7 @@ class _StudyPageState extends ConsumerState<StudyPage> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 3),
                         child: Semantics(
+                          container: true,
                           identifier: 'study.${g.name}',
                           child: OutlinedButton(
                             style: OutlinedButton.styleFrom(

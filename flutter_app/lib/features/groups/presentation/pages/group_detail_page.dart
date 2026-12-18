@@ -374,7 +374,10 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // container: своя точка в дереве доступности, иначе метка сливается
+    // с сеткой плиток и тест нажимает в её центр, мимо плитки.
     return Semantics(
+      container: true,
       identifier: id,
       child: Card(
         margin: EdgeInsets.zero,

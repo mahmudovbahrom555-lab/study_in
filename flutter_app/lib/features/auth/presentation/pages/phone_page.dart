@@ -252,6 +252,7 @@ class _PhonePageState extends ConsumerState<PhonePage> {
                 width: double.infinity,
                 height: 52,
                 child: Semantics(
+                  container: true,
                   identifier: 'auth.getCode',
                   child: ElevatedButton(
                     onPressed: isLoading || _phone.length < 13

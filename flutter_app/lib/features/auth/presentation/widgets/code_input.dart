@@ -33,6 +33,7 @@ class _CodeInputState extends State<CodeInput> {
     return Column(
       children: [
         Semantics(
+          container: true,
           identifier: 'auth.code',
           child: TextField(
             controller: _controller,

@@ -47,6 +47,7 @@ class _AgeGateState extends State<AgeGate> {
           const SizedBox(height: 40),
           // identifier — метка для сквозных тестов (docs/testing/e2e-plan.md).
           Semantics(
+            container: true,
             identifier: 'auth.year',
             child: DropdownButtonFormField<int>(
               initialValue: _year,
@@ -65,6 +66,7 @@ class _AgeGateState extends State<AgeGate> {
             width: double.infinity,
             height: 52,
             child: Semantics(
+              container: true,
               identifier: 'auth.yearContinue',
               child: ElevatedButton(
                 onPressed: _year == null

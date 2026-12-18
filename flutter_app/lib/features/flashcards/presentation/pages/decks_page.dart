@@ -26,6 +26,7 @@ class DecksPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.decksTitle)),
       floatingActionButton: isOwner
           ? Semantics(
+              container: true,
               identifier: 'decks.add',
               child: FloatingActionButton(
                 tooltip: l10n.deckCreate,
@@ -204,6 +205,7 @@ class _CreateDeckSheetState extends ConsumerState<_CreateDeckSheet> {
             ),
             const SizedBox(height: 12),
             Semantics(
+              container: true,
               identifier: 'deck.title',
               child: TextField(
                 controller: _title,
@@ -217,6 +219,7 @@ class _CreateDeckSheetState extends ConsumerState<_CreateDeckSheet> {
             ),
             const SizedBox(height: 12),
             Semantics(
+              container: true,
               identifier: 'deck.words',
               child: TextField(
                 controller: _text,
@@ -234,6 +237,7 @@ class _CreateDeckSheetState extends ConsumerState<_CreateDeckSheet> {
             ),
             const SizedBox(height: 16),
             Semantics(
+              container: true,
               identifier: 'deck.save',
               child: FilledButton(
                 onPressed: _busy || !ready ? null : _save,

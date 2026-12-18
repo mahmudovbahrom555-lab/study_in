@@ -105,6 +105,7 @@ class StreakChip extends ConsumerWidget {
     if (g == null) return const SizedBox.shrink();
     final active = g.xpToday > 0;
     return Semantics(
+      container: true,
       identifier: 'streak.chip',
       child: Tooltip(
         message: context.l10n.streakTooltip,

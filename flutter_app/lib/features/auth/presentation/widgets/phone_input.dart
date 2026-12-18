@@ -17,6 +17,7 @@ class PhoneInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       identifier: 'auth.phone',
       child: TextFormField(
         controller: controller,

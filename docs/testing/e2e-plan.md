@@ -53,6 +53,9 @@
 - **`Semantics(identifier: 'deck.create')`** (Flutter 3.19+, у нас 3.38) на
   кнопках и полях, которые трогают сценарии. Maestro видит их как `id:` —
   не ломается от перевода и перестановки текста. Keys Maestro не видит.
+- Всегда `Semantics(container: true, identifier: …)`: без `container` метка
+  сливается с соседним узлом (так `group.decks` растянулась на всю сетку плиток,
+  и тест нажимал мимо).
 - Имена: `экран.элемент` — `decks.add`, `deck.title`, `deck.words`, `deck.save`,
   `study.good`, `streak.chip`.
 - Текст — только чтобы **проверить результат** («Колода создана: 2 карт.»), и
