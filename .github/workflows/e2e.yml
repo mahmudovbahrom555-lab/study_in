@@ -1,0 +1,103 @@
+name: E2E (nightly)
+
+# Сквозные тесты (docs/testing/e2e-plan.md, этап 2): каждую ночь и по кнопке.
+# Свой сервер на раннере (e2e/stack.sh — Postgres/Redis в Docker, API из
+# исходников), эмулятор Android, 4 сценария Maestro. Прод не трогается.
+on:
+  schedule:
+    - cron: '0 21 * * *' # 02:00 по Ташкенту
+  workflow_dispatch:
+  # Меняются сами тесты или стек разработки — проверить в PR, до мержа.
+  pull_request:
+    paths:
+      - 'e2e/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/e2e.yml'
+
+concurrency:
+  group: e2e
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: 4 flows on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # Эмулятор с аппаратным ускорением — в разы быстрее.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.9'
+          channel: stable
+          cache: true
+
+      # Сборка для эмулятора: эмулятор видит раннер как 10.0.2.2.
+      - name: Build e2e APK
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter build apk --debug --dart-define=API_URL=http://10.0.2.2:8080/api/v1
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run flows
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          script: e2e/device-setup.sh flutter_app/build/app/outputs/flutter-apk/app-debug.apk && e2e/run.sh
+
+      - name: Screenshots and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-out
+          retention-days: 7
+          path: |
+            e2e/.out
+            e2e/.run/api.log
+
+  # Локальный стек разработки (docker-compose.yml) поднимается и хранит файлы.
+  # Раньше он молча сломался: образ MinIO перестал скачиваться без входа.
+  dev-compose:
+    name: dev docker-compose starts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the dev stack with the API
+        run: docker compose --profile api up -d --build --wait
+      - name: API answers
+        run: curl -sf http://localhost:8080/api/v1/health
+      - name: Storage keeps a file
+        run: |
+          echo hello > /tmp/probe.txt
+          docker run --rm --network "$(docker network ls --format '{{.Name}}' | grep _default | head -1)" \
+            -e AWS_ACCESS_KEY_ID=minioadmin -e AWS_SECRET_ACCESS_KEY=minioadmin_dev -e AWS_DEFAULT_REGION=us-east-1 \
+            -v /tmp/probe.txt:/probe.txt --entrypoint sh amazon/aws-cli \
+            -c 'aws --endpoint-url http://minio:9000 s3 cp /probe.txt s3://repetapp-files/probe.txt && aws --endpoint-url http://minio:9000 s3 cp s3://repetapp-files/probe.txt -' | grep -x hello
+      - name: Logs
+        if: failure()
+        run: docker compose --profile api logs --tail 80

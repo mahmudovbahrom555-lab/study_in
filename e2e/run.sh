@@ -8,7 +8,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
-export PATH="$JAVA_HOME/bin:$HOME/.maestro/maestro/bin:$PATH"
+# Maestro: установщик кладёт его в ~/.maestro/bin (CI) или ~/.maestro/maestro/bin.
+export PATH="$JAVA_HOME/bin:$HOME/.maestro/bin:$HOME/.maestro/maestro/bin:$PATH"
 DEVICE="${DEVICE:-emulator-5554}"
 
 ./stack.sh up
