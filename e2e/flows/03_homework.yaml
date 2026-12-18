@@ -1,0 +1,48 @@
+# Домашнее задание: репетитор задаёт, ученик сдаёт с комментарием,
+# репетитор видит сдачу.
+appId: uz.mamulearn.app
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${TEACHER_PHONE}
+- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.assignments
+- tapOn:
+    id: assignments.add
+- tapOn:
+    id: create.homework
+- tapOn:
+    id: hw.title
+- inputText: Homework E2E
+- hideKeyboard
+- tapOn:
+    id: hw.save
+- assertVisible: ".*Homework E2E.*"
+
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${STUDENT_PHONE}
+- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.assignments
+- tapOn: ".*Homework E2E.*"
+- tapOn:
+    id: hw.comment
+- inputText: Done
+- hideKeyboard
+- tapOn:
+    id: hw.submit
+- assertVisible: ".*Работа сдана.*"
+
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${TEACHER_PHONE}
+- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.assignments
+- tapOn: ".*Homework E2E.*"
+- assertVisible: ".*Тест Ученик.*"

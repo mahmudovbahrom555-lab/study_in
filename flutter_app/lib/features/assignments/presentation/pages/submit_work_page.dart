@@ -351,12 +351,18 @@ class _SubmitWorkPageState extends ConsumerState<SubmitWorkPage> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: _comment,
-                  readOnly: _readOnly,
-                  minLines: 2,
-                  maxLines: 5,
-                  decoration: InputDecoration(labelText: l10n.commentOptional),
+                Semantics(
+                  container: true,
+                  identifier: 'hw.comment',
+                  child: TextField(
+                    controller: _comment,
+                    readOnly: _readOnly,
+                    minLines: 2,
+                    maxLines: 5,
+                    decoration: InputDecoration(
+                      labelText: l10n.commentOptional,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 for (final s in _slots)
@@ -402,17 +408,23 @@ class _SubmitWorkPageState extends ConsumerState<SubmitWorkPage> {
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: FilledButton(
-                  onPressed: _sending ? null : _submit,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
+                child: Semantics(
+                  container: true,
+                  identifier: 'hw.submit',
+                  child: FilledButton(
+                    onPressed: _sending ? null : _submit,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    child: _sending
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            _existing == null ? l10n.submit : l10n.hwResubmit,
+                          ),
                   ),
-                  child: _sending
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(_existing == null ? l10n.submit : l10n.hwResubmit),
                 ),
               ),
             ),

@@ -308,6 +308,7 @@ class _QuickActions extends ConsumerWidget {
       ),
       _ActionTile(
         icon: LucideIcons.fileCheck,
+        id: 'group.assignments',
         label: context.l10n.tabAssignments,
         onTap: () => context.push(Routes.groupAssignments(groupId)),
       ),

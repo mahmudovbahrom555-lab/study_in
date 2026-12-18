@@ -50,12 +50,16 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.tabAssignments)),
       floatingActionButton: isTeacher
-          ? FloatingActionButton(
-              tooltip: context.l10n.createAssignment,
-              onPressed: () => quizzesOn
-                  ? _chooseWhatToCreate(context)
-                  : _showCreateSheet(context),
-              child: const Icon(LucideIcons.plus),
+          ? Semantics(
+              container: true,
+              identifier: 'assignments.add',
+              child: FloatingActionButton(
+                tooltip: context.l10n.createAssignment,
+                onPressed: () => quizzesOn
+                    ? _chooseWhatToCreate(context)
+                    : _showCreateSheet(context),
+                child: const Icon(LucideIcons.plus),
+              ),
             )
           : null,
       body: Builder(
@@ -120,23 +124,31 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              leading: const Icon(LucideIcons.fileText),
-              title: Text(l10n.createHomework),
-              subtitle: Text(l10n.createHomeworkHint),
-              onTap: () {
-                Navigator.pop(sheet);
-                _showCreateSheet(context);
-              },
+            Semantics(
+              container: true,
+              identifier: 'create.homework',
+              child: ListTile(
+                leading: const Icon(LucideIcons.fileText),
+                title: Text(l10n.createHomework),
+                subtitle: Text(l10n.createHomeworkHint),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _showCreateSheet(context);
+                },
+              ),
             ),
-            ListTile(
-              leading: const Icon(LucideIcons.clipboardCheck),
-              title: Text(l10n.createQuizItem),
-              subtitle: Text(l10n.createQuizHint),
-              onTap: () {
-                Navigator.pop(sheet);
-                _showCreateQuiz(context);
-              },
+            Semantics(
+              container: true,
+              identifier: 'create.quiz',
+              child: ListTile(
+                leading: const Icon(LucideIcons.clipboardCheck),
+                title: Text(l10n.createQuizItem),
+                subtitle: Text(l10n.createQuizHint),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _showCreateQuiz(context);
+                },
+              ),
             ),
           ],
         ),
@@ -367,11 +379,15 @@ class _CreateAssignmentSheetState extends State<_CreateAssignmentSheet> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 16),
-          TextField(
-            controller: _titleCtrl,
-            decoration: InputDecoration(
-              labelText: context.l10n.titleRequired,
-              border: const OutlineInputBorder(),
+          Semantics(
+            container: true,
+            identifier: 'hw.title',
+            child: TextField(
+              controller: _titleCtrl,
+              decoration: InputDecoration(
+                labelText: context.l10n.titleRequired,
+                border: const OutlineInputBorder(),
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -413,20 +429,24 @@ class _CreateAssignmentSheetState extends State<_CreateAssignmentSheet> {
             },
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () {
-              final title = _titleCtrl.text.trim();
-              if (title.isEmpty) return;
-              widget.onSubmit(
-                title: title,
-                description: _descCtrl.text.trim().isEmpty
-                    ? null
-                    : _descCtrl.text.trim(),
-                dueDate: _dueDate,
-              );
-              Navigator.pop(context);
-            },
-            child: Text(context.l10n.create),
+          Semantics(
+            container: true,
+            identifier: 'hw.save',
+            child: FilledButton(
+              onPressed: () {
+                final title = _titleCtrl.text.trim();
+                if (title.isEmpty) return;
+                widget.onSubmit(
+                  title: title,
+                  description: _descCtrl.text.trim().isEmpty
+                      ? null
+                      : _descCtrl.text.trim(),
+                  dueDate: _dueDate,
+                );
+                Navigator.pop(context);
+              },
+              child: Text(context.l10n.create),
+            ),
           ),
         ],
       ),

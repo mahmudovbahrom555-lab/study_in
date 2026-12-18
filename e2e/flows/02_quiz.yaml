@@ -1,0 +1,71 @@
+# Тест: репетитор вставляет вопросы текстом и публикует, ученик проходит
+# с проверкой по ходу — результат и серия. Ловит: старт теста (#62), импорт,
+# проверку ответов, очки за тест.
+appId: uz.mamulearn.app
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${TEACHER_PHONE}
+- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.assignments
+- tapOn:
+    id: assignments.add
+- tapOn:
+    id: create.quiz
+- tapOn:
+    id: quiz.title
+- inputText: Quiz E2E
+- hideKeyboard
+- tapOn:
+    id: quiz.create
+- tapOn:
+    id: quiz.import
+- tapOn:
+    id: import.text
+- inputText: "1. 2 + 2 = ?"
+- pressKey: Enter
+- inputText: "a) 3"
+- pressKey: Enter
+- inputText: "b) *4"
+- pressKey: Enter
+- inputText: "2. Capital of Uzbekistan?"
+- pressKey: Enter
+- inputText: "a) *Tashkent"
+- pressKey: Enter
+- inputText: "b) Samarkand"
+- hideKeyboard
+- tapOn:
+    id: import.check
+- assertVisible: ".*Найдено 2 вопроса.*"
+- tapOn:
+    id: import.save
+- tapOn:
+    id: quiz.publish
+
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${STUDENT_PHONE}
+- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.assignments
+- tapOn: ".*Quiz E2E.*"
+- tapOn:
+    id: quiz.start
+- tapOn:
+    id: attempt.start
+- tapOn: "4"
+- tapOn:
+    id: attempt.check
+- tapOn:
+    id: attempt.next
+- tapOn: "Tashkent"
+- tapOn:
+    id: attempt.check
+- tapOn:
+    id: attempt.finish
+- extendedWaitUntil:
+    visible: ".*100%.*"
+    timeout: 15000

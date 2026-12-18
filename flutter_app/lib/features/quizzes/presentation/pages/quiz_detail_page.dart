@@ -161,29 +161,37 @@ class _QuizBody extends ConsumerWidget {
         if (isOwner) ...[
           // Опубликованный тест менять нельзя (сервер): вставка — только в черновик.
           if (!quiz.isPublished)
-            OutlinedButton.icon(
-              icon: const Icon(LucideIcons.clipboardPaste),
-              label: Text(context.l10n.quizImportTitle),
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) =>
-                    QuizImportSheet(groupId: groupId, quizId: quiz.id),
+            Semantics(
+              container: true,
+              identifier: 'quiz.import',
+              child: OutlinedButton.icon(
+                icon: const Icon(LucideIcons.clipboardPaste),
+                label: Text(context.l10n.quizImportTitle),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) =>
+                      QuizImportSheet(groupId: groupId, quizId: quiz.id),
+                ),
               ),
             ),
           const SizedBox(height: 8),
-          FilledButton.tonalIcon(
-            icon: Icon(
-              quiz.isPublished ? LucideIcons.eyeOff : LucideIcons.send,
+          Semantics(
+            container: true,
+            identifier: 'quiz.publish',
+            child: FilledButton.tonalIcon(
+              icon: Icon(
+                quiz.isPublished ? LucideIcons.eyeOff : LucideIcons.send,
+              ),
+              label: Text(
+                quiz.isPublished
+                    ? context.l10n.quizUnpublish
+                    : context.l10n.quizPublish,
+              ),
+              onPressed: quiz.questions.isEmpty && !quiz.isPublished
+                  ? null
+                  : () => _togglePublish(context, ref),
             ),
-            label: Text(
-              quiz.isPublished
-                  ? context.l10n.quizUnpublish
-                  : context.l10n.quizPublish,
-            ),
-            onPressed: quiz.questions.isEmpty && !quiz.isPublished
-                ? null
-                : () => _togglePublish(context, ref),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -218,15 +226,19 @@ class _QuizBody extends ConsumerWidget {
             const SizedBox(height: 12),
           ],
           if (quiz.attemptsLeft > 0)
-            FilledButton.icon(
-              icon: const Icon(LucideIcons.play),
-              label: Text(
-                quiz.myAttempts.isEmpty
-                    ? context.l10n.startQuiz
-                    : context.l10n.quizTryAgain(quiz.attemptsLeft),
+            Semantics(
+              container: true,
+              identifier: 'quiz.start',
+              child: FilledButton.icon(
+                icon: const Icon(LucideIcons.play),
+                label: Text(
+                  quiz.myAttempts.isEmpty
+                      ? context.l10n.startQuiz
+                      : context.l10n.quizTryAgain(quiz.attemptsLeft),
+                ),
+                onPressed: () =>
+                    context.push(Routes.quizAttempt(groupId, quiz.id)),
               ),
-              onPressed: () =>
-                  context.push(Routes.quizAttempt(groupId, quiz.id)),
             )
           else
             Text(

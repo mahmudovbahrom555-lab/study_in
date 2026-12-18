@@ -1,0 +1,13 @@
+# Родитель видит ребёнка, его группу и контакт репетитора (#73).
+appId: uz.mamulearn.app
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${PARENT_PHONE}
+- tapOn: ".*Тест Ученик.*"
+- extendedWaitUntil:
+    visible: ".*${GROUP}.*"
+    timeout: 15000
+- assertVisible: ".*Репетитор: Тест Репетитор.*"
+- assertVisible: ".*\\+998900000101.*"
