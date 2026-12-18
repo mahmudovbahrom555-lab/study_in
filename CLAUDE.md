@@ -101,6 +101,14 @@ cd flutter_app && dart format lib/ && flutter analyze && flutter test
 CI (`.github/workflows/`): `backend-ci.yml` (golangci-lint, тесты с -race,
 сборка), `flutter-ci.yml` (формат только `lib/`, analyze, test).
 
+**Перед выпуском в Play — сквозные тесты** (`docs/testing/e2e-plan.md`):
+`e2e/run.sh` — свой сервер на этом компьютере (Postgres/Redis в Docker, API из
+исходников, вход кодом 111111; прод не трогается), данные `e2e/seed.py`, 4
+сценария Maestro на эмуляторе `mamu-e2e`. Сборка для эмулятора —
+`flutter-build.yml` с `api_url=http://10.0.2.2:8080/api/v1`. Кнопки, которые
+трогает тест, — `Semantics(container: true, identifier: 'экран.элемент')`; если на
+одном месте по очереди разные кнопки — у каждой свой `key`.
+
 ## Выкладка
 
 1. Владелец мержит PR в `main`.
