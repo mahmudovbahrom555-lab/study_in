@@ -572,5 +572,6 @@
   "phoneDigitsLeft": "{n, plural, one{Ещё {n} цифра} few{Ещё {n} цифры} many{Ещё {n} цифр} other{Ещё {n} цифры}}",
   "@phoneDigitsLeft": {"placeholders": {"n": {"type": "int"}}},
   "telegramScanQr": "Telegram в телефоне? Наведите камеру на код",
-  "telegramLinkFallback": "Если Telegram не открылся — ссылка на бота:"
+  "telegramLinkFallback": "Если Telegram не открылся — ссылка на бота:",
+  "quizAlmost": "Почти — проверьте написание"
 }

@@ -243,6 +243,7 @@ class QuestionResultDto {
         answered:
             json['answered'] as bool? ?? json['selected_option_id'] != null,
         earned: json['earned'] as int? ?? 0,
+        almost: json['almost'] as bool? ?? false,
       );
 
   const QuestionResultDto({
@@ -257,6 +258,7 @@ class QuestionResultDto {
     this.selectedBody,
     this.answered = false,
     this.earned = 0,
+    this.almost = false,
   });
 
   final String questionId;
@@ -270,6 +272,7 @@ class QuestionResultDto {
   final bool isCorrect;
   final bool answered;
   final int earned;
+  final bool almost;
 
   QuestionResult toDomain() => QuestionResult(
     questionId: questionId,
@@ -283,6 +286,7 @@ class QuestionResultDto {
     isCorrect: isCorrect,
     answered: answered,
     earned: earned,
+    almost: almost,
   );
 }
 

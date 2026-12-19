@@ -157,6 +157,8 @@ class _QuestionResultCardState extends State<_QuestionResultCard> {
         ? context.l10n.noAnswer
         : item.isCorrect
         ? context.l10n.correct
+        : item.almost
+        ? context.l10n.quizAlmost
         : context.l10n.incorrect;
 
     return Card(
@@ -204,6 +206,18 @@ class _QuestionResultCardState extends State<_QuestionResultCard> {
                 const Divider(height: 1),
                 const SizedBox(height: 10),
                 if (!unanswered && !item.isCorrect) ...[
+                  if (item.almost)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        context.l10n.quizAlmost,
+                        // deepOrange 800 — контраст ≥ 4.5:1 на белом.
+                        style: TextStyle(
+                          color: Colors.deepOrange.shade800,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   _AnswerRow(
                     label: context.l10n.yourAnswer,
                     text: item.selectedBody ?? '',

@@ -770,6 +770,8 @@ class _FeedbackBanner extends StatelessWidget {
                     ? l10n.quizRight
                     : partial
                     ? l10n.quizPartly(result.earned, result.points)
+                    : result.almost
+                    ? l10n.quizAlmost
                     : l10n.quizWrong,
                 style: theme.textTheme.titleMedium?.copyWith(color: color),
               ),

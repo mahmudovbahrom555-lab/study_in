@@ -570,6 +570,7 @@ func gradeQuestion(attemptID uuid.UUID, qst *domain.Question, opts []*domain.Opt
 	}
 	item.Answered = true
 	item.IsCorrect = ans.correct
+	item.Almost = ans.almost
 	item.SelectedOptionID = ans.optionID
 	item.SelectedBody = &ans.body
 	// Пропуски и пары — балл за каждый верный; остальное — всё или ничего.
