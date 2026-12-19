@@ -60,11 +60,7 @@ class FeedNotifier extends StateNotifier<FeedState> {
   Future<void> load() async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final posts = await _repo.listPosts(
-        _groupId,
-        limit: _pageSize,
-        offset: 0,
-      );
+      final posts = await _repo.listPosts(_groupId);
       state = state.copyWith(
         isLoading: false,
         posts: posts,
@@ -79,11 +75,7 @@ class FeedNotifier extends StateNotifier<FeedState> {
     if (state.isLoading || !state.hasMore) return;
     state = state.copyWith(isLoading: true);
     try {
-      final more = await _repo.listPosts(
-        _groupId,
-        limit: _pageSize,
-        offset: state.posts.length,
-      );
+      final more = await _repo.listPosts(_groupId, offset: state.posts.length);
       state = state.copyWith(
         isLoading: false,
         posts: [...state.posts, ...more],

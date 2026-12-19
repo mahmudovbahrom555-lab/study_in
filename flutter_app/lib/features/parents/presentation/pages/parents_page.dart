@@ -327,10 +327,7 @@ class _ChildGroupsSection extends ConsumerWidget {
           children: groups
               .map(
                 (g) => ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 0,
-                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 24),
                   title: Text(
                     g.subject == null ? g.name : '${g.name} · ${g.subject}',
                   ),

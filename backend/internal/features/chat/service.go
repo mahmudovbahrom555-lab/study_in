@@ -183,20 +183,21 @@ func (s *Service) UnreadCounts(ctx context.Context, userID uuid.UUID, groupIDs [
 
 // ─── Модерация (только владелец класса) ──────────────────────────────────────
 
-func (s *Service) owner(ctx context.Context, groupID, userID uuid.UUID) (*domain.ChatAccess, error) {
+// owner — nil, если пользователь ведёт этот класс.
+func (s *Service) owner(ctx context.Context, groupID, userID uuid.UUID) error {
 	a, err := s.access(ctx, groupID, userID)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if a.TeacherID != userID {
-		return nil, domain.ErrForbidden
+		return domain.ErrForbidden
 	}
-	return a, nil
+	return nil
 }
 
 // UpdateSettings меняет срок хранения (только для новых сообщений) и режим.
 func (s *Service) UpdateSettings(ctx context.Context, groupID, userID uuid.UUID, ttlSeconds int, mode domain.ChatMode) error {
-	if _, err := s.owner(ctx, groupID, userID); err != nil {
+	if err := s.owner(ctx, groupID, userID); err != nil {
 		return err
 	}
 	if !domain.ValidChatTTL(ttlSeconds) {
@@ -241,7 +242,7 @@ func (s *Service) Ban(ctx context.Context, groupID, ownerID, memberID uuid.UUID)
 }
 
 func (s *Service) ownerAndMember(ctx context.Context, groupID, ownerID, memberID uuid.UUID) error {
-	if _, err := s.owner(ctx, groupID, ownerID); err != nil {
+	if err := s.owner(ctx, groupID, ownerID); err != nil {
 		return err
 	}
 	m, err := s.repo.Access(ctx, groupID, memberID)

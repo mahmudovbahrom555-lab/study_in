@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -50,7 +52,7 @@ class JoinRequestsSection extends ConsumerWidget {
     try {
       final repo = ref.read(groupsRepositoryProvider);
       await repo.decideJoinRequest(groupId, request.id, accept: accept);
-      if (accept) ref.read(membersProvider(groupId).notifier).load();
+      if (accept) unawaited(ref.read(membersProvider(groupId).notifier).load());
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
     }

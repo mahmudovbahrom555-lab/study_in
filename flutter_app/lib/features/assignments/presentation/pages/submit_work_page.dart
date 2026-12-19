@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -277,7 +279,7 @@ class _SubmitWorkPageState extends ConsumerState<SubmitWorkPage> {
             comment: comment.isEmpty ? null : comment,
             fileIds: ids,
           );
-      ref.read(assignmentsProvider(_a.groupId).notifier).load();
+      unawaited(ref.read(assignmentsProvider(_a.groupId).notifier).load());
       ref.invalidate(gamificationProvider); // очки за сдачу в срок
       await _drafts.clear(_draftKey);
       if (!mounted) return;

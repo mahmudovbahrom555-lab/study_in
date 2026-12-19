@@ -33,17 +33,10 @@ func FlushSentry() {
 	sentry.Flush(2 * time.Second)
 }
 
-// SentryRecovery is an HTTP middleware that captures panics to Sentry.
-func SentryRecovery(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			if err := recover(); err != nil {
-				hub := sentry.CurrentHub().Clone()
-				hub.Scope().SetRequest(r)
-				hub.RecoverWithContext(r.Context(), err)
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			}
-		}()
-		next.ServeHTTP(w, r)
-	})
+// ReportPanic отправляет перехваченную панику в Sentry вместе с запросом.
+// Без DSN (Sentry не включён) ничего не делает.
+func ReportPanic(r *http.Request, rec any) {
+	hub := sentry.CurrentHub().Clone()
+	hub.Scope().SetRequest(r)
+	hub.RecoverWithContext(r.Context(), rec)
 }

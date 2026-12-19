@@ -620,18 +620,18 @@ func (m *memAvatars) PresignedGetURL(_ context.Context, key, _ string) (string, 
 
 var pngBytes = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
 
-func avatarSetup(role domain.Role) (*auth.Service, *mockRepo, *memAvatars, uuid.UUID) {
+func avatarSetup(role domain.Role) (*auth.Service, *memAvatars, uuid.UUID) {
 	repo := newMockRepo()
 	phone := "+998901111111"
 	id := uuid.New()
 	repo.users[phone] = &domain.User{ID: id, Phone: &phone, Role: &role, IsActive: true}
 	store := &memAvatars{objects: map[string][]byte{}}
 	svc := buildService(repo, &mockSMS{}, allowLimiter{}).WithAvatarStorage(store)
-	return svc, repo, store, id
+	return svc, store, id
 }
 
 func TestUploadAvatar_StudentGetsPresetsOnly(t *testing.T) {
-	svc, _, store, id := avatarSetup(domain.RoleStudent)
+	svc, store, id := avatarSetup(domain.RoleStudent)
 
 	_, err := svc.UploadAvatar(context.Background(), id, pngBytes)
 
@@ -640,7 +640,7 @@ func TestUploadAvatar_StudentGetsPresetsOnly(t *testing.T) {
 }
 
 func TestUploadAvatar_TeacherPhotoReplacesOldAndPreset(t *testing.T) {
-	svc, _, store, id := avatarSetup(domain.RoleTeacher)
+	svc, store, id := avatarSetup(domain.RoleTeacher)
 	ctx := context.Background()
 
 	_, err := svc.SetAvatarPreset(ctx, id, "fox")
@@ -658,7 +658,7 @@ func TestUploadAvatar_TeacherPhotoReplacesOldAndPreset(t *testing.T) {
 }
 
 func TestUploadAvatar_RejectsNonImageAndTooLarge(t *testing.T) {
-	svc, _, _, id := avatarSetup(domain.RoleParent)
+	svc, _, id := avatarSetup(domain.RoleParent)
 	ctx := context.Background()
 
 	_, err := svc.UploadAvatar(ctx, id, []byte("not an image at all"))
@@ -670,7 +670,7 @@ func TestUploadAvatar_RejectsNonImageAndTooLarge(t *testing.T) {
 }
 
 func TestAvatarPreset_ValidatesAndDeleteClears(t *testing.T) {
-	svc, _, store, id := avatarSetup(domain.RoleTeacher)
+	svc, store, id := avatarSetup(domain.RoleTeacher)
 	ctx := context.Background()
 
 	_, err := svc.SetAvatarPreset(ctx, id, "dragon")

@@ -20,8 +20,7 @@ import (
 
 // SuccessResponse — стандартный успешный ответ.
 type SuccessResponse struct {
-	Data any            `json:"data"`
-	Meta map[string]any `json:"meta,omitempty"`
+	Data any `json:"data"`
 }
 
 // ErrorResponse — стандартный ответ с ошибкой.
@@ -53,11 +52,6 @@ func Status(w http.ResponseWriter, statusCode int, data any) {
 // NoContent отправляет пустой ответ со статусом 204.
 func NoContent(w http.ResponseWriter) {
 	w.WriteHeader(http.StatusNoContent)
-}
-
-// WithMeta отправляет успешный ответ с метаданными (например, пагинация).
-func WithMeta(w http.ResponseWriter, data any, meta map[string]any) {
-	writeJSON(w, http.StatusOK, SuccessResponse{Data: data, Meta: meta})
 }
 
 // Error отправляет ответ с ошибкой. Автоматически определяет HTTP статус

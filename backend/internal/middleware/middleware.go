@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/infrastructure/monitoring"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/pkg/response"
 )
 
@@ -61,6 +62,7 @@ func Recovery(log *slog.Logger) func(http.Handler) http.Handler {
 						slog.Any("error", rec),
 						slog.String("path", r.URL.Path),
 					)
+					monitoring.ReportPanic(r, rec)
 					response.Error(w, domain.ErrInternal)
 				}
 			}()

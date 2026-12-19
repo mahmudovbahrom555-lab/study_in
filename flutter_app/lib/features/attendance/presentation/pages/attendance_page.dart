@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -172,7 +174,7 @@ class _DayBar extends ConsumerWidget {
                           helpText: l10n.pickDate,
                         );
                         if (context.mounted && picked != null) {
-                          notifier.load(picked);
+                          unawaited(notifier.load(picked));
                         }
                       },
               ),

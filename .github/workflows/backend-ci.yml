@@ -32,6 +32,13 @@ jobs:
         with:
           working-directory: backend
           version: v2.15.0
+      # Мёртвый код: функции, до которых не доходит ни программа, ни тесты.
+      # unused из golangci видит только неэкспортированное — этот всё.
+      - name: No unreachable code (deadcode)
+        working-directory: backend
+        run: |
+          out=$(go run golang.org/x/tools/cmd/deadcode@v0.54.0 -test ./...)
+          if [ -n "$out" ]; then echo "$out"; echo "::error::unreachable code — remove it"; exit 1; fi
 
   test:
     name: Test

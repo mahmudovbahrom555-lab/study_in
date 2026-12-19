@@ -103,20 +103,21 @@ func (s *Service) access(ctx context.Context, groupID, userID uuid.UUID) (isOwne
 	return false, nil
 }
 
-// deckIn — колода этой группы, видна вызывающему.
-func (s *Service) deckIn(ctx context.Context, groupID, deckID, userID uuid.UUID) (*domain.Deck, bool, error) {
+// deckIn — колода есть в этой группе и видна вызывающему; isOwner — он
+// репетитор группы.
+func (s *Service) deckIn(ctx context.Context, groupID, deckID, userID uuid.UUID) (isOwner bool, err error) {
 	owner, err := s.access(ctx, groupID, userID)
 	if err != nil {
-		return nil, false, err
+		return false, err
 	}
 	d, err := s.repo.GetDeck(ctx, deckID)
 	if err != nil {
-		return nil, false, err
+		return false, err
 	}
 	if d == nil || d.GroupID != groupID {
-		return nil, false, domain.ErrNotFound
+		return false, domain.ErrNotFound
 	}
-	return d, owner, nil
+	return owner, nil
 }
 
 // CreatedDeck — новая колода: сколько карточек вошло и сколько строк текста
@@ -211,14 +212,14 @@ func (s *Service) ListDecks(ctx context.Context, groupID, userID uuid.UUID) ([]D
 
 // Cards — все карточки колоды (репетитору — посмотреть, что в ней).
 func (s *Service) Cards(ctx context.Context, groupID, deckID, userID uuid.UUID) ([]*domain.Card, error) {
-	if _, _, err := s.deckIn(ctx, groupID, deckID, userID); err != nil {
+	if _, err := s.deckIn(ctx, groupID, deckID, userID); err != nil {
 		return nil, err
 	}
 	return s.repo.ListCards(ctx, deckID)
 }
 
 func (s *Service) DeleteDeck(ctx context.Context, groupID, deckID, teacherID uuid.UUID) error {
-	_, owner, err := s.deckIn(ctx, groupID, deckID, teacherID)
+	owner, err := s.deckIn(ctx, groupID, deckID, teacherID)
 	if err != nil {
 		return err
 	}
@@ -231,7 +232,7 @@ func (s *Service) DeleteDeck(ctx context.Context, groupID, deckID, teacherID uui
 // Study — что учить сейчас: сначала слова, которым пора, потом новые;
 // порядок перемешан, чтобы не запоминать слово по соседям.
 func (s *Service) Study(ctx context.Context, groupID, deckID, studentID uuid.UUID) ([]*domain.Card, error) {
-	if _, owner, err := s.deckIn(ctx, groupID, deckID, studentID); err != nil {
+	if owner, err := s.deckIn(ctx, groupID, deckID, studentID); err != nil {
 		return nil, err
 	} else if owner {
 		return nil, domain.ErrForbidden // учат ученики; репетитору — список карточек
@@ -249,7 +250,7 @@ func (s *Service) Review(ctx context.Context, groupID, deckID, studentID, cardID
 	if !g.valid() {
 		return nil, errGrade
 	}
-	if _, owner, err := s.deckIn(ctx, groupID, deckID, studentID); err != nil {
+	if owner, err := s.deckIn(ctx, groupID, deckID, studentID); err != nil {
 		return nil, err
 	} else if owner {
 		return nil, domain.ErrForbidden

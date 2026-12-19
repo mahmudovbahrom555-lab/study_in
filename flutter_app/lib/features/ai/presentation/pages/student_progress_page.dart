@@ -164,7 +164,7 @@ class _SkillGrid extends StatelessWidget {
                 style: const TextStyle(fontSize: 18),
               ),
               Text(
-                '${(e.value.score).toStringAsFixed(0)}%',
+                '${e.value.score.toStringAsFixed(0)}%',
                 style: const TextStyle(fontSize: 12),
               ),
             ],

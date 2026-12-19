@@ -40,7 +40,7 @@ class RiskAlertsNotifier extends StateNotifier<AsyncValue<List<RiskAlert>>> {
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _repo.refreshRiskAlerts());
+    state = await AsyncValue.guard(_repo.refreshRiskAlerts);
   }
 
   Future<void> resolve(String alertId) async {

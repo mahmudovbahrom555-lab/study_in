@@ -25,7 +25,6 @@ class App extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.system,
       routerConfig: router,
       // Язык выбирается правилом из locale_resolver.dart, а не системой Flutter.
       locale: locale,

@@ -2,14 +2,19 @@ version: "2"
 run:
   tests: true
 linters:
+  # По умолчанию уже: errcheck, govet, ineffassign, staticcheck, unused.
   enable:
     - bodyclose
+    - errorlint     # ошибки сравниваются через errors.Is/As, оборачиваются через %w
     - gocritic
     - misspell
     - nolintlint
     - revive
     - rowserrcheck
     - sqlclosecheck
+    - unconvert     # лишние приведения типов
+    - unparam       # параметры и результаты, которые никогда не используются
+    - wastedassign  # присваивания, которые сразу перезаписываются
   settings:
     revive:
       rules:
