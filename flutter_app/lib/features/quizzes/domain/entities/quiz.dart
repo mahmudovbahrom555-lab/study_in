@@ -192,6 +192,7 @@ class QuestionResult {
     this.explanation,
     this.answered = false,
     this.earned = 0,
+    this.almost = false,
   });
 
   final String questionId;
@@ -204,6 +205,9 @@ class QuestionResult {
 
   /// Баллов за ответ: у пропусков и пар бывает часть от [points].
   final int earned;
+
+  /// Неверно из-за опечатки в одну букву (баллы те же) — подсказать ученику.
+  final bool almost;
   final String? explanation;
   final String? selectedOptionId;
   final String? selectedBody;

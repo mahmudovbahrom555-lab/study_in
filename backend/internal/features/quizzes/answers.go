@@ -19,6 +19,10 @@ type checkedAnswer struct {
 	optionID *uuid.UUID // «один верный»
 	text     *string    // вписанный ответ или id вариантов через запятую
 	body     string     // что показать ученику: вариант(ы) или его текст
+	// almost — неверно, но от верного отличается одной буквой (опечатка).
+	// Баллы не меняет: в языковом тесте написание — тоже то, что проверяют;
+	// ученик видит «Почти — проверьте написание» вместо «Неверно».
+	almost bool
 }
 
 // partialKind — вид, где баллы начисляются за каждый пропуск или пару.
@@ -95,11 +99,14 @@ func checkAnswer(kind, raw string, opts []*domain.Option) *checkedAnswer {
 		}
 		got := normalizeAnswer(typed)
 		ans := &checkedAnswer{text: &typed, body: typed}
+		var accepted []string
 		for _, o := range opts {
-			if o.IsCorrect && normalizeAnswer(o.Body) == got {
-				ans.correct = true
+			if o.IsCorrect {
+				accepted = append(accepted, normalizeAnswer(o.Body))
 			}
 		}
+		ans.correct = slices.Contains(accepted, got)
+		ans.almost = !ans.correct && nearMissAny(got, accepted)
 		return ans
 	case domain.QuestionMultiple:
 		chosen := map[uuid.UUID]bool{}
@@ -169,18 +176,23 @@ func checkCloze(raw string, opts []*domain.Option) *checkedAnswer {
 		}
 	}
 	var earned int16
+	almost := false
 	shown := make([]string, len(typed))
 	for i, t := range typed {
 		shown[i] = strings.TrimSpace(t)
-		if slices.Contains(accepted[int16(i+1)], normalizeAnswer(t)) {
+		got, ok := normalizeAnswer(t), accepted[int16(i+1)]
+		if slices.Contains(ok, got) {
 			earned++
+		} else if nearMissAny(got, ok) {
+			almost = true
 		}
 	}
 	if strings.Join(shown, "") == "" {
 		return nil
 	}
 	text := raw
-	return &checkedAnswer{correct: earned == blanks, earned: earned, text: &text, body: strings.Join(shown, " · ")}
+	correct := earned == blanks
+	return &checkedAnswer{correct: correct, almost: !correct && almost, earned: earned, text: &text, body: strings.Join(shown, " · ")}
 }
 
 // checkOrder: raw — id кусочков через запятую в порядке ученика. Сравниваются
@@ -235,4 +247,55 @@ func checkMatch(raw string, opts []*domain.Option) *checkedAnswer {
 	}
 	text := raw
 	return &checkedAnswer{correct: int(earned) == len(opts), earned: earned, text: &text, body: strings.Join(shown, "; ")}
+}
+
+// nearMissAny — got отличается одной буквой хотя бы от одного верного ответа.
+func nearMissAny(got string, accepted []string) bool {
+	for _, a := range accepted {
+		if nearMiss(got, a) {
+			return true
+		}
+	}
+	return false
+}
+
+// nearMiss — опечатка в одну букву: лишняя, пропущенная, другая или две
+// соседние переставлены. Только для слов длиннее 4 букв (в коротких одна
+// буква — уже другое слово: «go»/«do») и не для чисел (12 и 21 — разные).
+func nearMiss(got, want string) bool {
+	g, w := []rune(got), []rune(want)
+	if len(w) <= 4 || got == want || hasDigit(w) || hasDigit(g) {
+		return false
+	}
+	if d := len(g) - len(w); d < -1 || d > 1 {
+		return false
+	}
+	return editDistanceAtMostOne(g, w)
+}
+
+func hasDigit(r []rune) bool {
+	return slices.ContainsFunc(r, unicode.IsDigit)
+}
+
+// editDistanceAtMostOne — расстояние Дамерау–Левенштейна не больше 1.
+func editDistanceAtMostOne(a, b []rune) bool {
+	i := 0
+	for i < len(a) && i < len(b) && a[i] == b[i] {
+		i++
+	}
+	switch {
+	case len(a) == len(b):
+		if i == len(a) {
+			return true
+		}
+		// замена одной буквы или перестановка двух соседних
+		if string(a[i+1:]) == string(b[i+1:]) {
+			return true
+		}
+		return i+1 < len(a) && a[i] == b[i+1] && a[i+1] == b[i] && string(a[i+2:]) == string(b[i+2:])
+	case len(a) == len(b)+1:
+		return string(a[i+1:]) == string(b[i:]) // лишняя буква у ученика
+	default:
+		return string(a[i:]) == string(b[i+1:]) // пропущена буква
+	}
 }

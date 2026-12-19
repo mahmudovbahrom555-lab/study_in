@@ -553,5 +553,6 @@
   "quizShuffleChip": "Aralashtirilgan",
   "phoneDigitsLeft": "{n, plural, other{Yana {n} ta raqam}}",
   "telegramScanQr": "Telegram telefoningizdami? Kamerani kodga qarating",
-  "telegramLinkFallback": "Agar Telegram ochilmagan bo‘lsa — bot havolasi:"
+  "telegramLinkFallback": "Agar Telegram ochilmagan bo‘lsa — bot havolasi:",
+  "quizAlmost": "Deyarli — yozilishini tekshiring"
 }

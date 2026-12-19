@@ -68,6 +68,8 @@ type QuizResultItem struct {
 	Answered bool `json:"answered"`
 	// Earned — баллов за ответ (у пропусков и пар бывает часть от Points).
 	Earned int16 `json:"earned"`
+	// Almost — неверно из-за опечатки в одну букву; баллы не меняет.
+	Almost bool `json:"almost,omitempty"`
 }
 
 // SubmitAttemptFullResponse wraps the attempt result + per-question feedback.

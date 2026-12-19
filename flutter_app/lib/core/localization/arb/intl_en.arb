@@ -656,5 +656,6 @@
   "phoneDigitsLeft": "{n, plural, one{1 more digit} other{{n} more digits}}",
   "@phoneDigitsLeft": {"placeholders": {"n": {"type": "int"}}},
   "telegramScanQr": "Telegram on your phone? Scan the code with the camera",
-  "telegramLinkFallback": "If Telegram didn’t open — the bot’s link:"
+  "telegramLinkFallback": "If Telegram didn’t open — the bot’s link:",
+  "quizAlmost": "Almost — check the spelling"
 }
