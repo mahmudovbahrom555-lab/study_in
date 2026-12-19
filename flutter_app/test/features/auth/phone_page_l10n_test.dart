@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:mamu_learn/core/localization/l10n.dart';
 import 'package:mamu_learn/core/localization/locale_provider.dart';
 import 'package:mamu_learn/core/localization/locale_resolver.dart';
@@ -37,11 +40,11 @@ class _TestApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
-        locale: ref.watch(localeProvider),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: appLocales,
-        home: const PhonePage(),
-      );
+    locale: ref.watch(localeProvider),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: appLocales,
+    home: const PhonePage(),
+  );
 }
 
 Future<_MemoryLanguageStore> _pump(
@@ -66,6 +69,12 @@ Future<_MemoryLanguageStore> _pump(
 }
 
 void main() {
+  // Меню языков читает флаги приложения (lang_uz) — их хранилище нужно открыть.
+  setUpAll(() async {
+    Hive.init(Directory.systemTemp.createTempSync('mamu_l10n').path);
+    await Hive.openBox<dynamic>(settingsBoxName);
+  });
+
   testWidgets('экран входа на русском', (tester) async {
     await _pump(tester, 'ru');
     expect(find.text('Вход'), findsOneWidget);
@@ -78,14 +87,22 @@ void main() {
     expect(find.text('Get code'), findsOneWidget);
   });
 
+  testWidgets('экран входа на узбекском', (tester) async {
+    await _pump(tester, 'uz');
+    expect(find.text('Kirish'), findsOneWidget);
+    expect(find.text('Kodni olish'), findsOneWidget);
+    // Выбранный узбекский виден в меню и без флага.
+    expect(find.text('O‘zbekcha'), findsOneWidget);
+  });
+
   testWidgets('переключатель меняет язык и сохраняет выбор', (tester) async {
     final store = await _pump(tester, 'ru');
 
     await tester.tap(find.text('Русский')); // открыть меню языков
     await tester.pumpAndSettle();
-    for (final l in appLanguages) {
-      expect(find.text(l.nativeName), findsWidgets);
-    }
+    expect(find.text('English'), findsWidgets);
+    // Узбекский — только с флагом lang_uz, пока перевод вычитывают.
+    expect(find.text('O‘zbekcha'), findsNothing);
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 

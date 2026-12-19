@@ -23,6 +23,9 @@ abstract final class Feature {
 
   /// Карточки слов с повторением по дням (как DuoCards).
   static const flashcards = 'flashcards';
+
+  /// Узбекский язык в меню языков — пока перевод вычитывает носитель.
+  static const langUz = 'lang_uz';
 }
 
 /// Настройки с сервера (`GET /app-config`): минимальная версия и флаги фич.
