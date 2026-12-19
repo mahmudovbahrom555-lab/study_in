@@ -83,7 +83,6 @@ void main() {
         correctBody: 'Correct B',
         selectedOptionId: 'opt-x',
         selectedBody: 'Wrong B',
-        isCorrect: false,
       ),
       _qResult(
         questionBody: 'Question C',

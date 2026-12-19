@@ -12,7 +12,6 @@ class AppTheme {
     // fidelity держит оттенки близко к фирменному синему; primary — ровно как в логотипе.
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
-      brightness: Brightness.light,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
     ).copyWith(primary: AppColors.primary, onPrimary: AppColors.textOnPrimary);
 

@@ -2,6 +2,7 @@ package auth
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -284,7 +285,7 @@ func decode(r *http.Request, v any) error {
 
 func validationDetails(err error) map[string]any {
 	details := make(map[string]any)
-	if ve, ok := err.(validator.ValidationErrors); ok {
+	if ve := (validator.ValidationErrors{}); errors.As(err, &ve) {
 		for _, fe := range ve {
 			details[fe.Field()] = fe.Tag()
 		}

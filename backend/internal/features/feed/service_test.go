@@ -158,18 +158,18 @@ var (
 	studentID = uuid.New()
 )
 
-func buildSvc() (*feed.Service, *memGroupChecker, uuid.UUID) {
+func buildSvc() (*feed.Service, uuid.UUID) {
 	gc, gid := newGroupChecker(teacherID)
 	gc.addMember(gid, studentID)
 	repo := newMemFeedRepo()
 	svc := feed.NewService(repo, gc)
-	return svc, gc, gid
+	return svc, gid
 }
 
 // --- tests ---
 
 func TestCreatePost_Success(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	p, err := svc.CreatePost(context.Background(), teacherID, gid, feed.CreatePostRequest{Body: "Hello!"})
 	require.NoError(t, err)
 	assert.Equal(t, "Hello!", p.Body)
@@ -177,19 +177,19 @@ func TestCreatePost_Success(t *testing.T) {
 }
 
 func TestCreatePost_NonTeacherForbidden(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	_, err := svc.CreatePost(context.Background(), studentID, gid, feed.CreatePostRequest{Body: "Hi"})
 	assert.ErrorIs(t, err, domain.ErrForbidden)
 }
 
 func TestCreatePost_UnknownGroup(t *testing.T) {
-	svc, _, _ := buildSvc()
+	svc, _ := buildSvc()
 	_, err := svc.CreatePost(context.Background(), teacherID, uuid.New(), feed.CreatePostRequest{Body: "x"})
 	assert.ErrorIs(t, err, domain.ErrNotFound)
 }
 
 func TestListPosts_TeacherSeesOwn(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	_, _ = svc.CreatePost(context.Background(), teacherID, gid, feed.CreatePostRequest{Body: "A"})
 	_, _ = svc.CreatePost(context.Background(), teacherID, gid, feed.CreatePostRequest{Body: "B"})
 
@@ -199,7 +199,7 @@ func TestListPosts_TeacherSeesOwn(t *testing.T) {
 }
 
 func TestListPosts_StudentSeesGroup(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	_, _ = svc.CreatePost(context.Background(), teacherID, gid, feed.CreatePostRequest{Body: "A"})
 
 	posts, err := svc.ListPosts(context.Background(), gid, studentID, domain.RoleStudent, 10, 0)
@@ -208,14 +208,14 @@ func TestListPosts_StudentSeesGroup(t *testing.T) {
 }
 
 func TestListPosts_NonMemberForbidden(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	stranger := uuid.New()
 	_, err := svc.ListPosts(context.Background(), gid, stranger, domain.RoleStudent, 10, 0)
 	assert.ErrorIs(t, err, domain.ErrForbidden)
 }
 
 func TestUpdatePost_Success(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	p, _ := svc.CreatePost(context.Background(), teacherID, gid, feed.CreatePostRequest{Body: "Original"})
 
 	newBody := "Updated"
@@ -225,7 +225,7 @@ func TestUpdatePost_Success(t *testing.T) {
 }
 
 func TestUpdatePost_NonAuthorForbidden(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	p, _ := svc.CreatePost(context.Background(), teacherID, gid, feed.CreatePostRequest{Body: "X"})
 
 	other := uuid.New()
@@ -235,7 +235,7 @@ func TestUpdatePost_NonAuthorForbidden(t *testing.T) {
 }
 
 func TestDeletePost_Success(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	p, _ := svc.CreatePost(context.Background(), teacherID, gid, feed.CreatePostRequest{Body: "bye"})
 
 	err := svc.DeletePost(context.Background(), p.ID, teacherID)
@@ -247,7 +247,7 @@ func TestDeletePost_Success(t *testing.T) {
 }
 
 func TestPinPost_TeacherOnly(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	p, _ := svc.CreatePost(context.Background(), teacherID, gid, feed.CreatePostRequest{Body: "pin me"})
 
 	updated, err := svc.PinPost(context.Background(), p.ID, teacherID, true)
@@ -256,7 +256,7 @@ func TestPinPost_TeacherOnly(t *testing.T) {
 }
 
 func TestPinPost_NonTeacherForbidden(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	p, _ := svc.CreatePost(context.Background(), teacherID, gid, feed.CreatePostRequest{Body: "x"})
 
 	_, err := svc.PinPost(context.Background(), p.ID, studentID, true)
@@ -266,7 +266,7 @@ func TestPinPost_NonTeacherForbidden(t *testing.T) {
 // --- reactions ---
 
 func TestReact_StudentMarksAndChangesAndClears(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	ctx := context.Background()
 	p, _ := svc.CreatePost(ctx, teacherID, gid, feed.CreatePostRequest{Body: "Exam on Friday"})
 
@@ -284,7 +284,7 @@ func TestReact_StudentMarksAndChangesAndClears(t *testing.T) {
 }
 
 func TestReact_OnlyStudentsOfTheGroup(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	ctx := context.Background()
 	p, _ := svc.CreatePost(ctx, teacherID, gid, feed.CreatePostRequest{Body: "x"})
 

@@ -18,3 +18,14 @@ linter:
     prefer_const_constructors: true
     prefer_const_literals_to_create_immutables: true
     use_key_in_widget_constructors: true
+    # Мусор и типовые ошибки (CLAUDE.md, «Код без мусора»):
+    unawaited_futures: true             # забытый await — ошибка теряется молча
+    cancel_subscriptions: true          # подписка без cancel — утечка
+    close_sinks: true                   # контроллер потока без close — утечка
+    prefer_final_locals: true           # переменная, которую не меняют, — final
+    unnecessary_lambdas: true           # (x) => f(x) → f
+    avoid_redundant_argument_values: true  # аргумент равен значению по умолчанию
+    unnecessary_await_in_return: true
+    unnecessary_parenthesis: true
+    no_literal_bool_comparisons: true   # x == true → x
+    avoid_void_async: true              # async void — ошибки не поймать

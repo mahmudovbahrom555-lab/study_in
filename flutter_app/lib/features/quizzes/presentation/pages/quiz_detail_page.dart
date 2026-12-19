@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -76,7 +78,7 @@ class _QuizBody extends ConsumerWidget {
       }
       ref.invalidate(quizDetailProvider((groupId: groupId, quizId: quiz.id)));
       // Общий список заданий тоже показывает «Опубликован / Черновик».
-      ref.read(quizzesProvider(groupId).notifier).load();
+      unawaited(ref.read(quizzesProvider(groupId).notifier).load());
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
     }
@@ -386,7 +388,7 @@ class _AudioSectionState extends ConsumerState<_AudioSection> {
                 : TextButton.icon(
                     icon: const Icon(LucideIcons.trash2, size: 18),
                     label: Text(l10n.quizRemoveAudio),
-                    onPressed: _busy ? null : () => _set(),
+                    onPressed: _busy ? null : _set,
                   ),
           ),
         if (_busy) const LinearProgressIndicator(),

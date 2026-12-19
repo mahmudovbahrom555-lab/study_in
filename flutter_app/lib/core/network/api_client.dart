@@ -6,7 +6,7 @@ import '../storage/secure_storage.dart';
 import 'interceptors/auth_interceptor.dart';
 import 'interceptors/logging_interceptor.dart';
 
-final dioProvider = Provider<Dio>((ref) => createDio(ref));
+final dioProvider = Provider<Dio>(createDio);
 
 /// Растёт, когда сервер отверг сессию посреди работы; authProvider слушает
 /// его и возвращает пользователя на экран входа.

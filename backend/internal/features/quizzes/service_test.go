@@ -258,10 +258,10 @@ var (
 	studentID = uuid.New()
 )
 
-func buildSvc() (*quizzes.Service, *memGroups, uuid.UUID) {
+func buildSvc() (*quizzes.Service, uuid.UUID) {
 	mg, gid := newGroups(teacherID)
 	mg.addMember(gid, studentID)
-	return quizzes.NewService(newMemRepo(), mg, nil), mg, gid
+	return quizzes.NewService(newMemRepo(), mg, nil), gid
 }
 
 func addQuestionWithCorrectOption(t *testing.T, svc *quizzes.Service, quizID uuid.UUID) (uuid.UUID, uuid.UUID) {
@@ -283,7 +283,7 @@ func addQuestionWithCorrectOption(t *testing.T, svc *quizzes.Service, quizID uui
 // --- tests ---
 
 func TestCreateQuiz_Success(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, err := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Тест 1", MaxAttempts: 1})
 	require.NoError(t, err)
@@ -292,14 +292,14 @@ func TestCreateQuiz_Success(t *testing.T) {
 }
 
 func TestCreateQuiz_ForbiddenForNonOwner(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	_, err := svc.CreateQuiz(context.Background(), uuid.New(), gid,
 		quizzes.CreateQuizRequest{Title: "hack", MaxAttempts: 1})
 	assert.ErrorIs(t, err, domain.ErrForbidden)
 }
 
 func TestPublish_EmptyQuizRefused(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
 	_, err := svc.Publish(context.Background(), q.ID, teacherID, true)
@@ -309,7 +309,7 @@ func TestPublish_EmptyQuizRefused(t *testing.T) {
 }
 
 func TestPublish_TeacherOnly(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
 	addQuestionWithCorrectOption(t, svc, q.ID)
@@ -329,7 +329,7 @@ func (r *recPublish) OnPublish(_ context.Context, quizID uuid.UUID, final []doma
 }
 
 func TestPublish_SendsSnapshotToObserver(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	rec := &recPublish{}
 	svc.SetPublishObserver(rec)
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
@@ -353,7 +353,7 @@ func TestPublish_SendsSnapshotToObserver(t *testing.T) {
 
 func TestAttemptsHistory_StudentAndTeacherSeeEveryAttempt(t *testing.T) {
 	ctx := context.Background()
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 3})
 	qID, correct := addQuestionWithCorrectOption(t, svc, q.ID)
 	_, _ = svc.Publish(ctx, q.ID, teacherID, true)
@@ -382,7 +382,7 @@ func TestAttemptsHistory_StudentAndTeacherSeeEveryAttempt(t *testing.T) {
 }
 
 func TestStartAttempt_StudentSuccess(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 2})
 	addQuestionWithCorrectOption(t, svc, q.ID)
@@ -395,7 +395,7 @@ func TestStartAttempt_StudentSuccess(t *testing.T) {
 }
 
 func TestStartAttempt_NonMemberForbidden(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
 	addQuestionWithCorrectOption(t, svc, q.ID)
@@ -406,7 +406,7 @@ func TestStartAttempt_NonMemberForbidden(t *testing.T) {
 }
 
 func TestStartAttempt_AttemptsExhausted(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
 	addQuestionWithCorrectOption(t, svc, q.ID)
@@ -418,7 +418,7 @@ func TestStartAttempt_AttemptsExhausted(t *testing.T) {
 }
 
 func TestSubmitAttempt_CorrectAnswer(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Math", MaxAttempts: 1})
 	qstID, optID := addQuestionWithCorrectOption(t, svc, q.ID)
@@ -435,7 +435,7 @@ func TestSubmitAttempt_CorrectAnswer(t *testing.T) {
 }
 
 func TestSubmitAttempt_WrongAnswer(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Math", MaxAttempts: 1})
 	qstID, _ := addQuestionWithCorrectOption(t, svc, q.ID)
@@ -453,7 +453,7 @@ func TestSubmitAttempt_WrongAnswer(t *testing.T) {
 }
 
 func TestAddQuestion_PublishedQuizForbidden(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
 	addQuestionWithCorrectOption(t, svc, q.ID)
@@ -465,7 +465,7 @@ func TestAddQuestion_PublishedQuizForbidden(t *testing.T) {
 }
 
 func TestListGroupQuizzes_StudentOnlySeesPublished(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q1, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Published", MaxAttempts: 1})
 	_, _ = svc.CreateQuiz(context.Background(), teacherID, gid,
@@ -482,7 +482,7 @@ func TestListGroupQuizzes_StudentOnlySeesPublished(t *testing.T) {
 // TestSubmitAttempt_UnansweredQuestion — student skips a question entirely.
 // Expected: QuestionResults has an item with SelectedOptionID == nil and IsCorrect == false.
 func TestSubmitAttempt_UnansweredQuestion(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Skip Test", MaxAttempts: 1})
 	qstID, _ := addQuestionWithCorrectOption(t, svc, q.ID)
@@ -508,7 +508,7 @@ func TestSubmitAttempt_UnansweredQuestion(t *testing.T) {
 // TestSubmitAttempt_ResultItems_Count — number of items in QuestionResults must equal
 // the number of questions in the quiz, regardless of how many answers were submitted.
 func TestSubmitAttempt_ResultItems_Count(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "Count Test", MaxAttempts: 1})
 
@@ -536,7 +536,7 @@ func TestSubmitAttempt_ResultItems_Count(t *testing.T) {
 // CorrectOptionID will be uuid.Nil (zero-value). This is a data-integrity bug but the service
 // must not panic and must return IsCorrect=false for any answer.
 func TestSubmitAttempt_QuestionWithNoCorrectOption(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
 		quizzes.CreateQuizRequest{Title: "No Correct", MaxAttempts: 1})
 
@@ -567,7 +567,7 @@ func TestSubmitAttempt_QuestionWithNoCorrectOption(t *testing.T) {
 }
 
 func TestImport_DryRunThenSave(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	ctx := context.Background()
 	q, err := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "Present Simple", MaxAttempts: 1})
 	require.NoError(t, err)
@@ -607,14 +607,14 @@ func TestImport_KindsBehindFlag(t *testing.T) {
 	ctx := context.Background()
 	text := "1. Выберите глаголы\na) *run\nb) table\nc) *eat\n\n2. I ___ (go) to school.\nОтвет: go"
 
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "T", MaxAttempts: 1})
 	dry, err := svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: text, DryRun: true})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"many_correct"}, dry.Questions[0].Problems)
 	assert.Equal(t, []string{"kind_off"}, dry.Questions[1].Problems)
 
-	svc, _, gid = buildSvc()
+	svc, gid = buildSvc()
 	svc.WithKinds(true)
 	q, _ = svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "T", MaxAttempts: 1})
 	saved, err := svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: text})
@@ -650,7 +650,7 @@ func TestWave1_PartialScoreEndToEnd(t *testing.T) {
 	ctx := context.Background()
 	text := "1. Fill in:\nI [went] home. It [was] late.\n\n2. Order\nПорядок: I / go / home\n\n3. Pairs\napple = olma\nbook = kitob"
 
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	q, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "T", MaxAttempts: 1})
 	dry, err := svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: text, DryRun: true})
 	require.NoError(t, err)
@@ -695,7 +695,7 @@ func TestWave1_PartialScoreEndToEnd(t *testing.T) {
 // исправить ни повторной проверкой, ни при отправке.
 func TestInstantFeedback_LocksCheckedAnswer(t *testing.T) {
 	ctx := context.Background()
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 
 	plain, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "P", MaxAttempts: 1})
 	addQuestionWithCorrectOption(t, svc, plain.ID)
@@ -753,7 +753,7 @@ func (f fakeAudio) SignedURL(_ context.Context, file *domain.File) (string, erro
 
 func TestSetAudio_OwnAudioOnDraftOnly(t *testing.T) {
 	ctx := context.Background()
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	mine := &domain.File{ID: uuid.New(), OwnerID: teacherID, Purpose: domain.FilePurposeQuizAudio}
 	homework := &domain.File{ID: uuid.New(), OwnerID: teacherID, Purpose: domain.FilePurposeSubmission}
 	foreign := &domain.File{ID: uuid.New(), OwnerID: uuid.New(), Purpose: domain.FilePurposeQuizAudio}
@@ -782,7 +782,7 @@ func TestSetAudio_OwnAudioOnDraftOnly(t *testing.T) {
 }
 
 func TestImport_RefusesToSaveWithProblems(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	ctx := context.Background()
 	q, _ := svc.CreateQuiz(ctx, teacherID, gid, quizzes.CreateQuizRequest{Title: "T", MaxAttempts: 1})
 	_, err := svc.Import(ctx, q.ID, teacherID, quizzes.ImportRequest{Text: "1. Q?\na) x\nb) y"})
@@ -798,7 +798,7 @@ func (m *memXP) AwardXP(_ context.Context, _ uuid.UUID, amount int, _ string) er
 
 // Очки за тест — за каждый верный ответ.
 func TestSubmitAttempt_AwardsXPPerCorrectAnswer(t *testing.T) {
-	svc, _, gid := buildSvc()
+	svc, gid := buildSvc()
 	xp := &memXP{}
 	svc.WithXP(xp)
 	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,

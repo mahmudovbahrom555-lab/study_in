@@ -288,7 +288,7 @@ func buildServiceWithFeedback() (*ai.Service, *mockFeedbackRepo) {
 	return svc, feedback
 }
 
-func buildService() (*ai.Service, *mockDocRepo, *mockJobRepo, *mockGamifRepo) {
+func buildService() *ai.Service {
 	docs := newMockDocRepo()
 	jobs := newMockJobRepo()
 	sessions := newMockSessionRepo()
@@ -301,13 +301,13 @@ func buildService() (*ai.Service, *mockDocRepo, *mockJobRepo, *mockGamifRepo) {
 
 	svc := ai.NewService(docs, jobs, sessions, tokens, mastery, gamif, topics, quiz, store, nil, nil, nil, nil, nil,
 		ai.ServiceConfig{Model: "gpt-4o-mini", MonthlyTokensMax: 500000, ChunkSize: 400, ChunkOverlap: 50})
-	return svc, docs, jobs, gamif
+	return svc
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 func TestCreateDocument_SetsStatusPending(t *testing.T) {
-	svc, _, _, _ := buildService()
+	svc := buildService()
 
 	teacherID := uuid.New()
 	doc := &domain.AIDocument{
@@ -330,7 +330,7 @@ func TestCreateDocument_SetsStatusPending(t *testing.T) {
 }
 
 func TestDeleteDocument_ForbiddenForOtherTeacher(t *testing.T) {
-	svc, _, _, _ := buildService()
+	svc := buildService()
 
 	ownerID := uuid.New()
 	doc := &domain.AIDocument{
@@ -350,7 +350,7 @@ func TestDeleteDocument_ForbiddenForOtherTeacher(t *testing.T) {
 }
 
 func TestCreateJob_AssignsID(t *testing.T) {
-	svc, _, jobs, _ := buildService()
+	svc := buildService()
 
 	userID := uuid.New()
 	docID := uuid.New()
@@ -369,11 +369,10 @@ func TestCreateJob_AssignsID(t *testing.T) {
 	if fetched == nil {
 		t.Fatal("expected job to be retrievable")
 	}
-	_ = jobs
 }
 
 func TestAwardXP_IncrementsTotal(t *testing.T) {
-	svc, _, _, _ := buildService()
+	svc := buildService()
 
 	studentID := uuid.New()
 	_ = svc.AwardXP(context.Background(), studentID, 10, "quiz")
@@ -386,7 +385,7 @@ func TestAwardXP_IncrementsTotal(t *testing.T) {
 }
 
 func TestRecordAnswer_UpdatesMastery(t *testing.T) {
-	svc, _, _, _ := buildService()
+	svc := buildService()
 
 	studentID := uuid.New()
 	topicID := uuid.New()
@@ -404,7 +403,7 @@ func TestRecordAnswer_UpdatesMastery(t *testing.T) {
 }
 
 func TestGetGamification_ReturnsDefaultOnFirstCall(t *testing.T) {
-	svc, _, _, _ := buildService()
+	svc := buildService()
 
 	studentID := uuid.New()
 	g, err := svc.GetGamification(context.Background(), studentID)

@@ -53,7 +53,7 @@ void main() {
     cache = UserCache(await Hive.openBox<dynamic>('settings'));
   });
 
-  tearDown(() => Hive.deleteFromDisk());
+  tearDown(Hive.deleteFromDisk);
 
   test('cached profile: home right away, server checked after', () async {
     await cache.save(_ali);

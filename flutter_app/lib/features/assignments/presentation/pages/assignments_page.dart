@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -183,7 +185,9 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
                     instantFeedback: instantFeedback,
                     shuffle: shuffle,
                   );
-              if (quiz != null) router.push(Routes.quiz(groupId, quiz.id));
+              if (quiz != null) {
+                unawaited(router.push(Routes.quiz(groupId, quiz.id)));
+              }
             },
       ),
     );
