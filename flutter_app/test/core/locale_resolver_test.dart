@@ -4,19 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mamu_learn/core/localization/locale_resolver.dart';
 
 String resolve(List<String> device, {String? saved}) => resolveAppLocale(
-      savedLanguageCode: saved,
-      deviceLocales: device.map(Locale.new).toList(),
-    ).languageCode;
+  savedLanguageCode: saved,
+  deviceLocales: device.map(Locale.new).toList(),
+).languageCode;
 
 void main() {
   group('resolveAppLocale', () {
     test('ручной выбор пользователя главнее языка телефона', () {
       expect(resolve(['uz'], saved: 'en'), 'en');
       expect(resolve(['fil'], saved: 'ru'), 'ru');
+      expect(resolve(['ru'], saved: 'uz'), 'uz');
     });
 
     test('сохранённый неподдерживаемый язык игнорируется', () {
-      expect(resolve(['uz'], saved: 'uz'), 'ru');
+      expect(resolve(['uz'], saved: 'kk'), 'ru');
     });
 
     test('телефон на русском или английском — этот язык', () {

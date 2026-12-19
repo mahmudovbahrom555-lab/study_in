@@ -11,12 +11,16 @@ class AppLanguage {
 
 const ruLocale = Locale('ru');
 const enLocale = Locale('en');
+const uzLocale = Locale('uz');
 
-/// Языки приложения (релиз: русский и английский, DECISIONS.md 2026-10-03).
-/// Новый язык: arb/intl_<код>.arb + строка здесь (+ код в
+/// Языки приложения. Новый язык: arb/intl_<код>.arb + строка здесь (+ код в
 /// domain.SupportedLanguages на сервере, если сервер пишет на нём push).
+/// Узбекский (латиница, docs/i18n/uz-glossary.md) в меню — только с флагом
+/// lang_uz, пока перевод вычитывают (LanguageSwitcher); выбранный раньше
+/// работает всегда.
 const appLanguages = [
   AppLanguage(ruLocale, 'Русский'),
+  AppLanguage(uzLocale, 'O‘zbekcha'),
   AppLanguage(enLocale, 'English'),
 ];
 
