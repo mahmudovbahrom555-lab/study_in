@@ -3,6 +3,7 @@ module github.com/mahmudovbahrom555-lab/study_in/backend
 go 1.25.0
 
 require (
+	github.com/coder/websocket v1.8.14
 	github.com/getsentry/sentry-go v0.46.2
 	github.com/go-chi/chi/v5 v5.0.12
 	github.com/go-chi/cors v1.2.1
