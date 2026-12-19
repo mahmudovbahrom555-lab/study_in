@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/router/routes.dart';
@@ -144,7 +146,7 @@ class _VerifyPageState extends ConsumerState<VerifyPage> {
               ),
               if (_sent.needsBot) ...[
                 const SizedBox(height: 16),
-                _OpenBotCard(onOpen: _openBot),
+                _OpenBotCard(onOpen: _openBot, botUrl: _sent.botUrl!),
               ],
               const SizedBox(height: 40),
               CodeInput(
@@ -175,9 +177,10 @@ class _VerifyPageState extends ConsumerState<VerifyPage> {
 /// Номер ещё не подтверждён в боте: открыть бота и нажать «Отправить номер» —
 /// бот сразу пришлёт код. Это нужно один раз.
 class _OpenBotCard extends StatelessWidget {
-  const _OpenBotCard({required this.onOpen});
+  const _OpenBotCard({required this.onOpen, required this.botUrl});
 
   final VoidCallback onOpen;
+  final String botUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -194,6 +197,29 @@ class _OpenBotCard extends StatelessWidget {
               label: Text(context.l10n.telegramOpenBot),
               onPressed: onOpen,
             ),
+            // На сайте Telegram часто не на этом компьютере, а новая вкладка
+            // может не открыться: QR — открыть бота телефоном, ссылка — вручную.
+            if (kIsWeb) ...[
+              const SizedBox(height: 16),
+              if (MediaQuery.sizeOf(context).width >= 600) ...[
+                Center(
+                  child: QrImageView(
+                    data: botUrl,
+                    size: 160,
+                    backgroundColor: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(context.l10n.telegramScanQr, textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+              ],
+              Text(
+                context.l10n.telegramLinkFallback,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              SelectableText(botUrl, textAlign: TextAlign.center),
+            ],
           ],
         ),
       ),

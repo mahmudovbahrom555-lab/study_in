@@ -568,5 +568,9 @@
   "limitRange": "От 1 до 300 минут",
   "quizShuffle": "Перемешать вопросы и варианты",
   "quizShuffleHint": "У каждого ученика свой порядок — сложнее списать. Не включайте для аудирования и текста с номерами вопросов.",
-  "quizShuffleChip": "Перемешано"
+  "quizShuffleChip": "Перемешано",
+  "phoneDigitsLeft": "{n, plural, one{Ещё {n} цифра} few{Ещё {n} цифры} many{Ещё {n} цифр} other{Ещё {n} цифры}}",
+  "@phoneDigitsLeft": {"placeholders": {"n": {"type": "int"}}},
+  "telegramScanQr": "Telegram в телефоне? Наведите камеру на код",
+  "telegramLinkFallback": "Если Telegram не открылся — ссылка на бота:"
 }

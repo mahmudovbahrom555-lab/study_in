@@ -652,5 +652,9 @@
   "limitRange": "From 1 to 300 minutes",
   "quizShuffle": "Shuffle questions and options",
   "quizShuffleHint": "Each student gets their own order — harder to copy. Leave off for listening and numbered reading.",
-  "quizShuffleChip": "Shuffled"
+  "quizShuffleChip": "Shuffled",
+  "phoneDigitsLeft": "{n, plural, one{1 more digit} other{{n} more digits}}",
+  "@phoneDigitsLeft": {"placeholders": {"n": {"type": "int"}}},
+  "telegramScanQr": "Telegram on your phone? Scan the code with the camera",
+  "telegramLinkFallback": "If Telegram didn’t open — the bot’s link:"
 }
