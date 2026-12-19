@@ -29,40 +29,50 @@ services:
       timeout: 5s
       retries: 5
 
+  # S3-хранилище: SeaweedFS, как на проде (образы MinIO больше не скачиваются
+  # без входа). Имя сервиса и ключи прежние — настройки API не меняются.
+  # Проверяется в CI: .github/workflows/e2e.yml, задача dev-compose.
   minio:
-    image: quay.io/minio/minio:latest
+    image: chrislusf/seaweedfs:latest
     container_name: repetapp-minio
     ports:
       - "9000:9000"
-      - "9001:9001"
-    environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin_dev
-    command: server /data --console-address ":9001"
+    entrypoint: >
+      /bin/sh -c "
+      printf '{\"identities\":[{\"name\":\"repetapp\",\"credentials\":[{\"accessKey\":\"minioadmin\",\"secretKey\":\"minioadmin_dev\"}],\"actions\":[\"Admin\",\"Read\",\"Write\"]}]}' > /tmp/s3.json &&
+      weed server -dir=/data -master -volume -filer -s3 -s3.port=9000 -s3.config=/tmp/s3.json -ip=minio
+      "
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      # Мастер SeaweedFS отвечает о состоянии кластера, когда сервер готов.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 30
 
-  # Создаёт bucket автоматически при старте
+  # Создаёт bucket при старте. Bucket приватный — файлы только по подписанным
+  # ссылкам (TTL 1 час), анонимный доступ не включается. См. DECISIONS.md.
   minio-init:
-    image: quay.io/minio/mc:latest
+    image: amazon/aws-cli:latest
     container_name: repetapp-minio-init
     depends_on:
       minio:
         condition: service_healthy
-    # Bucket остаётся приватным — файлы доступны только через signed URLs (TTL 1 час).
-    # Анонимный доступ намеренно не включается. См. DECISIONS.md.
+    environment:
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin_dev
+      AWS_DEFAULT_REGION: us-east-1
     entrypoint:
       - /bin/sh
       - -c
       - |
-        mc alias set local http://minio:9000 minioadmin minioadmin_dev
-        mc mb --ignore-existing local/repetapp-files
-        exit 0
+        for i in $$(seq 1 30); do
+          aws --endpoint-url http://minio:9000 s3api head-bucket --bucket repetapp-files && exit 0
+          aws --endpoint-url http://minio:9000 s3 mb s3://repetapp-files && exit 0
+          sleep 2
+        done
+        exit 1
 
   # Go-бэкенд в Docker (не нужен локальный Go): docker compose --profile api up -d --build
   api:
@@ -87,8 +97,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
-        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:
