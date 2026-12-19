@@ -14,6 +14,12 @@ class PhoneInput extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final ValueChanged<String>? onSubmitted;
 
+  /// Цифр в номере без кода страны.
+  static const digits = 9;
+
+  int get _left =>
+      digits - controller.text.replaceAll(RegExp(r'\D'), '').length;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -29,6 +35,10 @@ class PhoneInput extends StatelessWidget {
           hintText: '90 123 45 67',
           border: const OutlineInputBorder(),
           counterText: '',
+          // Неполный номер: кнопка «Получить код» серая — говорим почему.
+          helperText: _left > 0 && _left < digits
+              ? context.l10n.phoneDigitsLeft(_left)
+              : null,
         ),
         onChanged: (v) => onChanged('+998${v.replaceAll(' ', '')}'),
         onFieldSubmitted: onSubmitted,

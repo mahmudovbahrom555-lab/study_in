@@ -550,5 +550,8 @@
   "limitRange": "1 dan 300 daqiqagacha",
   "quizShuffle": "Savollar va variantlarni aralashtirish",
   "quizShuffleHint": "Har bir o‘quvchida o‘z tartibi — ko‘chirish qiyinroq. Tinglab tushunish va raqamlangan matn uchun yoqmang.",
-  "quizShuffleChip": "Aralashtirilgan"
+  "quizShuffleChip": "Aralashtirilgan",
+  "phoneDigitsLeft": "{n, plural, other{Yana {n} ta raqam}}",
+  "telegramScanQr": "Telegram telefoningizdami? Kamerani kodga qarating",
+  "telegramLinkFallback": "Agar Telegram ochilmagan bo‘lsa — bot havolasi:"
 }

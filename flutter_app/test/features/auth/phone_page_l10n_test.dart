@@ -95,6 +95,19 @@ void main() {
     expect(find.text('O‘zbekcha'), findsOneWidget);
   });
 
+  testWidgets('неполный номер: под полем — сколько цифр осталось', (
+    tester,
+  ) async {
+    await _pump(tester, 'ru');
+    await tester.enterText(find.byType(TextFormField), '90123');
+    await tester.pump();
+    expect(find.text('Ещё 4 цифры'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField), '901234567');
+    await tester.pump();
+    expect(find.textContaining('Ещё'), findsNothing, reason: 'номер полный');
+  });
+
   testWidgets('переключатель меняет язык и сохраняет выбор', (tester) async {
     final store = await _pump(tester, 'ru');
 
