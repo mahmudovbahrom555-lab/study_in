@@ -14,7 +14,7 @@ func TestNearMiss(t *testing.T) {
 		{"beautifull", "beautiful", true}, // лишняя буква
 		{"beautful", "beautiful", true},   // пропущена
 		{"beautiful", "beautiful", false}, // это верно, не «почти»
-		{"recieve", "receive", true},      // две соседние переставлены
+		{"shcool", "school", true},        // две соседние переставлены
 		{"whrite", "write", true},         // лишняя в середине
 		{"maktab", "makteb", true},        // другая буква
 		{"go", "do", false},               // короткое слово — уже другое слово
