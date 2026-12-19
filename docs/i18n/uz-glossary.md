@@ -2,8 +2,7 @@
 
 Этап 1 перевода (2026-12-19). По этому словарю переводятся все строки
 приложения (`intl_uz.arb`) и тексты сервера — одно понятие везде одним словом.
-**Статус: черновик на утверждение носителем языка.** Строки с `?` — нужен
-выбор: первый вариант — моё предложение.
+**Статус: утверждён владельцем 2026-12-19.**
 
 ## Письмо
 
@@ -22,8 +21,8 @@
 | Репетитор | repetitor | уже в уведомлениях сервера |
 | Ученик | o‘quvchi | |
 | Родитель | ota-ona | |
-| Ребёнок (у родителя) | farzand | ? bola |
-| Участники группы | aʼzolar | ? ishtirokchilar |
+| Ребёнок (у родителя) | farzand | |
+| Участники группы | o‘quvchilar | |
 
 ## Группа и учёба
 
@@ -35,8 +34,8 @@
 | Урок | dars | как на сервере |
 | Занятие (в абонементе) | mashg‘ulot | |
 | Расписание | dars jadvali | |
-| Абонемент | abonement | ? obuna |
-| Лента | yangiliklar | ? lenta |
+| Абонемент | obuna | |
+| Лента | yangiliklar | |
 | Публикация (в ленте) | eʼlon | |
 | Посещаемость | davomat | |
 | Присутствует / отсутствует | keldi / kelmadi | |
@@ -67,14 +66,14 @@
 | Правильно / неправильно | to‘g‘ri / noto‘g‘ri | |
 | Попытка | urinish | |
 | Результат | natija | |
-| Опубликовать (для учеников) | eʼlon qilish | ? chop etish |
+| Опубликовать (для учеников) | eʼlon qilish | |
 | Черновик | qoralama | |
 | Один верный ответ | bitta to‘g‘ri javob | |
 | Несколько верных | bir nechta to‘g‘ri javob | |
 | Впишите ответ | javobni yozing | |
 | Пропуски в тексте | bo‘sh joylarni to‘ldiring | |
 | Соберите предложение | gap tuzing | |
-| Соедините пары | juftlarini toping | ? moslashtiring |
+| Соедините пары | juftlarini toping | |
 | Ответ сразу | javob darhol | режим проверки по ходу |
 | Перемешать вопросы | savollarni aralashtirish | |
 | Лимит времени | vaqt chegarasi | |
@@ -86,10 +85,10 @@
 | ru | uz | заметка |
 |---|---|---|
 | Карточки слов | so‘z kartochkalari | |
-| Колода | to‘plam | ? kartochkalar to‘plami |
+| Колода | to‘plam | |
 | Помню / не помню | eslayman / eslay olmayman | |
 | Легко / трудно | oson / qiyin | |
-| Серия дней | ketma-ket kunlar | ? kunlik seriya |
+| Серия дней | ketma-ket kunlar | |
 | Опыт (XP) | XP | число с XP, без перевода |
 | Рекорд | rekord | |
 
