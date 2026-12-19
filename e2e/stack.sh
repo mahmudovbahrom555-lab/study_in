@@ -46,7 +46,7 @@ case "${1:-}" in
         REDIS_ADDR="localhost:$REDIS_PORT" \
         JWT_ACCESS_SECRET="$(openssl rand -hex 32)" JWT_REFRESH_SECRET="$(openssl rand -hex 32)" \
         SMS_PROVIDER=mock SMS_DEV_CODE=111111 \
-        APP_FEATURES=quizzes,quiz_kinds,quiz_kinds_v2,flashcards,quiz_timer \
+        APP_FEATURES=quizzes,quiz_kinds,quiz_kinds_v2,flashcards,quiz_timer,live_quiz \
         nohup ./api > api.log 2>&1 &
       echo $! > api.pid
     )

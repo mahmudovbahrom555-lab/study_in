@@ -36,6 +36,7 @@ import (
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/grades"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/groups"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/lessons"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/live"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/notifications"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/parents"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/quizzes"
@@ -358,6 +359,10 @@ func (s *Server) setupRouter() {
 			feedHandler.RegisterRoutes(r)
 			filesHandler.RegisterRoutes(r)
 			assignHandler.RegisterRoutes(r)
+			if slices.Contains(s.cfg.App.Features, "live_quiz") {
+				live.NewHandler(live.NewService(postgres.NewLiveRepository(s.db), quizRepo, groupRepo,
+					hub, gradeService, s.aiSvc)).RegisterRoutes(r)
+			}
 			quizHandler.RegisterRoutes(r)
 			gradeHandler.RegisterRoutes(r)
 			attendanceHandler.RegisterRoutes(r)

@@ -82,12 +82,30 @@ func (h *Hub) PublishGroup(ctx context.Context, groupID uuid.UUID, e Event) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for _, u := range users {
-		for c := range h.clients[u] {
-			select {
-			case c.send <- msg:
-			default:
-				c.drop()
-			}
+		h.deliver(h.clients[u], msg)
+	}
+}
+
+// PublishUser доставляет событие одному пользователю (на все его устройства):
+// например, своё место в живом тесте — только ему.
+func (h *Hub) PublishUser(ctx context.Context, userID uuid.UUID, e Event) {
+	msg, err := json.Marshal(e)
+	if err != nil {
+		slog.WarnContext(ctx, "realtime: marshal event", slog.Any("err", err))
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.deliver(h.clients[userID], msg)
+}
+
+// deliver — отправка без ожидания; не успевающий читать отключается.
+func (h *Hub) deliver(to map[*client]struct{}, msg []byte) {
+	for c := range to {
+		select {
+		case c.send <- msg:
+		default:
+			c.drop()
 		}
 	}
 }
