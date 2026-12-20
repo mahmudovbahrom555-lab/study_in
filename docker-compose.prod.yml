@@ -120,6 +120,13 @@ services:
       TELEGRAM_ADMIN_CHAT_IDS: ${TELEGRAM_ADMIN_CHAT_IDS:-}
       # Тестовые аккаунты (проверяющие Google Play, автотесты): «+998…=код,…». Пусто — выключено.
       AUTH_TEST_ACCOUNTS: ${AUTH_TEST_ACCOUNTS:-}
+      # OpenAI. Пустой ключ — ИИ выключен. С ключом функция работает, только
+      # если включена и своим флагом в APP_FEATURES (ai_quizzes …, см. ai/gate.go).
+      # Пустые значения не перекрывают умолчания из config.go.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      AI_MONTHLY_TOKENS_MAX: ${AI_MONTHLY_TOKENS_MAX:-}
+      AI_QUIZ_MONTHLY_LIMIT: ${AI_QUIZ_MONTHLY_LIMIT:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       LOG_FORMAT: json
       AUTO_MIGRATE: "true"
