@@ -97,9 +97,9 @@ class AccountPage extends ConsumerWidget {
             const _ParentCodeSection(),
           ],
           const Divider(height: 32),
-          // Группа — только для репетиторов: ученики у нас дети, а там
-          // переписываются взрослые.
-          if (user != null && user.isTeacher)
+          // Группа — для взрослых (репетиторы и родители): ученики у нас
+          // дети, а там переписываются взрослые.
+          if (user != null && (user.isTeacher || user.isParent))
             if (ref.watch(remoteConfigProvider).communityUrl case final url?)
               ListTile(
                 leading: const Icon(LucideIcons.usersRound),

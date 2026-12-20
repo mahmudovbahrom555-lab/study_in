@@ -594,7 +594,7 @@
   "quizImportKeyWord": "Ответы",
   "quizImportTapHint": "Нажмите на вариант, чтобы отметить правильный ответ.",
   "communityTitle": "Сообщество MaMu Learn",
-  "communitySubtitle": "Группа репетиторов в Telegram: новости, советы, вопросы",
+  "communitySubtitle": "Группа MaMu Learn в Telegram: новости, советы, вопросы",
   "liveJoined": "Подключились: {count}",
   "@liveJoined": {"placeholders": {"count": {"type": "int"}}},
   "liveAnsweredOf": "Ответили {n} из {total}",

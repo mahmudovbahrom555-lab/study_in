@@ -678,7 +678,7 @@
   "quizImportKeyWord": "Answers",
   "quizImportTapHint": "Tap an option to mark it as the correct answer.",
   "communityTitle": "MaMu Learn community",
-  "communitySubtitle": "Tutors' group in Telegram: news, tips, questions",
+  "communitySubtitle": "MaMu Learn group in Telegram: news, tips, questions",
   "liveJoined": "Joined: {count}",
   "@liveJoined": {"placeholders": {"count": {"type": "int"}}},
   "liveAnsweredOf": "Answered {n} of {total}",
