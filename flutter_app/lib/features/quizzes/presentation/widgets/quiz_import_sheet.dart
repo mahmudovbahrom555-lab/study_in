@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -31,6 +33,29 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
   final _text = TextEditingController();
   QuizImport? _preview;
   bool _busy = false;
+
+  /// Отмеченные касанием ответы: номер вопроса → индекс варианта. Они
+  /// дописываются в текст строкой ключа [_tapLine] — текст остаётся
+  /// единственным черновиком, сервер разбирает его при сохранении.
+  final _taps = <int, int>{};
+  String? _tapLine;
+
+  static const _letters = 'abcdef'; // ключ понимает буквы a–f
+
+  void _mark(ParsedQuestion q, int option) {
+    final number = q.number;
+    var text = _text.text;
+    if (_tapLine != null && text.endsWith(_tapLine!)) {
+      text = text.substring(0, text.length - _tapLine!.length);
+    }
+    _taps[number] = option;
+    final pairs = [
+      for (final n in _taps.keys.toList()..sort()) '$n-${_letters[_taps[n]!]}',
+    ];
+    _tapLine = '\n${context.l10n.quizImportKeyWord}: ${pairs.join(', ')}';
+    _text.text = text.trimRight() + _tapLine!;
+    unawaited(_run(dryRun: true));
+  }
 
   @override
   void dispose() {
@@ -137,7 +162,14 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
                 border: OutlineInputBorder(),
               ),
               onChanged: (_) {
-                if (_preview != null) setState(() => _preview = null);
+                // Текст правят руками — строкой ключа больше не управляем.
+                // setState и без предпросмотра: от текста зависит, включена
+                // ли «Проверить».
+                setState(() {
+                  _taps.clear();
+                  _tapLine = null;
+                  _preview = null;
+                });
               },
             ),
           ),
@@ -158,6 +190,8 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
               l10n.quizImportFound(preview.questions.length),
               style: theme.textTheme.titleMedium,
             ),
+            if (preview.questions.any(_tappable))
+              Text(l10n.quizImportTapHint, style: theme.textTheme.bodySmall),
             for (final (i, q) in preview.questions.indexed)
               Card(
                 margin: const EdgeInsets.symmetric(vertical: 6),
@@ -172,27 +206,17 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
                       ),
                       if (kindLabel(l10n, q.kind) case final label?)
                         Text(label, style: theme.textTheme.labelSmall),
-                      for (final o in q.options)
-                        Row(
-                          children: [
-                            Icon(
-                              o.isCorrect
-                                  ? LucideIcons.circleCheck
-                                  : LucideIcons.circle,
-                              size: 16,
-                              color: o.isCorrect ? Colors.green : Colors.grey,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                o.match != null
-                                    ? '${o.body} = ${o.match}'
-                                    : o.blank != null
-                                    ? '${o.body} (${o.blank})'
-                                    : o.body,
-                              ),
-                            ),
-                          ],
+                      for (final (k, o) in q.options.indexed)
+                        _OptionRow(
+                          text: o.match != null
+                              ? '${o.body} = ${o.match}'
+                              : o.blank != null
+                              ? '${o.body} (${o.blank})'
+                              : o.body,
+                          correct: o.isCorrect,
+                          onTap: _busy || !_tappable(q) || k >= _letters.length
+                              ? null
+                              : () => _mark(q, k),
                         ),
                       for (final p in q.problems)
                         Text(
@@ -222,6 +246,46 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Правильный вариант отмечается касанием у вопросов «один верный».
+bool _tappable(ParsedQuestion q) =>
+    q.kind == QuestionKind.single && q.options.length > 1 && q.number > 0;
+
+/// Вариант в предпросмотре; [onTap] — отметить его правильным.
+class _OptionRow extends StatelessWidget {
+  const _OptionRow({required this.text, required this.correct, this.onTap});
+
+  final String text;
+  final bool correct;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = Row(
+      children: [
+        Icon(
+          correct ? LucideIcons.circleCheck : LucideIcons.circle,
+          size: onTap == null ? 16 : 22,
+          color: correct ? Colors.green : Colors.grey,
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text)),
+      ],
+    );
+    if (onTap == null) return row;
+    return Semantics(
+      container: true,
+      identifier: 'import.option',
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: row,
+        ),
       ),
     );
   }

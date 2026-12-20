@@ -590,5 +590,7 @@
   "@liveScore": {"placeholders": {"score": {"type": "int"}}},
   "liveEnded": "Игра окончена",
   "liveQuestionOf": "Вопрос {n} из {total}",
-  "@liveQuestionOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}}
+  "@liveQuestionOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
+  "quizImportKeyWord": "Ответы",
+  "quizImportTapHint": "Нажмите на вариант, чтобы отметить правильный ответ."
 }

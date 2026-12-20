@@ -236,6 +236,7 @@ class ParsedQuestion {
     required this.options,
     required this.problems,
     this.kind = QuestionKind.single,
+    this.number = 0,
   });
 
   factory ParsedQuestion.fromJson(Map<String, dynamic> j) => ParsedQuestion(
@@ -254,9 +255,13 @@ class ParsedQuestion {
         p as String,
     ],
     kind: j['kind'] as String? ?? QuestionKind.single,
+    number: j['number'] as int? ?? 0,
   );
 
   final String body;
+
+  /// Номер, по которому к вопросу применяется ключ «Ответы: 3-b».
+  final int number;
 
   /// У «впишите ответ» options — допустимые ответы.
   final String kind;
