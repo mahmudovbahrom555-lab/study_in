@@ -1,0 +1,53 @@
+# Живой тест: репетитор (запросы к API) запускает игру, ученик на телефоне
+# входит по плашке в группе и отвечает. Ловит: плашку, сокет, экран игры,
+# очки и место (docs/design/LIVE-QUIZ.md).
+appId: uz.mamulearn.app
+---
+- runScript:
+    file: scripts/live.js
+    env:
+      STEP: start
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${STUDENT_PHONE}
+- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: live.join
+- extendedWaitUntil:
+    visible: "Ждём, когда репетитор начнёт"
+    timeout: 15000
+
+- runScript:
+    file: scripts/live.js
+    env:
+      STEP: next
+- extendedWaitUntil:
+    visible: "Вопрос 1 из 2"
+    timeout: 10000
+- tapOn: "4"
+# Игрок один — ответил, и вопрос закрылся: его очки и место.
+- extendedWaitUntil:
+    visible: ".*Верно! \\+.*"
+    timeout: 10000
+- assertVisible: ".*Вы на 1 месте из 1.*"
+
+- runScript:
+    file: scripts/live.js
+    env:
+      STEP: next
+- extendedWaitUntil:
+    visible: "Вопрос 2 из 2"
+    timeout: 10000
+- tapOn: "Samarkand"
+- extendedWaitUntil:
+    visible: ".*Неверно.*"
+    timeout: 10000
+
+- runScript:
+    file: scripts/live.js
+    env:
+      STEP: next
+- extendedWaitUntil:
+    visible: ".*Игра окончена.*"
+    timeout: 10000
