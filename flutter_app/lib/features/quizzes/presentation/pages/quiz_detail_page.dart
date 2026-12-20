@@ -8,7 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/remote_config/remote_config.dart';
+import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/routes.dart';
+import '../../../live/presentation/live_start_sheet.dart';
 import '../../domain/entities/quiz.dart';
 import '../providers/quizzes_provider.dart';
 import '../widgets/quiz_audio_player.dart';
@@ -195,6 +198,23 @@ class _QuizBody extends ConsumerWidget {
                   : () => _togglePublish(context, ref),
             ),
           ),
+          if (quiz.isPublished &&
+              ref.watch(remoteConfigProvider).isEnabled(Feature.liveQuiz)) ...[
+            const SizedBox(height: 8),
+            Semantics(
+              container: true,
+              identifier: 'live.host',
+              child: FilledButton.icon(
+                icon: const Icon(LucideIcons.zap),
+                label: Text(context.l10n.liveStartLive),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  builder: (_) =>
+                      LiveStartSheet(groupId: groupId, quizId: quiz.id),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           OutlinedButton.icon(
             icon: const Icon(LucideIcons.chartColumn),

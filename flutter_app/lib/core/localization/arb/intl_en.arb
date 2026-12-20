@@ -674,5 +674,16 @@
   "@liveScore": {"placeholders": {"score": {"type": "int"}}},
   "liveEnded": "The game is over",
   "liveQuestionOf": "Question {n} of {total}",
-  "@liveQuestionOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}}
+  "@liveQuestionOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
+  "liveJoined": "Joined: {count}",
+  "@liveJoined": {"placeholders": {"count": {"type": "int"}}},
+  "liveAnsweredOf": "Answered {n} of {total}",
+  "@liveAnsweredOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
+  "liveShowAnswer": "Show answer",
+  "liveResults": "Results",
+  "liveSave": "Save to gradebook",
+  "liveSaved": "Saved to gradebook",
+  "liveStartLive": "Play live",
+  "liveSecondsPerQuestion": "Seconds per question",
+  "liveShowRanking": "Show top 3"
 }

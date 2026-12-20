@@ -590,5 +590,16 @@
   "@liveScore": {"placeholders": {"score": {"type": "int"}}},
   "liveEnded": "Игра окончена",
   "liveQuestionOf": "Вопрос {n} из {total}",
-  "@liveQuestionOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}}
+  "@liveQuestionOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
+  "liveJoined": "Подключились: {count}",
+  "@liveJoined": {"placeholders": {"count": {"type": "int"}}},
+  "liveAnsweredOf": "Ответили {n} из {total}",
+  "@liveAnsweredOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
+  "liveShowAnswer": "Показать ответ",
+  "liveResults": "Итоги",
+  "liveSave": "Сохранить в журнал",
+  "liveSaved": "Сохранено в журнале",
+  "liveStartLive": "Начать вживую",
+  "liveSecondsPerQuestion": "Секунд на вопрос",
+  "liveShowRanking": "Показывать тройку лидеров"
 }

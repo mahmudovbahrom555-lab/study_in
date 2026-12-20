@@ -48,6 +48,8 @@ type Snapshot struct {
 	MyScore  int                `json:"my_score,omitempty"`
 	MyPlace  int                `json:"my_place,omitempty"`
 	Answered bool               `json:"answered,omitempty"` // ученик уже ответил на текущий
+	// AnsweredCount — репетитору: сколько ответили на текущий вопрос.
+	AnsweredCount int `json:"answered_count,omitempty"`
 }
 
 // Методы ниже вызываются под sess.mu.
@@ -121,9 +123,14 @@ func (sess *session) snapshot(user uuid.UUID, owner bool, now time.Time) *Snapsh
 	case PhaseQuestion:
 		sn.Question = sess.question(now)
 		_, sn.Answered = g.Answers[g.Index][user]
+		if owner {
+			sn.AnsweredCount = len(g.Answers[g.Index])
+		}
 	case PhaseReveal:
 		sn.Question = sess.question(now)
 		sn.Reveal = sess.reveal()
+	case PhaseEnded:
+		sn.Reveal = &revealView{Leaders: sess.leaders()} // итоги после переподключения
 	}
 	return sn
 }

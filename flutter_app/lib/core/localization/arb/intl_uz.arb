@@ -567,5 +567,16 @@
   "livePlace": "Siz {players} kishidan {place}-o‘rindasiz",
   "liveScore": "Ochko: {score}",
   "liveEnded": "O‘yin tugadi",
-  "liveQuestionOf": "Savol {n} / {total}"
+  "liveQuestionOf": "Savol {n} / {total}",
+  "liveJoined": "Qo‘shildi: {count}",
+  "@liveJoined": {"placeholders": {"count": {"type": "int"}}},
+  "liveAnsweredOf": "{total} tadan {n} tasi javob berdi",
+  "@liveAnsweredOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
+  "liveShowAnswer": "Javobni ko‘rsatish",
+  "liveResults": "Natijalar",
+  "liveSave": "Jurnalga saqlash",
+  "liveSaved": "Jurnalga saqlandi",
+  "liveStartLive": "Jonli boshlash",
+  "liveSecondsPerQuestion": "Savolga soniya",
+  "liveShowRanking": "Eng yaxshi uchtalikni ko‘rsatish"
 }
