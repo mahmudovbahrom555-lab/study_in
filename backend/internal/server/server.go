@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"slices"
 	"time"
 
@@ -35,9 +36,11 @@ import (
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/grades"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/groups"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/lessons"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/live"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/notifications"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/parents"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/quizzes"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/realtime"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/reports"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/tgbot"
 	googleinfra "github.com/mahmudovbahrom555-lab/study_in/backend/internal/infrastructure/google"
@@ -174,11 +177,16 @@ func (s *Server) setupRouter() {
 	}
 	complaintHandler := complaints.NewHandler(complaintService)
 
-	// Чат класса (docs/design/CHAT.md). Рассылка через WebSocket — следующей частью.
+	// Чат класса (docs/design/CHAT.md); события — через hub (realtime) ниже.
 	s.chatSvc = chat.NewService(postgres.NewChatRepository(s.db), rateLimiter)
 	chatHandler := chat.NewHandler(s.chatSvc)
 
 	groupRepo := postgres.NewGroupRepository(s.db)
+
+	// Реальное время: одно соединение на приложение (docs/design/LIVE-QUIZ.md).
+	hub := realtime.NewHub(groupAudience{groupRepo})
+	s.chatSvc.WithPublisher(chatPublisher{hub})
+	wsHandler := realtime.NewHandler(hub, redisinfra.NewWSTickets(s.redis), wsOrigins(allowedOrigins))
 	groupService := groups.NewService(groupRepo).WithUnread(s.chatSvc)
 	groupHandler := groups.NewHandler(groupService)
 
@@ -344,12 +352,17 @@ func (s *Server) setupRouter() {
 			r.Use(middleware.Auth(jwtManager))
 			r.Use(middleware.Metrics)
 			accountHandler.RegisterRoutes(r)
+			wsHandler.RegisterTicketRoute(r)
 			chatHandler.RegisterRoutes(r)
 			groupHandler.RegisterRoutes(r)
 			complaintHandler.RegisterRoutes(r)
 			feedHandler.RegisterRoutes(r)
 			filesHandler.RegisterRoutes(r)
 			assignHandler.RegisterRoutes(r)
+			if slices.Contains(s.cfg.App.Features, "live_quiz") {
+				live.NewHandler(live.NewService(postgres.NewLiveRepository(s.db), quizRepo, groupRepo,
+					hub, gradeService, s.aiSvc)).RegisterRoutes(r)
+			}
 			quizHandler.RegisterRoutes(r)
 			gradeHandler.RegisterRoutes(r)
 			attendanceHandler.RegisterRoutes(r)
@@ -362,7 +375,14 @@ func (s *Server) setupRouter() {
 		})
 	})
 
-	s.router = r
+	// /api/v1/ws — мимо тайм-аута 60 с и учёта запросов: соединение живёт часами.
+	root := chi.NewRouter()
+	root.Use(chimw.RequestID)
+	root.Use(chimw.RealIP)
+	root.Use(middleware.Recovery(s.log))
+	root.Get("/api/v1/ws", wsHandler.Connect)
+	root.Mount("/", r)
+	s.router = root
 }
 
 // groupMemberAdapter adapts groups.Repository to parents.GroupMemberLister.
@@ -663,4 +683,48 @@ func (a quizAudioAdapter) MarkAttached(ctx context.Context, id uuid.UUID) error 
 
 func (a quizAudioAdapter) SignedURL(ctx context.Context, f *domain.File) (string, error) {
 	return a.svc.SignedURL(ctx, f)
+}
+
+// groupAudience — кому события группы: репетитор и ученики (realtime.Audience).
+type groupAudience struct{ r groups.Repository }
+
+func (a groupAudience) GroupAudience(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error) {
+	g, err := a.r.GetGroupByID(ctx, groupID)
+	if err != nil || g == nil {
+		return nil, err
+	}
+	members, err := a.r.ListMembers(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+	out := []uuid.UUID{g.TeacherID}
+	for _, m := range members {
+		out = append(out, m.StudentID)
+	}
+	return out, nil
+}
+
+// chatPublisher — события чата в общий поток реального времени (chat.Publisher).
+type chatPublisher struct{ hub *realtime.Hub }
+
+func (p chatPublisher) Publish(ctx context.Context, groupID uuid.UUID, e chat.Event) {
+	p.hub.PublishGroup(ctx, groupID, realtime.Event{Type: e.Type, GroupID: e.GroupID, Data: e.Data})
+}
+
+// wsOrigins — хосты сайтов из SERVER_ALLOWED_ORIGINS для проверки Origin у
+// WebSocket («https://mamu.education» → «mamu.education»); пусто — любой.
+func wsOrigins(allowed []string) []string {
+	var hosts []string
+	for _, o := range allowed {
+		if o == "*" {
+			return []string{"*"}
+		}
+		if u, err := url.Parse(o); err == nil && u.Host != "" {
+			hosts = append(hosts, u.Host)
+		}
+	}
+	if len(hosts) == 0 {
+		return []string{"*"}
+	}
+	return hosts
 }

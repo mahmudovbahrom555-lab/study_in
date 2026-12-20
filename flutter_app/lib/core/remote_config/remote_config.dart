@@ -26,6 +26,9 @@ abstract final class Feature {
 
   /// Узбекский язык в меню языков — пока перевод вычитывает носитель.
   static const langUz = 'lang_uz';
+
+  /// Живой тест на уроке (docs/design/LIVE-QUIZ.md).
+  static const liveQuiz = 'live_quiz';
 }
 
 /// Настройки с сервера (`GET /app-config`): минимальная версия и флаги фич.

@@ -573,5 +573,22 @@
   "@phoneDigitsLeft": {"placeholders": {"n": {"type": "int"}}},
   "telegramScanQr": "Telegram в телефоне? Наведите камеру на код",
   "telegramLinkFallback": "Если Telegram не открылся — ссылка на бота:",
-  "quizAlmost": "Почти — проверьте написание"
+  "quizAlmost": "Почти — проверьте написание",
+  "liveTitle": "Живой тест",
+  "liveRunning": "Идёт живой тест",
+  "liveJoin": "Войти",
+  "liveWaiting": "Ждём, когда репетитор начнёт",
+  "liveAnswered": "Ответ принят — ждём остальных",
+  "liveTimeUp": "Время вышло",
+  "liveSend": "Ответить",
+  "liveCorrect": "Верно! +{points}",
+  "@liveCorrect": {"placeholders": {"points": {"type": "int"}}},
+  "liveWrong": "Неверно",
+  "livePlace": "Вы на {place} месте из {players}",
+  "@livePlace": {"placeholders": {"place": {"type": "int"}, "players": {"type": "int"}}},
+  "liveScore": "Очки: {score}",
+  "@liveScore": {"placeholders": {"score": {"type": "int"}}},
+  "liveEnded": "Игра окончена",
+  "liveQuestionOf": "Вопрос {n} из {total}",
+  "@liveQuestionOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}}
 }

@@ -657,5 +657,22 @@
   "@phoneDigitsLeft": {"placeholders": {"n": {"type": "int"}}},
   "telegramScanQr": "Telegram on your phone? Scan the code with the camera",
   "telegramLinkFallback": "If Telegram didn’t open — the bot’s link:",
-  "quizAlmost": "Almost — check the spelling"
+  "quizAlmost": "Almost — check the spelling",
+  "liveTitle": "Live quiz",
+  "liveRunning": "A live quiz is on",
+  "liveJoin": "Join",
+  "liveWaiting": "Waiting for the tutor to start",
+  "liveAnswered": "Answer sent — waiting for the others",
+  "liveTimeUp": "Time is up",
+  "liveSend": "Answer",
+  "liveCorrect": "Right! +{points}",
+  "@liveCorrect": {"placeholders": {"points": {"type": "int"}}},
+  "liveWrong": "Wrong",
+  "livePlace": "You are {place} of {players}",
+  "@livePlace": {"placeholders": {"place": {"type": "int"}, "players": {"type": "int"}}},
+  "liveScore": "Score: {score}",
+  "@liveScore": {"placeholders": {"score": {"type": "int"}}},
+  "liveEnded": "The game is over",
+  "liveQuestionOf": "Question {n} of {total}",
+  "@liveQuestionOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}}
 }

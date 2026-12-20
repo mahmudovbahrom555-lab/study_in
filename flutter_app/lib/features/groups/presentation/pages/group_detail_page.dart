@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../live/presentation/live_banner.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/remote_config/remote_config.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
@@ -116,6 +117,10 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
       // только список участников, и шапка обрезалась (Redmi, 2026-12-09).
       body: ListView(
         children: [
+          // Живой тест на уроке: ученику — «войти», когда репетитор начал.
+          if (!isOwner &&
+              ref.watch(remoteConfigProvider).isEnabled(Feature.liveQuiz))
+            LiveBanner(groupId: widget.groupId),
           _GroupInfoCard(group: group, isOwner: isOwner),
           ScheduleCard(group: group, isOwner: isOwner),
           const Divider(height: 1),
