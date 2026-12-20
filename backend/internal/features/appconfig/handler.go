@@ -21,6 +21,8 @@ type Config struct {
 	// Features — ключи включённых фич (например "quizzes"). Неизвестные
 	// приложению ключи оно игнорирует, отсутствующие считает выключенными.
 	Features []string
+	// CommunityURL — группа репетиторов (Telegram); пусто — не показывать.
+	CommunityURL string
 }
 
 type Handler struct{ cfg Config }
@@ -33,8 +35,9 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 }
 
 type configResponse struct {
-	MinVersion string          `json:"min_version"`
-	Features   map[string]bool `json:"features"`
+	MinVersion   string          `json:"min_version"`
+	Features     map[string]bool `json:"features"`
+	CommunityURL string          `json:"community_url,omitempty"`
 }
 
 func (h *Handler) get(w http.ResponseWriter, _ *http.Request) {
@@ -42,5 +45,5 @@ func (h *Handler) get(w http.ResponseWriter, _ *http.Request) {
 	for _, f := range h.cfg.Features {
 		features[f] = true
 	}
-	response.OK(w, configResponse{MinVersion: h.cfg.MinVersion, Features: features})
+	response.OK(w, configResponse{MinVersion: h.cfg.MinVersion, Features: features, CommunityURL: h.cfg.CommunityURL})
 }

@@ -676,5 +676,7 @@
   "liveQuestionOf": "Question {n} of {total}",
   "@liveQuestionOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
   "quizImportKeyWord": "Answers",
-  "quizImportTapHint": "Tap an option to mark it as the correct answer."
+  "quizImportTapHint": "Tap an option to mark it as the correct answer.",
+  "communityTitle": "MaMu Learn community",
+  "communitySubtitle": "Tutors' group in Telegram: news, tips, questions"
 }

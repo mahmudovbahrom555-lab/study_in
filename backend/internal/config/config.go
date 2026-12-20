@@ -52,6 +52,9 @@ type GoogleConfig struct {
 type AppConfig struct {
 	MinVersion string   // APP_MIN_VERSION: ниже — экран «Обновите приложение»
 	Features   []string // APP_FEATURES: включённые фичи через запятую, например "quizzes"
+	// APP_COMMUNITY_URL: группа репетиторов в Telegram (https://t.me/…).
+	// Пусто — пункта «Сообщество» в приложении нет.
+	CommunityURL string
 }
 
 type ServerConfig struct {
@@ -247,8 +250,9 @@ func Load() (*Config, error) {
 			QuizMonthlyLimit: v.GetInt("AI_QUIZ_MONTHLY_LIMIT"),
 		},
 		App: AppConfig{
-			MinVersion: v.GetString("APP_MIN_VERSION"),
-			Features:   splitList(v.GetString("APP_FEATURES")),
+			MinVersion:   v.GetString("APP_MIN_VERSION"),
+			Features:     splitList(v.GetString("APP_FEATURES")),
+			CommunityURL: v.GetString("APP_COMMUNITY_URL"),
 		},
 		Google: GoogleConfig{
 			ClientID: v.GetString("GOOGLE_CLIENT_ID"),
@@ -294,6 +298,9 @@ func (c *Config) validate() error {
 	}
 	if c.JWT.RefreshSecret == "" || len(c.JWT.RefreshSecret) < 32 {
 		return fmt.Errorf("JWT_REFRESH_SECRET must be at least 32 chars")
+	}
+	if u := c.App.CommunityURL; u != "" && !strings.HasPrefix(u, "https://") {
+		return fmt.Errorf("APP_COMMUNITY_URL must start with https://, got %q", u)
 	}
 	if !semverRe.MatchString(c.App.MinVersion) {
 		return fmt.Errorf("APP_MIN_VERSION must look like 1.2.3, got %q", c.App.MinVersion)

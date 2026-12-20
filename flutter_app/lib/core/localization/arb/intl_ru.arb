@@ -592,5 +592,7 @@
   "liveQuestionOf": "Вопрос {n} из {total}",
   "@liveQuestionOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
   "quizImportKeyWord": "Ответы",
-  "quizImportTapHint": "Нажмите на вариант, чтобы отметить правильный ответ."
+  "quizImportTapHint": "Нажмите на вариант, чтобы отметить правильный ответ.",
+  "communityTitle": "Сообщество MaMu Learn",
+  "communitySubtitle": "Группа репетиторов в Telegram: новости, советы, вопросы"
 }

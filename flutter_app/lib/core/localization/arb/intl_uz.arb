@@ -569,5 +569,7 @@
   "liveEnded": "O‘yin tugadi",
   "liveQuestionOf": "Savol {n} / {total}",
   "quizImportKeyWord": "Javoblar",
-  "quizImportTapHint": "To‘g‘ri javobni belgilash uchun variantga bosing."
+  "quizImportTapHint": "To‘g‘ri javobni belgilash uchun variantga bosing.",
+  "communityTitle": "MaMu Learn hamjamiyati",
+  "communitySubtitle": "Telegramdagi repetitorlar guruhi: yangiliklar, maslahatlar, savollar"
 }
