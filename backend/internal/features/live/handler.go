@@ -21,6 +21,7 @@ func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 // по /ws (realtime); команды — сюда.
 func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Post("/groups/{groupID}/quizzes/{quizID}/live", h.create)
+	r.Get("/groups/{groupID}/live", h.active)
 	r.Route("/live/{sessionID}", func(r chi.Router) {
 		r.Get("/", h.state)
 		r.Post("/join", h.join)
@@ -51,6 +52,25 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.Created(w, s)
+}
+
+// active — идущая игра группы; нет — 204.
+func (h *Handler) active(w http.ResponseWriter, r *http.Request) {
+	groupID, err := uuid.Parse(chi.URLParam(r, "groupID"))
+	if err != nil {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	s, err := h.svc.Active(r.Context(), groupID, apimw.UserIDFromCtx(r.Context()))
+	if err != nil {
+		response.Error(w, err)
+		return
+	}
+	if s == nil {
+		response.NoContent(w)
+		return
+	}
+	response.OK(w, s)
 }
 
 func sessionID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {

@@ -125,6 +125,12 @@ func TestService_WholeGame(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if a, _ := svc.Active(ctx, f.group.ID, ali); a == nil || a.ID != s.ID {
+		t.Fatal("a student opening the group finds the running game")
+	}
+	if _, err := svc.Active(ctx, f.group.ID, uuid.New()); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("a stranger doesn't: %v", err)
+	}
 	if err := svc.Next(ctx, s.ID, ali); !errors.Is(err, domain.ErrForbidden) {
 		t.Fatalf("a student can't run the game: %v", err)
 	}
@@ -159,6 +165,9 @@ func TestService_WholeGame(t *testing.T) {
 	_ = svc.Next(ctx, s.ID, teacher)   // вопросов больше нет — конец
 	if _, ok := f.last(f.group.ID, "live.ended"); !ok {
 		t.Fatal("no end event")
+	}
+	if a, _ := svc.Active(ctx, f.group.ID, ali); a != nil {
+		t.Fatal("an ended game is not active")
 	}
 	if err := svc.End(ctx, s.ID, teacher); !errors.Is(err, domain.ErrConflict) {
 		t.Fatalf("ending twice: %v", err)

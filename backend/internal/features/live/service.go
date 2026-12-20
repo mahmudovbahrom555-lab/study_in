@@ -383,6 +383,27 @@ func (s *Service) Save(ctx context.Context, id, teacherID uuid.UUID) error {
 	return nil
 }
 
+// Active — идущая игра группы (не законченная); nil — нет. Ученик, пропустивший
+// событие о начале, находит игру так, открыв группу.
+func (s *Service) Active(ctx context.Context, groupID, userID uuid.UUID) (*domain.LiveSession, error) {
+	s.mu.Lock()
+	var found *session
+	for _, sess := range s.sessions {
+		if sess.meta.GroupID == groupID && sess.meta.EndedAt == nil {
+			found = sess
+		}
+	}
+	s.mu.Unlock()
+	if found == nil {
+		return nil, nil
+	}
+	if _, _, err := s.get(ctx, found.meta.ID, userID); err != nil {
+		return nil, err
+	}
+	meta := found.meta
+	return &meta, nil
+}
+
 // State — снимок игры: при открытии экрана и после переподключения.
 func (s *Service) State(ctx context.Context, id, userID uuid.UUID) (*Snapshot, error) {
 	sess, owner, err := s.get(ctx, id, userID)

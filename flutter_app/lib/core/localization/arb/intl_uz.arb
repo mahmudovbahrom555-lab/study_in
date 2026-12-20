@@ -554,5 +554,18 @@
   "phoneDigitsLeft": "{n, plural, other{Yana {n} ta raqam}}",
   "telegramScanQr": "Telegram telefoningizdami? Kamerani kodga qarating",
   "telegramLinkFallback": "Agar Telegram ochilmagan bo‘lsa — bot havolasi:",
-  "quizAlmost": "Deyarli — yozilishini tekshiring"
+  "quizAlmost": "Deyarli — yozilishini tekshiring",
+  "liveTitle": "Jonli test",
+  "liveRunning": "Jonli test ketmoqda",
+  "liveJoin": "Kirish",
+  "liveWaiting": "Repetitor boshlashini kutyapmiz",
+  "liveAnswered": "Javob qabul qilindi — boshqalarni kutyapmiz",
+  "liveTimeUp": "Vaqt tugadi",
+  "liveSend": "Javob berish",
+  "liveCorrect": "To‘g‘ri! +{points}",
+  "liveWrong": "Noto‘g‘ri",
+  "livePlace": "Siz {players} kishidan {place}-o‘rindasiz",
+  "liveScore": "Ochko: {score}",
+  "liveEnded": "O‘yin tugadi",
+  "liveQuestionOf": "Savol {n} / {total}"
 }
