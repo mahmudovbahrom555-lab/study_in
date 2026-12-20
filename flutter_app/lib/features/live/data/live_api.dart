@@ -106,6 +106,76 @@ class LiveSnapshot {
   final int place;
 }
 
+/// Итог вопроса — для общего экрана.
+@immutable
+class LiveReveal {
+  const LiveReveal({
+    required this.correct,
+    required this.picks,
+    required this.leaders,
+  });
+
+  factory LiveReveal.fromJson(Map<String, dynamic> j) => LiveReveal(
+    correct: {
+      for (final id in (j['correct'] as List<dynamic>? ?? const []))
+        id as String,
+    },
+    picks: {
+      for (final e in (j['picks'] as Map<String, dynamic>? ?? const {}).entries)
+        e.key: e.value as int,
+    },
+    leaders: [
+      for (final l in (j['leaders'] as List<dynamic>? ?? const []))
+        (
+          name: (l as Map<String, dynamic>)['name'] as String? ?? '',
+          score: l['score'] as int? ?? 0,
+        ),
+    ],
+  );
+
+  final Set<String> correct;
+  final Map<String, int> picks; // сколько выбрали каждый вариант
+  final List<({String name, int score})> leaders; // пусто — рейтинг выключен
+}
+
+/// Игра глазами репетитора (при открытии и после переподключения).
+@immutable
+class LiveHostState {
+  const LiveHostState({
+    required this.title,
+    required this.phase,
+    required this.players,
+    this.question,
+    this.reveal,
+    this.answeredCount = 0,
+    this.saved = false,
+  });
+
+  factory LiveHostState.fromJson(Map<String, dynamic> j) => LiveHostState(
+    title: j['title'] as String? ?? '',
+    phase: j['phase'] as String? ?? 'lobby',
+    players: [
+      for (final p in (j['players'] as List<dynamic>? ?? const [])) p as String,
+    ],
+    question: j['question'] == null
+        ? null
+        : LiveQuestion.fromJson(j['question'] as Map<String, dynamic>),
+    reveal: j['reveal'] == null
+        ? null
+        : LiveReveal.fromJson(j['reveal'] as Map<String, dynamic>),
+    answeredCount: j['answered_count'] as int? ?? 0,
+    saved: (j['session'] as Map<String, dynamic>?)?['saved_at'] != null,
+  );
+
+  final String title;
+  final String phase;
+  final List<String> players;
+  final LiveQuestion? question;
+  final LiveReveal? reveal;
+  final int answeredCount;
+  final bool saved; // итоги уже в журнале
+}
+
 /// Идущая игра группы.
 @immutable
 class LiveSessionInfo {
@@ -127,6 +197,29 @@ class LiveApi {
     final res = await _dio.post<Map<String, dynamic>>('/live/$sessionId/join');
     return LiveSnapshot.fromJson(res.data!['data'] as Map<String, dynamic>);
   }
+
+  /// Репетитор запускает опубликованный тест вживую; id игры.
+  Future<String> create(
+    String groupId,
+    String quizId, {
+    required int seconds,
+    required bool showRanking,
+  }) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/groups/$groupId/quizzes/$quizId/live',
+      data: {'seconds': seconds, 'show_ranking': showRanking},
+    );
+    return (res.data!['data'] as Map<String, dynamic>)['id'] as String;
+  }
+
+  Future<LiveHostState> hostState(String sessionId) async {
+    final res = await _dio.get<Map<String, dynamic>>('/live/$sessionId');
+    return LiveHostState.fromJson(res.data!['data'] as Map<String, dynamic>);
+  }
+
+  /// Команда репетитора: next | reveal | end | save.
+  Future<void> command(String sessionId, String name) =>
+      _dio.post<void>('/live/$sessionId/$name');
 
   /// [answer] — id варианта; несколько — через запятую.
   Future<void> answer(String sessionId, String answer) =>

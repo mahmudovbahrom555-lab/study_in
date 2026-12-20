@@ -594,5 +594,16 @@
   "quizImportKeyWord": "Ответы",
   "quizImportTapHint": "Нажмите на вариант, чтобы отметить правильный ответ.",
   "communityTitle": "Сообщество MaMu Learn",
-  "communitySubtitle": "Группа MaMu Learn в Telegram: новости, советы, вопросы"
+  "communitySubtitle": "Группа MaMu Learn в Telegram: новости, советы, вопросы",
+  "liveJoined": "Подключились: {count}",
+  "@liveJoined": {"placeholders": {"count": {"type": "int"}}},
+  "liveAnsweredOf": "Ответили {n} из {total}",
+  "@liveAnsweredOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
+  "liveShowAnswer": "Показать ответ",
+  "liveResults": "Итоги",
+  "liveSave": "Сохранить в журнал",
+  "liveSaved": "Сохранено в журнале",
+  "liveStartLive": "Начать вживую",
+  "liveSecondsPerQuestion": "Секунд на вопрос",
+  "liveShowRanking": "Показывать тройку лидеров"
 }

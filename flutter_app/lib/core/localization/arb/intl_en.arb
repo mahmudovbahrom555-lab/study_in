@@ -678,5 +678,16 @@
   "quizImportKeyWord": "Answers",
   "quizImportTapHint": "Tap an option to mark it as the correct answer.",
   "communityTitle": "MaMu Learn community",
-  "communitySubtitle": "MaMu Learn group in Telegram: news, tips, questions"
+  "communitySubtitle": "MaMu Learn group in Telegram: news, tips, questions",
+  "liveJoined": "Joined: {count}",
+  "@liveJoined": {"placeholders": {"count": {"type": "int"}}},
+  "liveAnsweredOf": "Answered {n} of {total}",
+  "@liveAnsweredOf": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
+  "liveShowAnswer": "Show answer",
+  "liveResults": "Results",
+  "liveSave": "Save to gradebook",
+  "liveSaved": "Saved to gradebook",
+  "liveStartLive": "Play live",
+  "liveSecondsPerQuestion": "Seconds per question",
+  "liveShowRanking": "Show top 3"
 }
