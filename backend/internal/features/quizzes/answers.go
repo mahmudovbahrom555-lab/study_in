@@ -299,3 +299,10 @@ func editDistanceAtMostOne(a, b []rune) bool {
 		return string(a[i:]) == string(b[i+1:]) // пропущена буква
 	}
 }
+
+// IsCorrect — верен ли ответ ученика по правилам вида вопроса (для живого
+// теста: те же правила, что в обычном).
+func IsCorrect(kind, raw string, opts []*domain.Option) bool {
+	a := checkAnswer(kindOrSingle(kind), raw, opts)
+	return a != nil && a.correct
+}
