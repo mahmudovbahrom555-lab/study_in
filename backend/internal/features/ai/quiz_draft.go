@@ -106,7 +106,6 @@ func (d *QuizDrafter) Draft(ctx context.Context, teacherID uuid.UUID, role domai
 		SystemPrompt: prompts.QuizDraftSystem,
 		Messages:     []oai.ChatMessage{{Role: "user", Content: prompts.QuizDraftUserPrompt(source, count, req.Lang)}},
 		MaxTokens:    250 * count,
-		Temperature:  0.7,
 		JSONMode:     true,
 	})
 	if err != nil {

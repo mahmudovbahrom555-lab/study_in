@@ -132,3 +132,66 @@ func TestFormatQuizText_RoundTrip(t *testing.T) {
 		}
 	}
 }
+
+// Тест из Word: таблица ответов под вопросами (номера сверху, буквы снизу).
+// Word копирует ячейки через табуляцию, телефон — иногда по одной на строку.
+const threeQuestions = `1. She ___ to school.
+a) go
+b) goes
+c) going
+
+2. They ___ tea.
+a) drinks
+b) drink
+c) drinking
+
+3. He ___ TV.
+a) watch
+b) watching
+c) watches
+`
+
+func correctAll(qs []ParsedQuestion) []int {
+	out := make([]int, len(qs))
+	for i, q := range qs {
+		out[i] = correctIndex(q)
+	}
+	return out
+}
+
+func TestParse_AnswerTables(t *testing.T) {
+	for name, key := range map[string]string{
+		"rows, tabs":             "Ответы:\n1\t2\t3\nB\tB\tC",
+		"cells one per line":     "Ответы:\n1\n2\n3\nb\nb\nc",
+		"vertical, one per line": "Ответы\n1\nb\n2\nb\n3\nc",
+		"vertical, tabs":         "Javoblar\n1\tб\n2\tб\n3\tв",
+		"no heading, rows":       "1\t2\t3\nb\tb\tc",
+		"no heading, vertical":   "1\tb\n2\tb\n3\tc",
+	} {
+		qs := ParseQuizText(threeQuestions + "\n" + key)
+		require.Len(t, qs, 3, name)
+		assert.Equal(t, []int{1, 1, 2}, correctAll(qs), name)
+		assert.Equal(t, "watches", qs[2].Options[2].Body, name+": the table is not glued to the last option")
+	}
+}
+
+// Пустой бланк «Ответы: 1 2 3 …» для ученика — не ключ и не вопрос.
+func TestParse_EmptyAnswerSheet(t *testing.T) {
+	for _, sheet := range []string{"Ответы:\n1\t2\t3\n\t\t", "1\t2\t3\n\t\t"} {
+		qs := ParseQuizText(threeQuestions + "\n" + sheet)
+		require.Len(t, qs, 3)
+		assert.Equal(t, []int{-1, -1, -1}, correctAll(qs))
+		assert.Equal(t, []string{problemNoCorrect}, qs[2].Problems)
+		assert.Equal(t, "watches", qs[2].Options[2].Body)
+	}
+}
+
+// Отметка касанием дописывает строку ключа — она важнее таблицы выше.
+func TestParse_TappedKeyWinsAndNumbers(t *testing.T) {
+	qs := ParseQuizText(threeQuestions + "\nОтветы:\n1\t2\t3\nb\tb\tc\nОтветы: 3-a")
+	assert.Equal(t, []int{1, 1, 0}, correctAll(qs))
+	text := "11. A?\na) x\nb) y\n\n12. B?\na) x\nb) y\nОтветы: 12-a"
+	qs = ParseQuizText(text)
+	assert.Equal(t, []int{11, 12}, []int{qs[0].Number, qs[1].Number}, "the key goes by these numbers")
+	assert.Equal(t, []int{-1, 0}, correctAll(qs))
+}

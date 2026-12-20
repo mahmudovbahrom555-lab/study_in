@@ -41,6 +41,9 @@ type ParsedOption struct {
 // ParsedQuestion — вопрос из текста.
 type ParsedQuestion struct {
 	Body string `json:"body"`
+	// Number — номер вопроса, по которому к нему применяется ключ ответов
+	// (из текста или по порядку). Приложение дописывает ключ «Ответы: 3-b».
+	Number int `json:"number"`
 	// Kind — domain.QuestionSingle | QuestionMultiple | QuestionText; у «впишите
 	// ответ» Options — допустимые ответы (все IsCorrect).
 	Kind    string         `json:"kind"`
@@ -91,6 +94,68 @@ func letterIndex(r rune) int {
 	return -1
 }
 
+// keyCell — ячейка таблицы ответов: номер вопроса, буква ответа или пустая.
+type keyCell struct {
+	num    int // > 0 — номер вопроса
+	letter int // индекс ответа; -1 — пустая ячейка
+}
+
+// keyCells — строка таблицы ответов, если она вся из номеров и букв. Word
+// разделяет ячейки табуляцией: пустая ячейка между ними тоже считается,
+// иначе ответы съедут.
+func keyCells(raw string) ([]keyCell, bool) {
+	raw = strings.Trim(raw, " \r")
+	var fields []string
+	if strings.Contains(raw, "\t") {
+		fields = strings.Split(raw, "\t")
+	} else {
+		fields = strings.Fields(raw)
+	}
+	cells := make([]keyCell, 0, len(fields))
+	for _, f := range fields {
+		f = strings.TrimRight(strings.TrimSpace(f), ".)")
+		if n, err := strconv.Atoi(f); err == nil && n > 0 && n < 1000 {
+			cells = append(cells, keyCell{num: n})
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(f)
+		switch {
+		case f == "":
+			cells = append(cells, keyCell{letter: -1})
+		case size == len(f) && letterIndex(r) >= 0:
+			cells = append(cells, keyCell{letter: letterIndex(r)})
+		default:
+			return nil, false
+		}
+	}
+	return cells, len(cells) > 0
+}
+
+// keyFromCells: подряд идущие номера и подряд идущие ответы за ними
+// сопоставляются по порядку — «1 2 3 / b a c» (строками), «1 / b / 2 / a»
+// (по ячейке на строку) и «1 b» в одной строке. Уже известные номера
+// (ключ строкой «Ответы: 3-a», в том числе отмеченный касанием) не меняются.
+func keyFromCells(cells []keyCell, key map[int]int) {
+	var nums []int
+	for i := 0; i < len(cells); {
+		if cells[i].num > 0 {
+			nums = append(nums, cells[i].num)
+			i++
+			continue
+		}
+		j := 0
+		for ; i < len(cells) && cells[i].num == 0; i++ {
+			if j < len(nums) && cells[i].letter >= 0 {
+				if _, ok := key[nums[j]]; !ok {
+					key[nums[j]] = cells[i].letter
+				}
+			}
+			j++
+		}
+		nums = nums[:0]
+	}
+}
+
 // stripCorrectMark убирает пометку правильного ответа и говорит, была ли она.
 func stripCorrectMark(s string) (string, bool) {
 	s = strings.TrimSpace(s)
@@ -125,6 +190,7 @@ func ParseQuizText(text string) []ParsedQuestion {
 	var cur *q
 	key := map[int]int{}
 	inKey := false
+	var cells []keyCell // таблица ответов, читается после всего текста
 
 	flush := func() {
 		if cur != nil && (len(cur.body) > 0 || len(cur.opts) > 0 || len(cur.answers) > 0 ||
@@ -146,7 +212,11 @@ func ParseQuizText(text string) []ParsedQuestion {
 	for _, raw := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
 		line := strings.TrimSpace(raw)
 		if inKey {
-			readKey(line)
+			if c, ok := keyCells(raw); ok {
+				cells = append(cells, c...)
+			} else {
+				readKey(line)
+			}
 			continue
 		}
 		if line == "" {
@@ -183,7 +253,19 @@ func ParseQuizText(text string) []ParsedQuestion {
 		if m := reKeyHead.FindStringSubmatch(line); m != nil {
 			flush()
 			inKey = true
-			readKey(m[1])
+			if c, ok := keyCells(m[1]); ok {
+				cells = append(cells, c...)
+			} else {
+				readKey(m[1])
+			}
+			continue
+		}
+		// Таблица ответов без заголовка после вопросов: «1 2 3» или «1 b».
+		if c, ok := keyCells(raw); ok && len(c) > 1 && c[0].num > 0 &&
+			((cur != nil && len(cur.opts) > 0) || (cur == nil && len(qs) > 0)) {
+			flush()
+			inKey = true
+			cells = append(cells, c...)
 			continue
 		}
 		if m := reOption.FindStringSubmatch(line); m != nil && cur != nil && len(cur.body) > 0 {
@@ -214,6 +296,7 @@ func ParseQuizText(text string) []ParsedQuestion {
 		}
 	}
 	flush()
+	keyFromCells(cells, key)
 
 	out := make([]ParsedQuestion, 0, len(qs))
 	for i, x := range qs {
@@ -249,6 +332,7 @@ func ParseQuizText(text string) []ParsedQuestion {
 		if num == 0 {
 			num = i + 1
 		}
+		pq.Number = num
 		if idx, ok := key[num]; ok && idx < len(pq.Options) {
 			for j := range pq.Options {
 				pq.Options[j].IsCorrect = j == idx

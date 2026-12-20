@@ -110,6 +110,8 @@ services:
       SMS_ESKIZ_FROM: ${SMS_ESKIZ_FROM:-4546}
       APP_MIN_VERSION: ${APP_MIN_VERSION:-0.0.0}
       APP_FEATURES: ${APP_FEATURES:-}
+      # Группа репетиторов в Telegram — пункт «Сообщество» в профиле. Пусто — нет пункта.
+      APP_COMMUNITY_URL: ${APP_COMMUNITY_URL:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       # Telegram-бот: коды входа вместо SMS. Пустой токен — вход через бота выключен.
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
@@ -120,6 +122,13 @@ services:
       TELEGRAM_ADMIN_CHAT_IDS: ${TELEGRAM_ADMIN_CHAT_IDS:-}
       # Тестовые аккаунты (проверяющие Google Play, автотесты): «+998…=код,…». Пусто — выключено.
       AUTH_TEST_ACCOUNTS: ${AUTH_TEST_ACCOUNTS:-}
+      # OpenAI. Пустой ключ — ИИ выключен. С ключом функция работает, только
+      # если включена и своим флагом в APP_FEATURES (ai_quizzes …, см. ai/gate.go).
+      # Пустые значения не перекрывают умолчания из config.go.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      AI_MONTHLY_TOKENS_MAX: ${AI_MONTHLY_TOKENS_MAX:-}
+      AI_QUIZ_MONTHLY_LIMIT: ${AI_QUIZ_MONTHLY_LIMIT:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       LOG_FORMAT: json
       AUTO_MIGRATE: "true"

@@ -45,9 +45,11 @@ type ChatRequest struct {
 	SystemPrompt string
 	Messages     []ChatMessage
 	// Override default model (optional).
-	Model       string
-	MaxTokens   int
-	Temperature float32
+	Model string
+	// MaxTokens — предел ответа (max_completion_tokens). У моделей с
+	// рассуждением сюда входят и токены рассуждения. Температуру не передаём:
+	// новые модели (gpt-5, gpt-6) принимают только значение по умолчанию.
+	MaxTokens int
 	// JSONMode forces the response to be valid JSON (response_format: json_object).
 	JSONMode bool
 }
@@ -84,10 +86,9 @@ func (c *Client) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 	}
 
 	creq := goopenai.ChatCompletionRequest{
-		Model:       model,
-		Messages:    msgs,
-		MaxTokens:   maxTokens,
-		Temperature: req.Temperature,
+		Model:               model,
+		Messages:            msgs,
+		MaxCompletionTokens: maxTokens,
 	}
 	if req.JSONMode {
 		creq.ResponseFormat = &goopenai.ChatCompletionResponseFormat{

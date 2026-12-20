@@ -33,7 +33,11 @@ abstract final class Feature {
 
 /// Настройки с сервера (`GET /app-config`): минимальная версия и флаги фич.
 class RemoteConfig {
-  const RemoteConfig({this.minVersion, this.features = const {}});
+  const RemoteConfig({
+    this.minVersion,
+    this.features = const {},
+    this.communityUrl,
+  });
 
   factory RemoteConfig.fromJson(Map<String, dynamic> json) => RemoteConfig(
     minVersion: json['min_version'] as String?,
@@ -41,15 +45,20 @@ class RemoteConfig {
       for (final e in (json['features'] as Map? ?? const {}).entries)
         if (e.value == true) e.key as String,
     },
+    communityUrl: json['community_url'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
     'min_version': minVersion,
     'features': {for (final f in features) f: true},
+    'community_url': communityUrl,
   };
 
   final String? minVersion;
   final Set<String> features;
+
+  /// Группа репетиторов в Telegram; null — пункта «Сообщество» нет.
+  final String? communityUrl;
 
   bool isEnabled(String feature) => features.contains(feature);
 
