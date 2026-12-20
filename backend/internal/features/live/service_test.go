@@ -143,6 +143,9 @@ func TestService_WholeGame(t *testing.T) {
 	}
 
 	_ = svc.Answer(ctx, s.ID, ali, right(f, 0))
+	if sn, _ := svc.State(ctx, s.ID, teacher); sn.AnsweredCount != 1 || len(sn.Players) != 2 {
+		t.Fatalf("tutor's snapshot after reconnect: %+v", sn)
+	}
 	if _, ok := f.last(f.group.ID, "live.reveal"); ok {
 		t.Fatal("revealed before everyone answered")
 	}
@@ -179,6 +182,9 @@ func TestService_WholeGame(t *testing.T) {
 		t.Fatalf("answers saved: %d", f.answers)
 	}
 
+	if sn, _ := svc.State(ctx, s.ID, teacher); sn.Reveal == nil || len(sn.Reveal.Leaders) != 2 {
+		t.Fatalf("leaders after the end, for a reconnecting tutor: %+v", sn)
+	}
 	if err := svc.Save(ctx, s.ID, teacher); err != nil {
 		t.Fatal(err)
 	}
