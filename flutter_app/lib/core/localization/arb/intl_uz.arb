@@ -567,5 +567,7 @@
   "livePlace": "Siz {players} kishidan {place}-o‘rindasiz",
   "liveScore": "Ochko: {score}",
   "liveEnded": "O‘yin tugadi",
-  "liveQuestionOf": "Savol {n} / {total}"
+  "liveQuestionOf": "Savol {n} / {total}",
+  "quizImportKeyWord": "Javoblar",
+  "quizImportTapHint": "To‘g‘ri javobni belgilash uchun variantga bosing."
 }
