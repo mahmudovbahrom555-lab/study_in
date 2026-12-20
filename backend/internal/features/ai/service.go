@@ -427,7 +427,6 @@ func (s *Service) SendMentorMessage(ctx context.Context, req SendMessageRequest)
 		SystemPrompt: prompts.MentorSystem(cefrLevel, subject),
 		Messages:     msgs,
 		MaxTokens:    500,
-		Temperature:  0.7,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("ai.SendMentorMessage openai: %w", err)
@@ -804,7 +803,6 @@ func (s *Service) ExplainRecommendation(ctx context.Context, recID, teacherID uu
 		SystemPrompt: prompts.RecommendationExplainerSystem,
 		Messages:     []oai.ChatMessage{{Role: "user", Content: prompts.RecommendationExplainerPrompt(rec)}},
 		MaxTokens:    200,
-		Temperature:  0.5,
 	})
 	if err != nil {
 		return rec.Reason, nil // graceful degradation
