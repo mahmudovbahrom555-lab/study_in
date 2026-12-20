@@ -18,10 +18,16 @@ void main() {
   });
 
   test('кэш читается обратно без потерь', () {
-    const c = RemoteConfig(minVersion: '1.2.0', features: {'quizzes'});
+    const c = RemoteConfig(
+      minVersion: '1.2.0',
+      features: {'quizzes'},
+      communityUrl: 'https://t.me/+abc',
+    );
     final back = RemoteConfig.fromJson(c.toJson());
     expect(back.minVersion, '1.2.0');
     expect(back.features, {'quizzes'});
+    expect(back.communityUrl, 'https://t.me/+abc');
+    expect(RemoteConfig.fromJson({}).communityUrl, isNull);
   });
 
   test('обновление нужно только если версия ниже минимальной', () {

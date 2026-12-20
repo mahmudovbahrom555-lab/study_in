@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -44,5 +45,21 @@ func TestAppConfig_NoFeaturesIsEmptyObject(t *testing.T) {
 	want := `{"data":{"min_version":"0.0.0","features":{}}}` + "\n"
 	if rec.Body.String() != want {
 		t.Fatalf("got %q, want %q", rec.Body.String(), want)
+	}
+}
+
+func TestAppConfig_CommunityURL(t *testing.T) {
+	for url, want := range map[string]string{"https://t.me/+abc": `"community_url":"https://t.me/+abc"`, "": ""} {
+		r := chi.NewRouter()
+		NewHandler(Config{MinVersion: "0.0.0", CommunityURL: url}).RegisterRoutes(r)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/app-config", nil))
+		got := rec.Body.String()
+		if want != "" && !strings.Contains(got, want) {
+			t.Fatalf("link missing: %s", got)
+		}
+		if want == "" && strings.Contains(got, "community_url") {
+			t.Fatalf("no link — no field: %s", got)
+		}
 	}
 }

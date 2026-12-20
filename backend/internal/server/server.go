@@ -340,8 +340,9 @@ func (s *Server) setupRouter() {
 		r.Get("/version", s.handleVersion)
 
 		appconfig.NewHandler(appconfig.Config{
-			MinVersion: s.cfg.App.MinVersion,
-			Features:   s.cfg.App.Features,
+			MinVersion:   s.cfg.App.MinVersion,
+			Features:     s.cfg.App.Features,
+			CommunityURL: s.cfg.App.CommunityURL,
 		}).RegisterRoutes(r)
 		authHandler.RegisterRoutes(r)
 		if tgHandler != nil {

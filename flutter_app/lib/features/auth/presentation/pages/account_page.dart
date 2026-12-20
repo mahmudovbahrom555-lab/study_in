@@ -12,6 +12,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/language_switcher.dart';
 import '../../../../core/network/error_message.dart';
+import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../groups/presentation/providers/groups_provider.dart';
 import '../../../parents/presentation/parent_invite.dart';
 import '../../../parents/presentation/providers/parents_provider.dart';
@@ -96,6 +97,20 @@ class AccountPage extends ConsumerWidget {
             const _ParentCodeSection(),
           ],
           const Divider(height: 32),
+          // Группа — только для репетиторов: ученики у нас дети, а там
+          // переписываются взрослые.
+          if (user != null && user.isTeacher)
+            if (ref.watch(remoteConfigProvider).communityUrl case final url?)
+              ListTile(
+                leading: const Icon(LucideIcons.usersRound),
+                title: Text(l10n.communityTitle),
+                subtitle: Text(l10n.communitySubtitle),
+                trailing: const Icon(LucideIcons.externalLink, size: 18),
+                onTap: () => launchUrl(
+                  Uri.parse(url),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
           ListTile(
             leading: const Icon(LucideIcons.languages),
             title: Text(l10n.language),
