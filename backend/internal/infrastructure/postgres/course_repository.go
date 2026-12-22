@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
@@ -184,6 +185,83 @@ func (r *CourseRepository) SaveProgress(ctx context.Context, p *domain.LessonPro
 			watched_sec = EXCLUDED.watched_sec, updated_at = EXCLUDED.updated_at,
 			completed_at = EXCLUDED.completed_at`, p); err != nil {
 		return fmt.Errorf("CourseRepository.SaveProgress: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) ReplaceCheckpoints(ctx context.Context, lessonID uuid.UUID, cps []*domain.LessonCheckpoint, opts []*domain.CheckpointOption) error {
+	tx, err := r.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("CourseRepository.ReplaceCheckpoints begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `DELETE FROM lesson_checkpoints WHERE lesson_id = $1`, lessonID); err != nil {
+		return fmt.Errorf("CourseRepository.ReplaceCheckpoints delete: %w", err)
+	}
+	if len(cps) > 0 {
+		if _, err := tx.NamedExecContext(ctx, `
+			INSERT INTO lesson_checkpoints (id, lesson_id, at_sec, body)
+			VALUES (:id, :lesson_id, :at_sec, :body)`, cps); err != nil {
+			return fmt.Errorf("CourseRepository.ReplaceCheckpoints checkpoints: %w", err)
+		}
+	}
+	if len(opts) > 0 {
+		if _, err := tx.NamedExecContext(ctx, `
+			INSERT INTO lesson_checkpoint_options (id, checkpoint_id, position, body, is_correct)
+			VALUES (:id, :checkpoint_id, :position, :body, :is_correct)`, opts); err != nil {
+			return fmt.Errorf("CourseRepository.ReplaceCheckpoints options: %w", err)
+		}
+	}
+	return tx.Commit()
+}
+
+func (r *CourseRepository) ListCheckpoints(ctx context.Context, courseID uuid.UUID) ([]*domain.LessonCheckpoint, error) {
+	var out []*domain.LessonCheckpoint
+	if err := r.db.SelectContext(ctx, &out, `
+		SELECT c.* FROM lesson_checkpoints c
+		JOIN course_lessons l ON l.id = c.lesson_id
+		JOIN course_modules m ON m.id = l.module_id
+		WHERE m.course_id = $1 ORDER BY c.lesson_id, c.at_sec`, courseID); err != nil {
+		return nil, fmt.Errorf("CourseRepository.ListCheckpoints: %w", err)
+	}
+	return out, nil
+}
+
+func (r *CourseRepository) ListCheckpointOptions(ctx context.Context, courseID uuid.UUID) ([]*domain.CheckpointOption, error) {
+	var out []*domain.CheckpointOption
+	if err := r.db.SelectContext(ctx, &out, `
+		SELECT o.* FROM lesson_checkpoint_options o
+		JOIN lesson_checkpoints c ON c.id = o.checkpoint_id
+		JOIN course_lessons l ON l.id = c.lesson_id
+		JOIN course_modules m ON m.id = l.module_id
+		WHERE m.course_id = $1 ORDER BY o.checkpoint_id, o.position`, courseID); err != nil {
+		return nil, fmt.Errorf("CourseRepository.ListCheckpointOptions: %w", err)
+	}
+	return out, nil
+}
+
+func (r *CourseRepository) ListPasses(ctx context.Context, courseID, studentID uuid.UUID) (map[uuid.UUID]bool, error) {
+	var ids []uuid.UUID
+	if err := r.db.SelectContext(ctx, &ids, `
+		SELECT p.checkpoint_id FROM lesson_checkpoint_passes p
+		JOIN lesson_checkpoints c ON c.id = p.checkpoint_id
+		JOIN course_lessons l ON l.id = c.lesson_id
+		JOIN course_modules m ON m.id = l.module_id
+		WHERE m.course_id = $1 AND p.student_id = $2`, courseID, studentID); err != nil {
+		return nil, fmt.Errorf("CourseRepository.ListPasses: %w", err)
+	}
+	out := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, nil
+}
+
+func (r *CourseRepository) SavePass(ctx context.Context, checkpointID, studentID uuid.UUID, at time.Time) error {
+	if _, err := r.db.ExecContext(ctx, `
+		INSERT INTO lesson_checkpoint_passes (checkpoint_id, student_id, passed_at)
+		VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, checkpointID, studentID, at); err != nil {
+		return fmt.Errorf("CourseRepository.SavePass: %w", err)
 	}
 	return nil
 }

@@ -3,6 +3,7 @@ package courses
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 	"testing"
 	"time"
@@ -37,6 +38,9 @@ func TestYouTubeID(t *testing.T) {
 
 // memRepo — репозиторий в памяти.
 type memRepo struct {
+	cps      []*domain.LessonCheckpoint
+	opts     []*domain.CheckpointOption
+	passes   map[[2]uuid.UUID]bool
 	courses  map[uuid.UUID]*domain.Course
 	modules  map[uuid.UUID]*domain.CourseModule
 	lessons  map[uuid.UUID]*domain.CourseLesson
@@ -44,8 +48,9 @@ type memRepo struct {
 }
 
 func newMem() *memRepo {
-	return &memRepo{map[uuid.UUID]*domain.Course{}, map[uuid.UUID]*domain.CourseModule{},
-		map[uuid.UUID]*domain.CourseLesson{}, map[[2]uuid.UUID]*domain.LessonProgress{}}
+	return &memRepo{passes: map[[2]uuid.UUID]bool{}, courses: map[uuid.UUID]*domain.Course{},
+		modules: map[uuid.UUID]*domain.CourseModule{}, lessons: map[uuid.UUID]*domain.CourseLesson{},
+		progress: map[[2]uuid.UUID]*domain.LessonProgress{}}
 }
 
 func (m *memRepo) CreateCourse(_ context.Context, c *domain.Course) error {
@@ -165,6 +170,34 @@ func (m *memRepo) SaveProgress(_ context.Context, p *domain.LessonProgress) erro
 	return nil
 }
 
+func (m *memRepo) ReplaceCheckpoints(_ context.Context, l uuid.UUID, cps []*domain.LessonCheckpoint, opts []*domain.CheckpointOption) error {
+	m.cps = slices.DeleteFunc(m.cps, func(c *domain.LessonCheckpoint) bool { return c.LessonID == l })
+	m.cps = append(m.cps, cps...)
+	m.opts = append(m.opts, opts...)
+	return nil
+}
+func (m *memRepo) ListCheckpoints(context.Context, uuid.UUID) ([]*domain.LessonCheckpoint, error) {
+	out := slices.Clone(m.cps)
+	sort.SliceStable(out, func(i, j int) bool { return out[i].AtSec < out[j].AtSec })
+	return out, nil
+}
+func (m *memRepo) ListCheckpointOptions(context.Context, uuid.UUID) ([]*domain.CheckpointOption, error) {
+	return m.opts, nil
+}
+func (m *memRepo) ListPasses(_ context.Context, _ uuid.UUID, st uuid.UUID) (map[uuid.UUID]bool, error) {
+	out := map[uuid.UUID]bool{}
+	for k := range m.passes {
+		if k[1] == st {
+			out[k[0]] = true
+		}
+	}
+	return out, nil
+}
+func (m *memRepo) SavePass(_ context.Context, cp, st uuid.UUID, _ time.Time) error {
+	m.passes[[2]uuid.UUID{cp, st}] = true
+	return nil
+}
+
 type groups struct {
 	group   *domain.Group
 	members map[uuid.UUID]bool
@@ -270,5 +303,97 @@ func TestCourse_WholePath(t *testing.T) {
 	}
 	if l := repo.lessons[l2.ID]; l.YouTubeID != "bbbbbbbbbbb" || l.DurationSec != 0 {
 		t.Fatalf("another video — duration learned again: %+v", l)
+	}
+}
+
+func TestParseCheckpoints(t *testing.T) {
+	got := ParseCheckpoints(`02:15 Что проверить перед запуском?
+a) *Уровень масла
+b) Радио
+
+0:40 Где тормоз?
+a) Слева
+b) *Справа
+
+Без минуты?
+a) *Да
+b) Нет
+
+1:00:05 Длинное видео?
+a) *Да
+b) *Тоже да`, 600)
+	if len(got) != 4 || got[0].AtSec != 0 || got[1].AtSec != 40 || got[2].AtSec != 135 {
+		t.Fatalf("sorted by minute, untimed first: %+v", got)
+	}
+	if !slices.Contains(got[0].Problems, problemNoTime) {
+		t.Fatalf("a question without a minute: %+v", got[0])
+	}
+	if got[1].Body != "Где тормоз?" || !got[1].Options[1].IsCorrect || len(got[1].Problems) != 0 {
+		t.Fatalf("a clean question: %+v", got[1])
+	}
+	last := got[3]
+	if last.AtSec != 3605 || !slices.Contains(last.Problems, problemNotOne) || !slices.Contains(last.Problems, problemPastEnd) {
+		t.Fatalf("hours, two correct, past the end: %+v", last)
+	}
+}
+
+func TestCheckpoints_GateTheVideo(t *testing.T) {
+	ctx := context.Background()
+	teacher, ali, bek := uuid.New(), uuid.New(), uuid.New()
+	g := groups{group: &domain.Group{ID: uuid.New(), TeacherID: teacher}, members: map[uuid.UUID]bool{ali: true, bek: true}}
+	repo := newMem()
+	svc := NewService(repo, g)
+	clock := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
+	svc.now = func() time.Time { return clock }
+	gid := g.group.ID
+	c, _ := svc.CreateCourse(ctx, gid, teacher, "C", "")
+	m, _ := svc.AddModule(ctx, gid, c.ID, teacher, "M")
+	l, _ := svc.AddLesson(ctx, gid, c.ID, m.ID, teacher, "L", "dQw4w9WgXcQ")
+	pub := true
+	_ = svc.UpdateCourse(ctx, gid, c.ID, teacher, CourseUpdate{Published: &pub})
+	_, _ = svc.ReportProgress(ctx, gid, c.ID, l.ID, teacher, Progress{DurationSec: 60})
+
+	text := "00:20 Тормоз?\na) Слева\nb) *Справа\n"
+	if _, err := svc.SetCheckpoints(ctx, gid, c.ID, l.ID, ali, text, false); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("students don't set questions: %v", err)
+	}
+	if _, err := svc.SetCheckpoints(ctx, gid, c.ID, l.ID, teacher, "00:20 Q?\na) x\nb) y", false); !errors.Is(err, errCheckpoints) {
+		t.Fatalf("no correct option — not saved: %v", err)
+	}
+	if _, err := svc.SetCheckpoints(ctx, gid, c.ID, l.ID, teacher, text, false); err != nil {
+		t.Fatal(err)
+	}
+	back, _ := svc.CheckpointsText(ctx, gid, c.ID, l.ID, teacher)
+	if p := ParseCheckpoints(back, 60); len(p) != 1 || p[0].AtSec != 20 || len(p[0].Problems) != 0 || !p[0].Options[1].IsCorrect {
+		t.Fatalf("the text round-trips: %q %+v", back, p)
+	}
+
+	v, _ := svc.GetCourse(ctx, gid, c.ID, ali)
+	cp := v.Modules[0].Lessons[0].Checkpoints[0]
+	if cp.AtSec != 20 || cp.Passed || len(cp.Options) != 2 {
+		t.Fatalf("the student sees the question, not the answer: %+v", cp)
+	}
+	right, wrong := cp.Options[1].ID, cp.Options[0].ID
+
+	if _, _, err := svc.AnswerCheckpoint(ctx, gid, c.ID, l.ID, cp.ID, bek, right); !errors.Is(err, errNotReached) {
+		t.Fatalf("answering before the minute: %v", err)
+	}
+	_, _ = svc.ReportProgress(ctx, gid, c.ID, l.ID, ali, Progress{PositionSec: 5})
+	clock = clock.Add(100 * time.Second)
+	lv, _ := svc.ReportProgress(ctx, gid, c.ID, l.ID, ali, Progress{PositionSec: 60})
+	if lv.WatchedSec != 20 || lv.Completed {
+		t.Fatalf("watching stops at the unanswered question: %+v", lv)
+	}
+	if ok, _, _ := svc.AnswerCheckpoint(ctx, gid, c.ID, l.ID, cp.ID, ali, wrong); ok {
+		t.Fatal("a wrong answer doesn't pass")
+	}
+	ok, lv, err := svc.AnswerCheckpoint(ctx, gid, c.ID, l.ID, cp.ID, ali, right)
+	if err != nil || !ok || !lv.Checkpoints[0].Passed || lv.Completed {
+		t.Fatalf("right answer passes; the lesson isn't watched yet: %v %+v", err, lv)
+	}
+	clock = clock.Add(45 * time.Second)
+	lv, _ = svc.ReportProgress(ctx, gid, c.ID, l.ID, ali, Progress{PositionSec: 60})
+	if lv.WatchedSec != 60 || !lv.Completed {
+		t.Fatalf("watched to the end with every question passed: %+v", lv)
 	}
 }

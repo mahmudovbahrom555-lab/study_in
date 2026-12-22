@@ -2,6 +2,7 @@ package courses
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -31,6 +32,9 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 			r.Patch("/lessons/{lessonID}", h.updateLesson)
 			r.Delete("/lessons/{lessonID}", h.deleteLesson)
 			r.Post("/lessons/{lessonID}/progress", h.progress)
+			r.Get("/lessons/{lessonID}/checkpoints", h.checkpointsText)
+			r.Put("/lessons/{lessonID}/checkpoints", h.setCheckpoints)
+			r.Post("/lessons/{lessonID}/checkpoints/{checkpointID}/answer", h.answer)
 		})
 	})
 }
@@ -192,7 +196,7 @@ func (h *Handler) addLesson(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, err)
 		return
 	}
-	response.Created(w, LessonView{ID: l.ID, Title: l.Title, YouTubeID: l.YouTubeID})
+	response.Created(w, LessonView{ID: l.ID, Title: l.Title, YouTubeID: l.YouTubeID, Checkpoints: []CheckpointView{}})
 }
 
 func (h *Handler) updateLesson(w http.ResponseWriter, r *http.Request) {
@@ -224,4 +228,54 @@ func (h *Handler) progress(w http.ResponseWriter, r *http.Request) {
 	}
 	v, err := h.svc.ReportProgress(r.Context(), id[0], id[1], id[2], user(r), req)
 	reply(w, v, err)
+}
+
+// GET .../lessons/{lessonID}/checkpoints — вопросы урока текстом (для правки).
+func (h *Handler) checkpointsText(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID", "lessonID")
+	if !ok {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	text, err := h.svc.CheckpointsText(r.Context(), id[0], id[1], id[2], user(r))
+	reply(w, map[string]string{"text": text}, err)
+}
+
+type checkpointsRequest struct {
+	Text   string `json:"text"`
+	DryRun bool   `json:"dry_run"`
+}
+
+// PUT .../lessons/{lessonID}/checkpoints — заменить вопросы урока текстом
+// (dry_run — только разбор). Ответ — разобранные вопросы с проблемами.
+func (h *Handler) setCheckpoints(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID", "lessonID")
+	var req checkpointsRequest
+	if !ok || !decode(w, r, &req) {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	parsed, err := h.svc.SetCheckpoints(r.Context(), id[0], id[1], id[2], user(r), req.Text, req.DryRun)
+	if errors.Is(err, errCheckpoints) {
+		response.ErrorWithDetails(w, err, map[string]any{"checkpoints": parsed})
+		return
+	}
+	reply(w, map[string]any{"checkpoints": parsed}, err)
+}
+
+type answerRequest struct {
+	OptionID uuid.UUID `json:"option_id"`
+}
+
+// POST .../checkpoints/{checkpointID}/answer — ответ ученика; верно — вопрос
+// пройден, в ответе урок с прогрессом.
+func (h *Handler) answer(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID", "lessonID", "checkpointID")
+	var req answerRequest
+	if !ok || !decode(w, r, &req) {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	correct, lesson, err := h.svc.AnswerCheckpoint(r.Context(), id[0], id[1], id[2], id[3], user(r), req.OptionID)
+	reply(w, map[string]any{"correct": correct, "lesson": lesson}, err)
 }

@@ -42,3 +42,20 @@ type LessonProgress struct {
 	UpdatedAt   time.Time  `db:"updated_at"`
 	CompletedAt *time.Time `db:"completed_at"`
 }
+
+// LessonCheckpoint — вопрос на минуте AtSec видео-урока.
+type LessonCheckpoint struct {
+	ID       uuid.UUID `db:"id"`
+	LessonID uuid.UUID `db:"lesson_id"`
+	AtSec    int       `db:"at_sec"`
+	Body     string    `db:"body"`
+}
+
+// CheckpointOption — вариант ответа; верный один.
+type CheckpointOption struct {
+	ID           uuid.UUID `db:"id"`
+	CheckpointID uuid.UUID `db:"checkpoint_id"`
+	Position     int       `db:"position"`
+	Body         string    `db:"body"`
+	IsCorrect    bool      `db:"is_correct"`
+}
