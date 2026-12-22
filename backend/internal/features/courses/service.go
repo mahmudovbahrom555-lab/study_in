@@ -35,6 +35,13 @@ type Repository interface {
 	LessonCounts(ctx context.Context, courseIDs []uuid.UUID, studentID uuid.UUID) (map[uuid.UUID]Counts, error)
 	ListProgress(ctx context.Context, courseID, studentID uuid.UUID) (map[uuid.UUID]*domain.LessonProgress, error)
 	SaveProgress(ctx context.Context, p *domain.LessonProgress) error
+	// Вопросы внутри видео: замена всех вопросов урока, списки по курсу
+	// (вопросы по уроку и минуте, варианты по порядку), пройденные учеником.
+	ReplaceCheckpoints(ctx context.Context, lessonID uuid.UUID, cps []*domain.LessonCheckpoint, opts []*domain.CheckpointOption) error
+	ListCheckpoints(ctx context.Context, courseID uuid.UUID) ([]*domain.LessonCheckpoint, error)
+	ListCheckpointOptions(ctx context.Context, courseID uuid.UUID) ([]*domain.CheckpointOption, error)
+	ListPasses(ctx context.Context, courseID, studentID uuid.UUID) (map[uuid.UUID]bool, error)
+	SavePass(ctx context.Context, checkpointID, studentID uuid.UUID, at time.Time) error
 }
 
 // GroupChecker — доступ к группе.
@@ -87,6 +94,8 @@ type LessonView struct {
 	WatchedSec  int       `json:"watched_sec"`
 	Completed   bool      `json:"completed"`
 	Locked      bool      `json:"locked"`
+	// Checkpoints — вопросы внутри видео по минутам.
+	Checkpoints []CheckpointView `json:"checkpoints"`
 }
 
 type ModuleView struct {
@@ -304,20 +313,25 @@ func (s *Service) view(ctx context.Context, c *domain.Course, owner bool, userID
 		return nil, err
 	}
 	progress := map[uuid.UUID]*domain.LessonProgress{}
+	passed := map[uuid.UUID]bool{}
 	if !owner {
 		if progress, err = s.repo.ListProgress(ctx, c.ID, userID); err != nil {
 			return nil, err
 		}
+		if passed, err = s.repo.ListPasses(ctx, c.ID, userID); err != nil {
+			return nil, err
+		}
+	}
+	cps, opts, err := s.checkpoints(ctx, c.ID)
+	if err != nil {
+		return nil, err
 	}
 	v := &CourseView{ID: c.ID, Title: c.Title, Description: c.Description, Published: c.PublishedAt != nil, Total: len(lessons)}
 	byModule := map[uuid.UUID][]LessonView{}
 	open := true // все предыдущие пройдены
 	for _, l := range lessons {
-		lv := LessonView{ID: l.ID, Title: l.Title, YouTubeID: l.YouTubeID, DurationSec: l.DurationSec}
+		lv := lessonView(l, progress[l.ID], cps[l.ID], opts, passed)
 		if !owner {
-			if p := progress[l.ID]; p != nil {
-				lv.WatchedSec, lv.Completed = p.WatchedSec, p.CompletedAt != nil
-			}
 			lv.Locked = !open
 			open = open && lv.Completed
 			if lv.Completed {
@@ -480,8 +494,9 @@ type Progress struct {
 }
 
 // ReportProgress засчитывает просмотр. «Досмотрено» растёт не быстрее
-// реального времени между отчётами (+grace): перемотка вперёд не засчитается.
-// Урок пройден, когда досмотрен до конца. Просмотр репетитора не пишется.
+// реального времени между отчётами (+grace) и не дальше первого вопроса без
+// верного ответа: перемотка и пропуск вопросов не засчитаются. Урок пройден,
+// когда досмотрен до конца и все вопросы пройдены. Просмотр репетитора не пишется.
 func (s *Service) ReportProgress(ctx context.Context, groupID, courseID, lessonID, userID uuid.UUID, p Progress) (*LessonView, error) {
 	_, owner, err := s.course(ctx, groupID, courseID, userID)
 	if err != nil {
@@ -492,17 +507,16 @@ func (s *Service) ReportProgress(ctx context.Context, groupID, courseID, lessonI
 		return nil, err
 	}
 	progress := map[uuid.UUID]*domain.LessonProgress{}
+	passed := map[uuid.UUID]bool{}
 	if !owner {
 		if progress, err = s.repo.ListProgress(ctx, courseID, userID); err != nil {
 			return nil, err
 		}
-		for _, prev := range lessons {
-			if prev.ID == l.ID {
-				break
-			}
-			if pp := progress[prev.ID]; pp == nil || pp.CompletedAt == nil {
-				return nil, errLocked
-			}
+		if locked(lessons, l.ID, progress) {
+			return nil, errLocked
+		}
+		if passed, err = s.repo.ListPasses(ctx, courseID, userID); err != nil {
+			return nil, err
 		}
 	}
 	// Длительность — из первого плеера, которому урок открыт.
@@ -512,9 +526,13 @@ func (s *Service) ReportProgress(ctx context.Context, groupID, courseID, lessonI
 			return nil, err
 		}
 	}
-	view := &LessonView{ID: l.ID, Title: l.Title, YouTubeID: l.YouTubeID, DurationSec: l.DurationSec}
+	cps, opts, err := s.checkpoints(ctx, courseID)
+	if err != nil {
+		return nil, err
+	}
 	if owner {
-		return view, nil
+		v := lessonView(l, nil, cps[l.ID], opts, passed)
+		return &v, nil
 	}
 	now := s.now()
 	cur := progress[l.ID]
@@ -522,17 +540,20 @@ func (s *Service) ReportProgress(ctx context.Context, groupID, courseID, lessonI
 		cur = &domain.LessonProgress{LessonID: l.ID, StudentID: userID, UpdatedAt: now}
 	}
 	allowed := cur.WatchedSec + int(now.Sub(cur.UpdatedAt).Seconds()) + grace
+	if g := gate(cps[l.ID], passed); g >= 0 {
+		allowed = min(allowed, g)
+	}
 	watched := max(cur.WatchedSec, min(p.PositionSec, allowed))
 	if l.DurationSec > 0 {
 		watched = min(watched, l.DurationSec)
 	}
 	cur.WatchedSec, cur.UpdatedAt = watched, now
-	if cur.CompletedAt == nil && l.DurationSec > 0 && watched >= l.DurationSec-endSlack {
+	if cur.CompletedAt == nil && done(l, watched, cps[l.ID], passed) {
 		cur.CompletedAt = &now
 	}
 	if err := s.repo.SaveProgress(ctx, cur); err != nil {
 		return nil, err
 	}
-	view.WatchedSec, view.Completed = cur.WatchedSec, cur.CompletedAt != nil
-	return view, nil
+	v := lessonView(l, cur, cps[l.ID], opts, passed)
+	return &v, nil
 }
