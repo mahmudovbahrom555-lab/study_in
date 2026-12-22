@@ -1,0 +1,35 @@
+# Только локально (нужен настоящий YouTube; в CI видео не доигрывает):
+#   e2e/run.sh flows/local/courses_video.yaml
+# Первый урок (видео 19 с) досмотрен — сервер засчитал, «Следующий урок».
+appId: uz.mamulearn.app
+env:
+  PHONE: ${STUDENT_PHONE}
+---
+- runFlow: ../common/login.yaml
+- tapOn: ".*${GROUP}.*"
+- scrollUntilVisible:
+    element:
+      id: group.courses
+- tapOn:
+    id: group.courses
+- tapOn: ".*E2E Kurs.*"
+- tapOn: ".*Xush kelibsiz.*"
+- takeScreenshot: courses_player
+# Видео само не играет: подождать, пока плеер загрузится, и нажать в центр.
+- extendedWaitUntil:
+    visible: "Me at the zoo"
+    timeout: 30000
+- tapOn:
+    point: "50%,22%"
+# Кнопка появляется, когда сервер засчитал урок (текст рядом с видео
+# Maestro читает ненадёжно — ждём по метке).
+- extendedWaitUntil:
+    visible:
+      id: lesson.next
+    timeout: 90000
+- takeScreenshot: courses_done
+- tapOn:
+    id: lesson.next
+- assertVisible: ".*Kabina.*"
+- back
+- assertVisible: "Пройдено 1 из 2"

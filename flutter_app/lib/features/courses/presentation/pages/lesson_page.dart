@@ -172,9 +172,13 @@ class _LessonPageState extends ConsumerState<LessonPage> {
                 ),
                 const SizedBox(height: 8),
                 if (!widget.isOwner && !_completed)
-                  Text(
-                    l10n.lessonNoSkip,
-                    style: Theme.of(context).textTheme.bodySmall,
+                  Semantics(
+                    container: true,
+                    identifier: 'lesson.noSkip',
+                    child: Text(
+                      l10n.lessonNoSkip,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
                 if (_completed && !widget.isOwner) ...[
                   Row(
