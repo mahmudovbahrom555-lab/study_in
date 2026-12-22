@@ -30,6 +30,7 @@ import (
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/auth"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/chat"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/complaints"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/courses"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/feed"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/files"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/flashcards"
@@ -363,6 +364,10 @@ func (s *Server) setupRouter() {
 			if slices.Contains(s.cfg.App.Features, "live_quiz") {
 				live.NewHandler(live.NewService(postgres.NewLiveRepository(s.db), quizRepo, groupRepo,
 					hub, gradeService, s.aiSvc)).RegisterRoutes(r)
+			}
+			// Курсы с видео (docs/design/COURSES.md) — до проверки с центром только под флагом.
+			if slices.Contains(s.cfg.App.Features, "courses") {
+				courses.NewHandler(courses.NewService(postgres.NewCourseRepository(s.db), groupRepo)).RegisterRoutes(r)
 			}
 			quizHandler.RegisterRoutes(r)
 			gradeHandler.RegisterRoutes(r)

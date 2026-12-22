@@ -1,0 +1,189 @@
+package postgres
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/jmoiron/sqlx"
+
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/courses"
+)
+
+type CourseRepository struct{ db *sqlx.DB }
+
+func NewCourseRepository(db *sqlx.DB) *CourseRepository { return &CourseRepository{db: db} }
+
+func (r *CourseRepository) CreateCourse(ctx context.Context, c *domain.Course) error {
+	if _, err := r.db.NamedExecContext(ctx, `
+		INSERT INTO courses (id, group_id, title, description, published_at, created_at)
+		VALUES (:id, :group_id, :title, :description, :published_at, :created_at)`, c); err != nil {
+		return fmt.Errorf("CourseRepository.CreateCourse: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) GetCourse(ctx context.Context, id uuid.UUID) (*domain.Course, error) {
+	var c domain.Course
+	err := r.db.GetContext(ctx, &c, `SELECT * FROM courses WHERE id = $1`, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("CourseRepository.GetCourse: %w", err)
+	}
+	return &c, nil
+}
+
+func (r *CourseRepository) ListCourses(ctx context.Context, groupID uuid.UUID) ([]*domain.Course, error) {
+	var out []*domain.Course
+	if err := r.db.SelectContext(ctx, &out,
+		`SELECT * FROM courses WHERE group_id = $1 ORDER BY created_at`, groupID); err != nil {
+		return nil, fmt.Errorf("CourseRepository.ListCourses: %w", err)
+	}
+	return out, nil
+}
+
+func (r *CourseRepository) UpdateCourse(ctx context.Context, c *domain.Course) error {
+	if _, err := r.db.NamedExecContext(ctx, `
+		UPDATE courses SET title = :title, description = :description, published_at = :published_at
+		WHERE id = :id`, c); err != nil {
+		return fmt.Errorf("CourseRepository.UpdateCourse: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) DeleteCourse(ctx context.Context, id uuid.UUID) error {
+	if _, err := r.db.ExecContext(ctx, `DELETE FROM courses WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("CourseRepository.DeleteCourse: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) AddModule(ctx context.Context, m *domain.CourseModule) error {
+	if err := r.db.GetContext(ctx, &m.Position, `
+		INSERT INTO course_modules (id, course_id, position, title)
+		SELECT $1, $2, COALESCE(MAX(position) + 1, 0), $3 FROM course_modules WHERE course_id = $2
+		RETURNING position`, m.ID, m.CourseID, m.Title); err != nil {
+		return fmt.Errorf("CourseRepository.AddModule: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) ListModules(ctx context.Context, courseID uuid.UUID) ([]*domain.CourseModule, error) {
+	var out []*domain.CourseModule
+	if err := r.db.SelectContext(ctx, &out,
+		`SELECT * FROM course_modules WHERE course_id = $1 ORDER BY position`, courseID); err != nil {
+		return nil, fmt.Errorf("CourseRepository.ListModules: %w", err)
+	}
+	return out, nil
+}
+
+func (r *CourseRepository) RenameModule(ctx context.Context, id uuid.UUID, title string) error {
+	if _, err := r.db.ExecContext(ctx, `UPDATE course_modules SET title = $2 WHERE id = $1`, id, title); err != nil {
+		return fmt.Errorf("CourseRepository.RenameModule: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) DeleteModule(ctx context.Context, id uuid.UUID) error {
+	if _, err := r.db.ExecContext(ctx, `DELETE FROM course_modules WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("CourseRepository.DeleteModule: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) AddLesson(ctx context.Context, l *domain.CourseLesson) error {
+	if err := r.db.GetContext(ctx, &l.Position, `
+		INSERT INTO course_lessons (id, module_id, position, title, youtube_id, duration_sec)
+		SELECT $1, $2, COALESCE(MAX(position) + 1, 0), $3, $4, $5 FROM course_lessons WHERE module_id = $2
+		RETURNING position`, l.ID, l.ModuleID, l.Title, l.YouTubeID, l.DurationSec); err != nil {
+		return fmt.Errorf("CourseRepository.AddLesson: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) ListLessons(ctx context.Context, courseID uuid.UUID) ([]*domain.CourseLesson, error) {
+	var out []*domain.CourseLesson
+	if err := r.db.SelectContext(ctx, &out, `
+		SELECT l.* FROM course_lessons l JOIN course_modules m ON m.id = l.module_id
+		WHERE m.course_id = $1 ORDER BY m.position, l.position`, courseID); err != nil {
+		return nil, fmt.Errorf("CourseRepository.ListLessons: %w", err)
+	}
+	return out, nil
+}
+
+func (r *CourseRepository) UpdateLesson(ctx context.Context, l *domain.CourseLesson) error {
+	if _, err := r.db.NamedExecContext(ctx, `
+		UPDATE course_lessons SET title = :title, youtube_id = :youtube_id, duration_sec = :duration_sec
+		WHERE id = :id`, l); err != nil {
+		return fmt.Errorf("CourseRepository.UpdateLesson: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) DeleteLesson(ctx context.Context, id uuid.UUID) error {
+	if _, err := r.db.ExecContext(ctx, `DELETE FROM course_lessons WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("CourseRepository.DeleteLesson: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) LessonCounts(ctx context.Context, courseIDs []uuid.UUID, studentID uuid.UUID) (map[uuid.UUID]courses.Counts, error) {
+	out := make(map[uuid.UUID]courses.Counts, len(courseIDs))
+	if len(courseIDs) == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		CourseID uuid.UUID `db:"course_id"`
+		courses.Counts
+	}
+	q, args, err := sqlx.In(`
+		SELECT m.course_id, COUNT(l.id) AS total, COUNT(p.completed_at) AS done
+		FROM course_modules m
+		JOIN course_lessons l ON l.module_id = m.id
+		LEFT JOIN lesson_progress p ON p.lesson_id = l.id AND p.student_id = ?
+		WHERE m.course_id IN (?)
+		GROUP BY m.course_id`, studentID, courseIDs)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.db.SelectContext(ctx, &rows, r.db.Rebind(q), args...); err != nil {
+		return nil, fmt.Errorf("CourseRepository.LessonCounts: %w", err)
+	}
+	for _, row := range rows {
+		out[row.CourseID] = row.Counts
+	}
+	return out, nil
+}
+
+func (r *CourseRepository) ListProgress(ctx context.Context, courseID, studentID uuid.UUID) (map[uuid.UUID]*domain.LessonProgress, error) {
+	var rows []*domain.LessonProgress
+	if err := r.db.SelectContext(ctx, &rows, `
+		SELECT p.* FROM lesson_progress p
+		JOIN course_lessons l ON l.id = p.lesson_id
+		JOIN course_modules m ON m.id = l.module_id
+		WHERE m.course_id = $1 AND p.student_id = $2`, courseID, studentID); err != nil {
+		return nil, fmt.Errorf("CourseRepository.ListProgress: %w", err)
+	}
+	out := make(map[uuid.UUID]*domain.LessonProgress, len(rows))
+	for _, p := range rows {
+		out[p.LessonID] = p
+	}
+	return out, nil
+}
+
+func (r *CourseRepository) SaveProgress(ctx context.Context, p *domain.LessonProgress) error {
+	if _, err := r.db.NamedExecContext(ctx, `
+		INSERT INTO lesson_progress (lesson_id, student_id, watched_sec, updated_at, completed_at)
+		VALUES (:lesson_id, :student_id, :watched_sec, :updated_at, :completed_at)
+		ON CONFLICT (lesson_id, student_id) DO UPDATE SET
+			watched_sec = EXCLUDED.watched_sec, updated_at = EXCLUDED.updated_at,
+			completed_at = EXCLUDED.completed_at`, p); err != nil {
+		return fmt.Errorf("CourseRepository.SaveProgress: %w", err)
+	}
+	return nil
+}

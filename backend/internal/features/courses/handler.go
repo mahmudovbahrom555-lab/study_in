@@ -1,0 +1,227 @@
+package courses
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
+	apimw "github.com/mahmudovbahrom555-lab/study_in/backend/internal/middleware"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/pkg/response"
+)
+
+type Handler struct{ svc *Service }
+
+func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
+
+func (h *Handler) RegisterRoutes(r chi.Router) {
+	r.Route("/groups/{groupID}/courses", func(r chi.Router) {
+		r.Get("/", h.list)
+		r.Post("/", h.create)
+		r.Route("/{courseID}", func(r chi.Router) {
+			r.Get("/", h.get)
+			r.Patch("/", h.update)
+			r.Delete("/", h.delete)
+			r.Post("/modules", h.addModule)
+			r.Patch("/modules/{moduleID}", h.renameModule)
+			r.Delete("/modules/{moduleID}", h.deleteModule)
+			r.Post("/modules/{moduleID}/lessons", h.addLesson)
+			r.Patch("/lessons/{lessonID}", h.updateLesson)
+			r.Delete("/lessons/{lessonID}", h.deleteLesson)
+			r.Post("/lessons/{lessonID}/progress", h.progress)
+		})
+	})
+}
+
+// params — id из пути по именам; false — какой-то не UUID.
+func params(r *http.Request, names ...string) ([]uuid.UUID, bool) {
+	out := make([]uuid.UUID, len(names))
+	for i, n := range names {
+		id, err := uuid.Parse(chi.URLParam(r, n))
+		if err != nil {
+			return nil, false
+		}
+		out[i] = id
+	}
+	return out, true
+}
+
+// decode — тело запроса JSON (до 64 КБ).
+func decode(w http.ResponseWriter, r *http.Request, v any) bool {
+	return json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(v) == nil
+}
+
+func user(r *http.Request) uuid.UUID { return apimw.UserIDFromCtx(r.Context()) }
+
+// reply — ошибка или ответ: data == nil — 204.
+func reply(w http.ResponseWriter, data any, err error) {
+	switch {
+	case err != nil:
+		response.Error(w, err)
+	case data == nil:
+		response.NoContent(w)
+	default:
+		response.OK(w, data)
+	}
+}
+
+// GET /groups/{groupID}/courses — курсы группы (ученику — опубликованные).
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID")
+	if !ok {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	out, err := h.svc.ListCourses(r.Context(), id[0], user(r))
+	reply(w, out, err)
+}
+
+type courseRequest struct {
+	Title       string `json:"title"`
+	Description string `json:"description"`
+}
+
+// POST /groups/{groupID}/courses — новый курс-черновик (репетитор группы).
+func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID")
+	var req courseRequest
+	if !ok || !decode(w, r, &req) {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	c, err := h.svc.CreateCourse(r.Context(), id[0], user(r), req.Title, req.Description)
+	if err != nil {
+		response.Error(w, err)
+		return
+	}
+	v, err := h.svc.view(r.Context(), c, true, user(r))
+	if err != nil {
+		response.Error(w, err)
+		return
+	}
+	response.Created(w, v)
+}
+
+// GET .../courses/{courseID} — оглавление с прогрессом ученика.
+func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID")
+	if !ok {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	v, err := h.svc.GetCourse(r.Context(), id[0], id[1], user(r))
+	reply(w, v, err)
+}
+
+// PATCH .../courses/{courseID} — название, описание, опубликовать/скрыть.
+func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID")
+	var req CourseUpdate
+	if !ok || !decode(w, r, &req) {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	reply(w, nil, h.svc.UpdateCourse(r.Context(), id[0], id[1], user(r), req))
+}
+
+func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID")
+	if !ok {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	reply(w, nil, h.svc.DeleteCourse(r.Context(), id[0], id[1], user(r)))
+}
+
+type titleRequest struct {
+	Title string `json:"title"`
+}
+
+// POST .../courses/{courseID}/modules — модуль в конец курса.
+func (h *Handler) addModule(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID")
+	var req titleRequest
+	if !ok || !decode(w, r, &req) {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	m, err := h.svc.AddModule(r.Context(), id[0], id[1], user(r), req.Title)
+	if err != nil {
+		response.Error(w, err)
+		return
+	}
+	response.Created(w, ModuleView{ID: m.ID, Title: m.Title, Lessons: []LessonView{}})
+}
+
+func (h *Handler) renameModule(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID", "moduleID")
+	var req titleRequest
+	if !ok || !decode(w, r, &req) {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	reply(w, nil, h.svc.RenameModule(r.Context(), id[0], id[1], id[2], user(r), req.Title))
+}
+
+func (h *Handler) deleteModule(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID", "moduleID")
+	if !ok {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	reply(w, nil, h.svc.DeleteModule(r.Context(), id[0], id[1], id[2], user(r)))
+}
+
+type lessonRequest struct {
+	Title string `json:"title"`
+	Link  string `json:"youtube_url"`
+}
+
+// POST .../modules/{moduleID}/lessons — видео-урок в конец модуля.
+func (h *Handler) addLesson(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID", "moduleID")
+	var req lessonRequest
+	if !ok || !decode(w, r, &req) {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	l, err := h.svc.AddLesson(r.Context(), id[0], id[1], id[2], user(r), req.Title, req.Link)
+	if err != nil {
+		response.Error(w, err)
+		return
+	}
+	response.Created(w, LessonView{ID: l.ID, Title: l.Title, YouTubeID: l.YouTubeID})
+}
+
+func (h *Handler) updateLesson(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID", "lessonID")
+	var req LessonUpdate
+	if !ok || !decode(w, r, &req) {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	reply(w, nil, h.svc.UpdateLesson(r.Context(), id[0], id[1], id[2], user(r), req))
+}
+
+func (h *Handler) deleteLesson(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID", "lessonID")
+	if !ok {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	reply(w, nil, h.svc.DeleteLesson(r.Context(), id[0], id[1], id[2], user(r)))
+}
+
+// POST .../lessons/{lessonID}/progress — отчёт плеера раз в ~10 с и в конце.
+func (h *Handler) progress(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID", "lessonID")
+	var req Progress
+	if !ok || !decode(w, r, &req) {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	v, err := h.svc.ReportProgress(r.Context(), id[0], id[1], id[2], user(r), req)
+	reply(w, v, err)
+}
