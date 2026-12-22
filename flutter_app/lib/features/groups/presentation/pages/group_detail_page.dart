@@ -9,6 +9,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/remote_config/remote_config.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/routes.dart';
+import '../../../courses/presentation/pages/courses_page.dart';
 import '../../../flashcards/presentation/pages/decks_page.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/group.dart';
@@ -325,6 +326,17 @@ class _QuickActions extends ConsumerWidget {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => DecksPage(groupId: groupId),
+            ),
+          ),
+        ),
+      if (config.isEnabled(Feature.courses))
+        _ActionTile(
+          icon: LucideIcons.graduationCap,
+          id: 'group.courses',
+          label: context.l10n.coursesTitle,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => CoursesPage(groupId: groupId, isOwner: isOwner),
             ),
           ),
         ),
