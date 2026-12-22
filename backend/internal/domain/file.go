@@ -12,6 +12,8 @@ type FilePurpose string
 const (
 	FilePurposeSubmission FilePurpose = "submission" // сдача ДЗ (ученик)
 	FilePurposeQuizAudio  FilePurpose = "quiz_audio" // запись к тесту (репетитор)
+	// FilePurposeLessonMaterial — материалы к видео-уроку курса (репетитор).
+	FilePurposeLessonMaterial FilePurpose = "lesson_material"
 )
 
 // FileStatus — прикреплён ли файл к сущности. Неприкреплённые удаляются очисткой.

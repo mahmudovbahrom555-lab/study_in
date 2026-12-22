@@ -286,7 +286,8 @@ func locked(lessons []*domain.CourseLesson, lessonID uuid.UUID, progress map[uui
 // lessonView — урок с прогрессом и вопросами (без отметки верных).
 func lessonView(l *domain.CourseLesson, p *domain.LessonProgress, cps []*domain.LessonCheckpoint,
 	opts map[uuid.UUID][]*domain.CheckpointOption, passed map[uuid.UUID]bool) LessonView {
-	v := LessonView{ID: l.ID, Title: l.Title, YouTubeID: l.YouTubeID, DurationSec: l.DurationSec, Checkpoints: []CheckpointView{}}
+	v := LessonView{ID: l.ID, Title: l.Title, YouTubeID: l.YouTubeID, DurationSec: l.DurationSec,
+		Checkpoints: []CheckpointView{}, Files: []FileView{}}
 	if p != nil {
 		v.WatchedSec, v.Completed = p.WatchedSec, p.CompletedAt != nil
 	}

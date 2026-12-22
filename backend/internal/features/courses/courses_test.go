@@ -38,6 +38,7 @@ func TestYouTubeID(t *testing.T) {
 
 // memRepo — репозиторий в памяти.
 type memRepo struct {
+	lfiles   []LessonFile
 	cps      []*domain.LessonCheckpoint
 	opts     []*domain.CheckpointOption
 	passes   map[[2]uuid.UUID]bool
@@ -196,6 +197,30 @@ func (m *memRepo) ListPasses(_ context.Context, _ uuid.UUID, st uuid.UUID) (map[
 func (m *memRepo) SavePass(_ context.Context, cp, st uuid.UUID, _ time.Time) error {
 	m.passes[[2]uuid.UUID{cp, st}] = true
 	return nil
+}
+
+func (m *memRepo) AddLessonFile(_ context.Context, l, f uuid.UUID) error {
+	m.lfiles = append(m.lfiles, LessonFile{LessonID: l, File: domain.File{ID: f, OriginalName: "kabina.pdf"}})
+	return nil
+}
+func (m *memRepo) RemoveLessonFile(_ context.Context, l, f uuid.UUID) error {
+	m.lfiles = slices.DeleteFunc(m.lfiles, func(x LessonFile) bool { return x.LessonID == l && x.ID == f })
+	return nil
+}
+func (m *memRepo) ListLessonFiles(context.Context, uuid.UUID) ([]LessonFile, error) {
+	return m.lfiles, nil
+}
+
+// fakeFiles — хранилище: файлы по id, ссылка — «url:<id>».
+type fakeFiles map[uuid.UUID]*domain.File
+
+func (f fakeFiles) GetFile(_ context.Context, id uuid.UUID) (*domain.File, error) { return f[id], nil }
+func (f fakeFiles) MarkAttached(_ context.Context, id uuid.UUID) error {
+	f[id].Status = domain.FileStatusAttached
+	return nil
+}
+func (f fakeFiles) SignedURL(_ context.Context, x *domain.File) (string, error) {
+	return "url:" + x.ID.String(), nil
 }
 
 type groups struct {
@@ -395,5 +420,50 @@ func TestCheckpoints_GateTheVideo(t *testing.T) {
 	lv, _ = svc.ReportProgress(ctx, gid, c.ID, l.ID, ali, Progress{PositionSec: 60})
 	if lv.WatchedSec != 60 || !lv.Completed {
 		t.Fatalf("watched to the end with every question passed: %+v", lv)
+	}
+}
+
+func TestLessonFiles(t *testing.T) {
+	ctx := context.Background()
+	teacher, ali := uuid.New(), uuid.New()
+	g := groups{group: &domain.Group{ID: uuid.New(), TeacherID: teacher}, members: map[uuid.UUID]bool{ali: true}}
+	material := &domain.File{ID: uuid.New(), OwnerID: teacher, Purpose: domain.FilePurposeLessonMaterial, Status: domain.FileStatusPending}
+	audio := &domain.File{ID: uuid.New(), OwnerID: teacher, Purpose: domain.FilePurposeQuizAudio}
+	store := fakeFiles{material.ID: material, audio.ID: audio}
+	svc := NewService(newMem(), g).WithFiles(store)
+	gid := g.group.ID
+	c, _ := svc.CreateCourse(ctx, gid, teacher, "C", "")
+	m, _ := svc.AddModule(ctx, gid, c.ID, teacher, "M")
+	l1, _ := svc.AddLesson(ctx, gid, c.ID, m.ID, teacher, "1", "aaaaaaaaaaa")
+	l2, _ := svc.AddLesson(ctx, gid, c.ID, m.ID, teacher, "2", "bbbbbbbbbbb")
+	pub := true
+	_ = svc.UpdateCourse(ctx, gid, c.ID, teacher, CourseUpdate{Published: &pub})
+
+	if err := svc.AttachFile(ctx, gid, c.ID, l1.ID, teacher, audio.ID); !errors.Is(err, errMaterialFile) {
+		t.Fatalf("a quiz recording is not a lesson material: %v", err)
+	}
+	if err := svc.AttachFile(ctx, gid, c.ID, l1.ID, ali, material.ID); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("students don't attach: %v", err)
+	}
+	for _, l := range []uuid.UUID{l1.ID, l2.ID} {
+		if err := svc.AttachFile(ctx, gid, c.ID, l, teacher, material.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if material.Status != domain.FileStatusAttached {
+		t.Fatal("an attached file is not cleaned up as pending")
+	}
+	v, _ := svc.GetCourse(ctx, gid, c.ID, ali)
+	open, closed := v.Modules[0].Lessons[0].Files, v.Modules[0].Lessons[1].Files
+	if len(open) != 1 || open[0].URL == "" || open[0].Name != "kabina.pdf" {
+		t.Fatalf("an open lesson gives a link: %+v", open)
+	}
+	if len(closed) != 1 || closed[0].URL != "" {
+		t.Fatalf("a locked lesson shows the name only: %+v", closed)
+	}
+	_ = svc.DetachFile(ctx, gid, c.ID, l1.ID, teacher, material.ID)
+	v, _ = svc.GetCourse(ctx, gid, c.ID, ali)
+	if len(v.Modules[0].Lessons[0].Files) != 0 {
+		t.Fatal("detached")
 	}
 }

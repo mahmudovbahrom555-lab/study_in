@@ -232,7 +232,7 @@ func (s *Server) setupRouter() {
 		WithKinds(slices.Contains(s.cfg.App.Features, "quiz_kinds")).
 		WithKindsV2(slices.Contains(s.cfg.App.Features, "quiz_kinds_v2")).
 		WithTimer(slices.Contains(s.cfg.App.Features, "quiz_timer")).
-		WithAudio(quizAudioAdapter{repo: fileRepo, svc: s.filesSvc})
+		WithAudio(fileAdapter{repo: fileRepo, svc: s.filesSvc})
 	quizHandler := quizzes.NewHandler(quizService)
 
 	gradeRepo := postgres.NewGradeRepository(s.db)
@@ -367,7 +367,8 @@ func (s *Server) setupRouter() {
 			}
 			// Курсы с видео (docs/design/COURSES.md) — до проверки с центром только под флагом.
 			if slices.Contains(s.cfg.App.Features, "courses") {
-				courses.NewHandler(courses.NewService(postgres.NewCourseRepository(s.db), groupRepo)).RegisterRoutes(r)
+				courses.NewHandler(courses.NewService(postgres.NewCourseRepository(s.db), groupRepo).
+					WithFiles(fileAdapter{repo: fileRepo, svc: s.filesSvc})).RegisterRoutes(r)
 			}
 			quizHandler.RegisterRoutes(r)
 			gradeHandler.RegisterRoutes(r)
@@ -669,13 +670,14 @@ func (s *Server) RunLessonReminders(ctx context.Context) {
 	s.lessonsSvc.Run(ctx, s.log)
 }
 
-// quizAudioAdapter — записи к тестам из модуля files для quizzes.AudioFiles.
-type quizAudioAdapter struct {
+// fileAdapter — общее хранилище files для разделов, которые прикрепляют
+// файлы: записи к тестам (quizzes.AudioFiles), материалы уроков (courses.Files).
+type fileAdapter struct {
 	repo *postgres.FileRepository
 	svc  *files.Service
 }
 
-func (a quizAudioAdapter) GetFile(ctx context.Context, id uuid.UUID) (*domain.File, error) {
+func (a fileAdapter) GetFile(ctx context.Context, id uuid.UUID) (*domain.File, error) {
 	fs, err := a.repo.GetByIDs(ctx, []uuid.UUID{id})
 	if err != nil || len(fs) == 0 {
 		return nil, err
@@ -683,11 +685,11 @@ func (a quizAudioAdapter) GetFile(ctx context.Context, id uuid.UUID) (*domain.Fi
 	return fs[0], nil
 }
 
-func (a quizAudioAdapter) MarkAttached(ctx context.Context, id uuid.UUID) error {
+func (a fileAdapter) MarkAttached(ctx context.Context, id uuid.UUID) error {
 	return a.repo.MarkAttached(ctx, id)
 }
 
-func (a quizAudioAdapter) SignedURL(ctx context.Context, f *domain.File) (string, error) {
+func (a fileAdapter) SignedURL(ctx context.Context, f *domain.File) (string, error) {
 	return a.svc.SignedURL(ctx, f)
 }
 

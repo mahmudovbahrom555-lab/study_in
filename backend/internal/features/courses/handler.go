@@ -35,6 +35,8 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 			r.Get("/lessons/{lessonID}/checkpoints", h.checkpointsText)
 			r.Put("/lessons/{lessonID}/checkpoints", h.setCheckpoints)
 			r.Post("/lessons/{lessonID}/checkpoints/{checkpointID}/answer", h.answer)
+			r.Post("/lessons/{lessonID}/files", h.attachFile)
+			r.Delete("/lessons/{lessonID}/files/{fileID}", h.detachFile)
 		})
 	})
 }
@@ -196,7 +198,7 @@ func (h *Handler) addLesson(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, err)
 		return
 	}
-	response.Created(w, LessonView{ID: l.ID, Title: l.Title, YouTubeID: l.YouTubeID, Checkpoints: []CheckpointView{}})
+	response.Created(w, LessonView{ID: l.ID, Title: l.Title, YouTubeID: l.YouTubeID, Checkpoints: []CheckpointView{}, Files: []FileView{}})
 }
 
 func (h *Handler) updateLesson(w http.ResponseWriter, r *http.Request) {
@@ -278,4 +280,29 @@ func (h *Handler) answer(w http.ResponseWriter, r *http.Request) {
 	}
 	correct, lesson, err := h.svc.AnswerCheckpoint(r.Context(), id[0], id[1], id[2], id[3], user(r), req.OptionID)
 	reply(w, map[string]any{"correct": correct, "lesson": lesson}, err)
+}
+
+type fileRequest struct {
+	FileID uuid.UUID `json:"file_id"`
+}
+
+// POST .../lessons/{lessonID}/files — прикрепить загруженный материал
+// (POST /files, purpose=lesson_material).
+func (h *Handler) attachFile(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID", "lessonID")
+	var req fileRequest
+	if !ok || !decode(w, r, &req) {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	reply(w, nil, h.svc.AttachFile(r.Context(), id[0], id[1], id[2], user(r), req.FileID))
+}
+
+func (h *Handler) detachFile(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID", "lessonID", "fileID")
+	if !ok {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	reply(w, nil, h.svc.DetachFile(r.Context(), id[0], id[1], id[2], user(r), id[3]))
 }

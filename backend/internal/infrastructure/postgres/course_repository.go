@@ -265,3 +265,31 @@ func (r *CourseRepository) SavePass(ctx context.Context, checkpointID, studentID
 	}
 	return nil
 }
+
+func (r *CourseRepository) AddLessonFile(ctx context.Context, lessonID, fileID uuid.UUID) error {
+	if _, err := r.db.ExecContext(ctx, `
+		INSERT INTO lesson_files (lesson_id, file_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, lessonID, fileID); err != nil {
+		return fmt.Errorf("CourseRepository.AddLessonFile: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) RemoveLessonFile(ctx context.Context, lessonID, fileID uuid.UUID) error {
+	if _, err := r.db.ExecContext(ctx, `DELETE FROM lesson_files WHERE lesson_id = $1 AND file_id = $2`, lessonID, fileID); err != nil {
+		return fmt.Errorf("CourseRepository.RemoveLessonFile: %w", err)
+	}
+	return nil
+}
+
+func (r *CourseRepository) ListLessonFiles(ctx context.Context, courseID uuid.UUID) ([]courses.LessonFile, error) {
+	var out []courses.LessonFile
+	if err := r.db.SelectContext(ctx, &out, `
+		SELECT lf.lesson_id, f.* FROM lesson_files lf
+		JOIN files f ON f.id = lf.file_id
+		JOIN course_lessons l ON l.id = lf.lesson_id
+		JOIN course_modules m ON m.id = l.module_id
+		WHERE m.course_id = $1 ORDER BY lf.created_at`, courseID); err != nil {
+		return nil, fmt.Errorf("CourseRepository.ListLessonFiles: %w", err)
+	}
+	return out, nil
+}
