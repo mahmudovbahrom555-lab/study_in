@@ -41,6 +41,7 @@ class CourseLesson {
     this.completed = false,
     this.locked = false,
     this.checkpoints = const [],
+    this.files = const [],
   });
 
   factory CourseLesson.fromJson(Map<String, dynamic> j) => CourseLesson(
@@ -55,6 +56,10 @@ class CourseLesson {
       for (final c in j['checkpoints'] as List<dynamic>? ?? const [])
         LessonCheckpoint.fromJson(c as Map<String, dynamic>),
     ],
+    files: [
+      for (final f in j['files'] as List<dynamic>? ?? const [])
+        LessonMaterial.fromJson(f as Map<String, dynamic>),
+    ],
   );
 
   final String id;
@@ -68,8 +73,37 @@ class CourseLesson {
   /// Вопросы внутри видео по минутам (без отметки верного варианта).
   final List<LessonCheckpoint> checkpoints;
 
+  /// Материалы к уроку (PDF, Word, презентации, фото).
+  final List<LessonMaterial> files;
+
   /// Первый вопрос без верного ответа: дальше него видео не идёт.
   LessonCheckpoint? get gate => checkpoints.where((c) => !c.passed).firstOrNull;
+}
+
+/// Файл к уроку; [url] — временная ссылка, null у закрытого урока.
+@immutable
+class LessonMaterial {
+  const LessonMaterial({
+    required this.id,
+    required this.name,
+    required this.mimeType,
+    required this.sizeBytes,
+    this.url,
+  });
+
+  factory LessonMaterial.fromJson(Map<String, dynamic> j) => LessonMaterial(
+    id: j['id'] as String,
+    name: j['name'] as String? ?? '',
+    mimeType: j['mime_type'] as String? ?? '',
+    sizeBytes: j['size_bytes'] as int? ?? 0,
+    url: j['url'] as String?,
+  );
+
+  final String id;
+  final String name;
+  final String mimeType;
+  final int sizeBytes;
+  final String? url;
 }
 
 /// Вопрос на минуте [atSec] видео-урока.

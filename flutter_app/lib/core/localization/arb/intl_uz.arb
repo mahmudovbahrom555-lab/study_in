@@ -617,5 +617,11 @@
   "checkpointNotOne": "Bitta to‘g‘ri variant kerak — uni * bilan belgilang",
   "checkpointPastEnd": "Daqiqa video tugaganidan keyin",
   "lessonWrong": "Noto‘g‘ri — yana urinib ko‘ring",
-  "lessonRewatch": "Qismni qayta ko‘rish"
+  "lessonRewatch": "Qismni qayta ko‘rish",
+  "lessonMaterials": "Materiallar",
+  "lessonAttach": "Fayl biriktirish",
+  "fileSizeKb": "{kb} KB",
+  "@fileSizeKb": {"placeholders": {"kb": {"type": "int"}}},
+  "fileSizeMb": "{mb} MB",
+  "@fileSizeMb": {"placeholders": {"mb": {"type": "double", "format": "decimalPattern"}}}
 }

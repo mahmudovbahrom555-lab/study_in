@@ -640,5 +640,11 @@
   "checkpointNotOne": "Нужен ровно один верный вариант — отметьте его *",
   "checkpointPastEnd": "Минута позже конца видео",
   "lessonWrong": "Неверно — попробуйте ещё раз",
-  "lessonRewatch": "Пересмотреть фрагмент"
+  "lessonRewatch": "Пересмотреть фрагмент",
+  "lessonMaterials": "Материалы",
+  "lessonAttach": "Прикрепить файл",
+  "fileSizeKb": "{kb} КБ",
+  "@fileSizeKb": {"placeholders": {"kb": {"type": "int"}}},
+  "fileSizeMb": "{mb} МБ",
+  "@fileSizeMb": {"placeholders": {"mb": {"type": "double", "format": "decimalPattern"}}}
 }
