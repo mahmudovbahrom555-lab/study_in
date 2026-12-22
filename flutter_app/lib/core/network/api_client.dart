@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
 import '../storage/secure_storage.dart';
+import 'http_adapter.dart';
 import 'interceptors/auth_interceptor.dart';
 import 'interceptors/logging_interceptor.dart';
 
@@ -26,7 +27,7 @@ Dio createDio([Ref? ref]) {
       validateStatus: (status) =>
           status != null && status >= 200 && status < 300,
     ),
-  );
+  )..httpClientAdapter = keepAliveAdapter();
 
   if (AppConfig.isDev) {
     dio.interceptors.add(LoggingInterceptor());
