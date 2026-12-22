@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../domain/course.dart';
@@ -137,4 +139,40 @@ class CoursesApi {
       lesson: l == null ? null : CourseLesson.fromJson(l),
     );
   }
+
+  /// Загрузить материал к уроку (фото, PDF, Word, PowerPoint до 20 МБ);
+  /// вернёт id файла. Путь — на телефоне, содержимое — в браузере.
+  Future<String> uploadMaterial({
+    String? path,
+    Uint8List? bytes,
+    required String name,
+  }) async {
+    final file = bytes != null
+        ? MultipartFile.fromBytes(bytes, filename: name)
+        : await MultipartFile.fromFile(path!, filename: name);
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/files',
+      data: FormData.fromMap({'purpose': 'lesson_material', 'file': file}),
+    );
+    return (resp.data!['data'] as Map<String, dynamic>)['id'] as String;
+  }
+
+  Future<void> attachFile(
+    String groupId,
+    String courseId,
+    String lessonId,
+    String fileId,
+  ) => _dio.post<void>(
+    '${_courses(groupId)}/$courseId/lessons/$lessonId/files',
+    data: {'file_id': fileId},
+  );
+
+  Future<void> detachFile(
+    String groupId,
+    String courseId,
+    String lessonId,
+    String fileId,
+  ) => _dio.delete<void>(
+    '${_courses(groupId)}/$courseId/lessons/$lessonId/files/$fileId',
+  );
 }

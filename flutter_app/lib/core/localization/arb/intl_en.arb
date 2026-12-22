@@ -724,5 +724,11 @@
   "checkpointNotOne": "Exactly one right option is needed — mark it with *",
   "checkpointPastEnd": "The minute is after the end of the video",
   "lessonWrong": "Wrong — try again",
-  "lessonRewatch": "Rewatch the part"
+  "lessonRewatch": "Rewatch the part",
+  "lessonMaterials": "Materials",
+  "lessonAttach": "Attach a file",
+  "fileSizeKb": "{kb} KB",
+  "@fileSizeKb": {"placeholders": {"kb": {"type": "int"}}},
+  "fileSizeMb": "{mb} MB",
+  "@fileSizeMb": {"placeholders": {"mb": {"type": "double", "format": "decimalPattern"}}}
 }

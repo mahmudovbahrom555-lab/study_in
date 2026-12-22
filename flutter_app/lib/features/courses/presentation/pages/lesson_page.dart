@@ -10,6 +10,7 @@ import '../../../../core/network/error_message.dart';
 import '../../domain/course.dart';
 import '../../domain/watch_guard.dart';
 import '../courses_providers.dart';
+import '../materials_section.dart';
 
 /// Видео-урок. Кнопки плеера — YouTube (полный экран, субтитры), но вперёд
 /// дальше досмотренного не пускает [WatchGuard]; сервер засчитывает так же.
@@ -51,6 +52,10 @@ class _LessonPageState extends ConsumerState<LessonPage> {
 
   /// Урок с последнего ответа сервера: какие вопросы уже пройдены.
   late CourseLesson _lesson = widget.lesson;
+
+  /// Материалы урока. Отдельно от [_lesson]: ответы на отчёт и на вопрос
+  /// файлов не содержат.
+  late List<LessonMaterial> _files = widget.lesson.files;
 
   /// Вопрос, на котором стоит видео; null — смотрим.
   LessonCheckpoint? _asking;
@@ -271,6 +276,15 @@ class _LessonPageState extends ConsumerState<LessonPage> {
                   ),
                   const SizedBox(height: 12),
                 ],
+                MaterialsSection(
+                  groupId: widget.groupId,
+                  courseId: widget.courseId,
+                  lessonId: widget.lesson.id,
+                  files: _files,
+                  isOwner: widget.isOwner,
+                  onChanged: (f) => setState(() => _files = f),
+                ),
+                const SizedBox(height: 12),
                 if (!widget.isOwner && !_completed)
                   Semantics(
                     container: true,
