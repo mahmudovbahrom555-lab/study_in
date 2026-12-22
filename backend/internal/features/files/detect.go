@@ -18,6 +18,7 @@ const (
 	MimePDF  = "application/pdf"
 	MimeDOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 	MimeDOC  = "application/msword"
+	MimePPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 	MimeMP3  = "audio/mpeg"
 	MimeM4A  = "audio/mp4"
 	MimeOGG  = "audio/ogg"
@@ -53,8 +54,10 @@ func detect(name string, data []byte) (detected, bool) {
 		return withImageSize(detected{mime: MimePNG, ext: ".png"}, data), true
 	case bytes.HasPrefix(data, sigPDF):
 		return detected{mime: MimePDF, ext: ".pdf"}, true
-	case bytes.HasPrefix(data, sigZIP) && isDOCX(data):
+	case bytes.HasPrefix(data, sigZIP) && hasZipEntry(data, "word/document.xml"):
 		return detected{mime: MimeDOCX, ext: ".docx"}, true
+	case bytes.HasPrefix(data, sigZIP) && hasZipEntry(data, "ppt/presentation.xml"):
+		return detected{mime: MimePPTX, ext: ".pptx"}, true
 	case bytes.HasPrefix(data, sigOLE2) && strings.EqualFold(filepath.Ext(name), ".doc"):
 		// OLE2 — общий контейнер старого Office (.doc/.xls/.ppt). Отличить .doc
 		// по содержимому без разбора контейнера нельзя, поэтому требуем и расширение.
@@ -71,15 +74,15 @@ func detect(name string, data []byte) (detected, bool) {
 	return detected{}, false
 }
 
-// isDOCX: .docx — это ZIP, внутри которого есть word/document.xml.
-// Обычный ZIP-архив под видом .docx не пройдёт.
-func isDOCX(data []byte) bool {
+// hasZipEntry: .docx и .pptx — это ZIP, внутри которого есть
+// word/document.xml или ppt/presentation.xml. Обычный ZIP под их видом не пройдёт.
+func hasZipEntry(data []byte, name string) bool {
 	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
 		return false
 	}
 	for _, f := range zr.File {
-		if f.Name == "word/document.xml" {
+		if f.Name == name {
 			return true
 		}
 	}

@@ -1,6 +1,7 @@
 package files
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -42,10 +43,11 @@ type FileResponse struct {
 
 func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	purpose := domain.FilePurpose(r.FormValue("purpose"))
-	// Сдачу ДЗ загружает ученик, запись к тесту — репетитор.
+	// Сдачу ДЗ загружает ученик, запись к тесту и материалы урока — репетитор.
 	want, known := map[domain.FilePurpose]domain.Role{
-		domain.FilePurposeSubmission: domain.RoleStudent,
-		domain.FilePurposeQuizAudio:  domain.RoleTeacher,
+		domain.FilePurposeSubmission:     domain.RoleStudent,
+		domain.FilePurposeQuizAudio:      domain.RoleTeacher,
+		domain.FilePurposeLessonMaterial: domain.RoleTeacher,
 	}[purpose]
 	if !known {
 		response.Error(w, domain.NewError("PURPOSE_INVALID", "Неизвестное назначение файла", domain.ErrValidation))
@@ -56,10 +58,10 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, MaxFileSize+multipartOverhead)
+	r.Body = http.MaxBytesReader(w, r.Body, MaxSize(purpose)+multipartOverhead)
 	file, header, err := r.FormFile("file")
 	if err != nil {
-		response.Error(w, domain.NewError("FILE_MISSING", "Файл не передан или больше 10 МБ", domain.ErrValidation))
+		response.Error(w, domain.NewError("FILE_MISSING", fmt.Sprintf("Файл не передан или больше %d МБ", MaxSize(purpose)>>20), domain.ErrValidation))
 		return
 	}
 	defer file.Close()

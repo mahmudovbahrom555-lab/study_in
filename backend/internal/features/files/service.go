@@ -24,6 +24,8 @@ import (
 const (
 	// MaxFileSize — лимит одного файла (DECISIONS.md, 2026-10-07).
 	MaxFileSize = 10 << 20
+	// maxMaterialSize — материалы к урокам курса: презентации тяжелее фото.
+	maxMaterialSize = 20 << 20
 	// PendingTTL — сколько живёт загруженный, но не прикреплённый файл.
 	PendingTTL = 24 * time.Hour
 
@@ -56,26 +58,47 @@ func NewService(repo Repository, store ObjectStore, signer Signer) *Service {
 	return &Service{repo: repo, store: store, signer: signer}
 }
 
+// MaxSize — лимит файла для этого назначения.
+func MaxSize(purpose domain.FilePurpose) int64 {
+	if purpose == domain.FilePurposeLessonMaterial {
+		return maxMaterialSize
+	}
+	return MaxFileSize
+}
+
+// allowed — подходит ли тип к назначению: запись к тесту — только звук;
+// материалы урока — фото, PDF, Word и PowerPoint; сдача ДЗ — фото, PDF и Word.
+func allowed(purpose domain.FilePurpose, mime string) bool {
+	switch purpose {
+	case domain.FilePurposeQuizAudio:
+		return IsAudio(mime)
+	case domain.FilePurposeLessonMaterial:
+		return !IsAudio(mime)
+	default:
+		return !IsAudio(mime) && mime != MimePPTX
+	}
+}
+
 // Upload сохраняет файл в статусе pending. Тип определяется по содержимому.
 func (s *Service) Upload(ctx context.Context, ownerID uuid.UUID, purpose domain.FilePurpose, name string, r io.Reader) (*domain.File, error) {
-	data, err := io.ReadAll(io.LimitReader(r, MaxFileSize+1))
+	limit := MaxSize(purpose)
+	data, err := io.ReadAll(io.LimitReader(r, limit+1))
 	if err != nil {
 		return nil, fmt.Errorf("files.Upload read: %w", err)
 	}
-	if len(data) > MaxFileSize {
-		return nil, domain.NewError("FILE_TOO_LARGE", "Файл больше 10 МБ", domain.ErrValidation)
+	if int64(len(data)) > limit {
+		return nil, domain.NewError("FILE_TOO_LARGE", fmt.Sprintf("Файл больше %d МБ", limit>>20), domain.ErrValidation)
 	}
 	if len(data) == 0 {
 		return nil, domain.NewError("FILE_EMPTY", "Пустой файл", domain.ErrValidation)
 	}
 	d, ok := detect(name, data)
-	// Запись к тесту — только звук; сдача ДЗ — только фото, PDF и Word.
-	if ok && (purpose == domain.FilePurposeQuizAudio) != IsAudio(d.mime) {
-		ok = false
-	}
-	if !ok {
-		if purpose == domain.FilePurposeQuizAudio {
+	if !ok || !allowed(purpose, d.mime) {
+		switch purpose {
+		case domain.FilePurposeQuizAudio:
 			return nil, domain.NewError("FILE_TYPE_NOT_ALLOWED", "Разрешены записи MP3, M4A, OGG и WAV", domain.ErrValidation)
+		case domain.FilePurposeLessonMaterial:
+			return nil, domain.NewError("FILE_TYPE_NOT_ALLOWED", "Разрешены фото JPG и PNG, PDF, Word и PowerPoint", domain.ErrValidation)
 		}
 		return nil, domain.NewError("FILE_TYPE_NOT_ALLOWED", "Разрешены фото JPG и PNG, PDF и Word", domain.ErrValidation)
 	}

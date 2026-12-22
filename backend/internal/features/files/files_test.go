@@ -239,3 +239,28 @@ func TestUpload_PurposeDecidesTypes(t *testing.T) {
 		t.Error("audio accepted as homework")
 	}
 }
+
+// Материалы к уроку курса: презентации — да, и до 20 МБ; ученику в сдачу ДЗ
+// PowerPoint нельзя, лимит прежний 10 МБ.
+func TestUpload_LessonMaterial(t *testing.T) {
+	svc, _, _ := newSvc()
+	ctx := context.Background()
+	pptx := zipWith(t, "ppt/presentation.xml")
+
+	f, err := svc.Upload(ctx, uuid.New(), domain.FilePurposeLessonMaterial, "kabina.pptx", bytes.NewReader(pptx))
+	require.NoError(t, err)
+	assert.Equal(t, MimePPTX, f.MimeType)
+	assert.True(t, strings.HasSuffix(f.ObjectKey, ".pptx"))
+
+	_, err = svc.Upload(ctx, uuid.New(), domain.FilePurposeSubmission, "kabina.pptx", bytes.NewReader(pptx))
+	assert.ErrorIs(t, err, domain.ErrValidation, "a presentation is not a homework answer")
+
+	big := append([]byte("%PDF-"), bytes.Repeat([]byte{0}, 15<<20)...)
+	_, err = svc.Upload(ctx, uuid.New(), domain.FilePurposeLessonMaterial, "qollanma.pdf", bytes.NewReader(big))
+	require.NoError(t, err, "15 MB is fine for lesson materials")
+	_, err = svc.Upload(ctx, uuid.New(), domain.FilePurposeSubmission, "big.pdf", bytes.NewReader(big))
+	assert.ErrorIs(t, err, domain.ErrValidation, "still 10 MB for homework")
+
+	_, err = svc.Upload(ctx, uuid.New(), domain.FilePurposeLessonMaterial, "song.mp3", strings.NewReader("ID3xxxxxxxx"))
+	assert.ErrorIs(t, err, domain.ErrValidation, "no audio in lesson materials")
+}

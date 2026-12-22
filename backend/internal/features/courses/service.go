@@ -42,6 +42,10 @@ type Repository interface {
 	ListCheckpointOptions(ctx context.Context, courseID uuid.UUID) ([]*domain.CheckpointOption, error)
 	ListPasses(ctx context.Context, courseID, studentID uuid.UUID) (map[uuid.UUID]bool, error)
 	SavePass(ctx context.Context, checkpointID, studentID uuid.UUID, at time.Time) error
+	// Материалы к урокам: файлы курса по урокам (по времени прикрепления).
+	AddLessonFile(ctx context.Context, lessonID, fileID uuid.UUID) error
+	RemoveLessonFile(ctx context.Context, lessonID, fileID uuid.UUID) error
+	ListLessonFiles(ctx context.Context, courseID uuid.UUID) ([]LessonFile, error)
 }
 
 // GroupChecker — доступ к группе.
@@ -78,6 +82,7 @@ var (
 type Service struct {
 	repo   Repository
 	groups GroupChecker
+	files  Files // nil — без материалов к урокам
 	now    func() time.Time
 }
 
@@ -96,6 +101,8 @@ type LessonView struct {
 	Locked      bool      `json:"locked"`
 	// Checkpoints — вопросы внутри видео по минутам.
 	Checkpoints []CheckpointView `json:"checkpoints"`
+	// Files — материалы к уроку; ссылки только у открытого урока.
+	Files []FileView `json:"files"`
 }
 
 type ModuleView struct {
@@ -340,7 +347,22 @@ func (s *Service) view(ctx context.Context, c *domain.Course, owner bool, userID
 		}
 		byModule[l.ModuleID] = append(byModule[l.ModuleID], lv)
 	}
+	locked := map[uuid.UUID]bool{}
+	for _, ls := range byModule {
+		for _, l := range ls {
+			locked[l.ID] = l.Locked
+		}
+	}
+	files, err := s.fileViews(ctx, c.ID, func(id uuid.UUID) bool { return !locked[id] })
+	if err != nil {
+		return nil, err
+	}
 	for _, m := range modules {
+		for i, l := range byModule[m.ID] {
+			if fs := files[l.ID]; fs != nil {
+				byModule[m.ID][i].Files = fs
+			}
+		}
 		mv := ModuleView{ID: m.ID, Title: m.Title, Lessons: byModule[m.ID]}
 		if mv.Lessons == nil {
 			mv.Lessons = []LessonView{}
