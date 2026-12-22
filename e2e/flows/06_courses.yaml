@@ -1,0 +1,26 @@
+# Курс с видео: ученик открывает курс, второй урок под замком, первый
+# открывается с плеером. Просмотр до конца — flows/local/courses_video.yaml:
+# в CI YouTube не доигрывает видео (эмулятор без ускорения, адреса дата-центра).
+appId: uz.mamulearn.app
+env:
+  PHONE: ${STUDENT_PHONE}
+---
+- runFlow: common/login.yaml
+- tapOn: ".*${GROUP}.*"
+- scrollUntilVisible:
+    element:
+      id: group.courses
+- tapOn:
+    id: group.courses
+- tapOn: ".*E2E Kurs.*"
+- assertVisible: "Пройдено 0 из 2"
+- tapOn: ".*Kabina.*"
+- assertVisible: "Сначала пройдите предыдущие уроки"
+- tapOn: ".*Xush kelibsiz.*"
+# Текст рядом с видео Maestro читает ненадёжно — по метке.
+- extendedWaitUntil:
+    visible:
+      id: lesson.noSkip
+    timeout: 20000
+- back
+- assertVisible: "Пройдено 0 из 2"

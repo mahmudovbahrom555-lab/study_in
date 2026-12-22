@@ -29,6 +29,9 @@ abstract final class Feature {
 
   /// Живой тест на уроке (docs/design/LIVE-QUIZ.md).
   static const liveQuiz = 'live_quiz';
+
+  /// Курсы с видео для учебных центров (docs/design/COURSES.md).
+  static const courses = 'courses';
 }
 
 /// Настройки с сервера (`GET /app-config`): минимальная версия и флаги фич.
