@@ -332,6 +332,12 @@ func (s *Server) setupRouter() {
 	aiHandler := aifeature.NewHandler(s.aiSvc, aiUploader, &aiQueueEnqueuerAdapter{q: queueClient}, s.cfg.AI.MaxDocSizeBytes).
 		WithDrafter(aifeature.NewQuizDrafter(aiGate, openaiClient, quizRepo, aiTokenRepo, aiGenSessRepo))
 
+	// Курсы с видео (docs/design/COURSES.md) — до проверки с центром только под флагом.
+	coursesOn := slices.Contains(s.cfg.App.Features, "courses")
+	coursesHandler := courses.NewHandler(courses.NewService(postgres.NewCourseRepository(s.db), groupRepo).
+		WithFiles(fileAdapter{repo: fileRepo, svc: s.filesSvc}).
+		WithResults(quizRepo, authRepo))
+
 	// --- Маршруты ---
 	r.Handle("/metrics", promhttp.Handler())
 	accountHandler.RegisterPage(r)
@@ -340,6 +346,10 @@ func (s *Server) setupRouter() {
 		r.Get("/health", s.handleHealth)
 		r.Get("/version", s.handleVersion)
 
+		// Проверка сертификата по QR — без входа.
+		if coursesOn {
+			coursesHandler.RegisterPublicRoutes(r)
+		}
 		appconfig.NewHandler(appconfig.Config{
 			MinVersion:   s.cfg.App.MinVersion,
 			Features:     s.cfg.App.Features,
@@ -365,10 +375,8 @@ func (s *Server) setupRouter() {
 				live.NewHandler(live.NewService(postgres.NewLiveRepository(s.db), quizRepo, groupRepo,
 					hub, gradeService, s.aiSvc)).RegisterRoutes(r)
 			}
-			// Курсы с видео (docs/design/COURSES.md) — до проверки с центром только под флагом.
-			if slices.Contains(s.cfg.App.Features, "courses") {
-				courses.NewHandler(courses.NewService(postgres.NewCourseRepository(s.db), groupRepo).
-					WithFiles(fileAdapter{repo: fileRepo, svc: s.filesSvc})).RegisterRoutes(r)
+			if coursesOn {
+				coursesHandler.RegisterRoutes(r)
 			}
 			quizHandler.RegisterRoutes(r)
 			gradeHandler.RegisterRoutes(r)

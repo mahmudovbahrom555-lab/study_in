@@ -46,6 +46,11 @@ type Repository interface {
 	AddLessonFile(ctx context.Context, lessonID, fileID uuid.UUID) error
 	RemoveLessonFile(ctx context.Context, lessonID, fileID uuid.UUID) error
 	ListLessonFiles(ctx context.Context, courseID uuid.UUID) ([]LessonFile, error)
+	// Сертификаты: курса и ученика (nil — нет), по номеру; CreateCertificate
+	// возвращает ErrNumberTaken, если номер уже занят.
+	GetCertificate(ctx context.Context, courseID, studentID uuid.UUID) (*domain.Certificate, error)
+	GetCertificateByNumber(ctx context.Context, number string) (*domain.Certificate, error)
+	CreateCertificate(ctx context.Context, c *domain.Certificate) error
 }
 
 // GroupChecker — доступ к группе.
@@ -83,7 +88,10 @@ type Service struct {
 	repo   Repository
 	groups GroupChecker
 	files  Files // nil — без материалов к урокам
-	now    func() time.Time
+	// quizzes, users — итоговый тест и сертификаты; nil — их нет.
+	quizzes Quizzes
+	users   Users
+	now     func() time.Time
 }
 
 func NewService(repo Repository, groups GroupChecker) *Service {
@@ -121,6 +129,11 @@ type CourseView struct {
 	Done        int          `json:"done"`
 	Total       int          `json:"total"`
 	Modules     []ModuleView `json:"modules"`
+	// Final — итоговый тест; Completed — ученик прошёл курс целиком;
+	// Certificate — уже выданный сертификат.
+	Final       *FinalView       `json:"final,omitempty"`
+	Completed   bool             `json:"completed"`
+	Certificate *CertificateView `json:"certificate,omitempty"`
 }
 
 // Summary — курс в списке группы.
@@ -213,7 +226,7 @@ func (s *Service) CreateCourse(ctx context.Context, groupID, userID uuid.UUID, t
 	if description, err = cleanDescription(description); err != nil {
 		return nil, err
 	}
-	c := &domain.Course{ID: uuid.New(), GroupID: groupID, Title: title, Description: description, CreatedAt: s.now()}
+	c := &domain.Course{ID: uuid.New(), GroupID: groupID, Title: title, Description: description, CreatedAt: s.now(), PassPercent: 70}
 	if err := s.repo.CreateCourse(ctx, c); err != nil {
 		return nil, err
 	}
@@ -225,6 +238,9 @@ type CourseUpdate struct {
 	Title       *string `json:"title"`
 	Description *string `json:"description"`
 	Published   *bool   `json:"published"`
+	// FinalQuizID — итоговый тест группы ("" — убрать); PassPercent — проходной балл.
+	FinalQuizID *string `json:"final_quiz_id"`
+	PassPercent *int    `json:"pass_percent"`
 }
 
 func (s *Service) UpdateCourse(ctx context.Context, groupID, courseID, userID uuid.UUID, u CourseUpdate) error {
@@ -241,6 +257,17 @@ func (s *Service) UpdateCourse(ctx context.Context, groupID, courseID, userID uu
 		if c.Description, err = cleanDescription(*u.Description); err != nil {
 			return err
 		}
+	}
+	if u.FinalQuizID != nil {
+		if err := s.setFinal(ctx, c, *u.FinalQuizID); err != nil {
+			return err
+		}
+	}
+	if u.PassPercent != nil {
+		if *u.PassPercent < 1 || *u.PassPercent > 100 {
+			return errPassPercent
+		}
+		c.PassPercent = *u.PassPercent
 	}
 	if u.Published != nil {
 		switch {
@@ -375,6 +402,21 @@ func (s *Service) view(ctx context.Context, c *domain.Course, owner bool, userID
 	}
 	if v.Modules == nil {
 		v.Modules = []ModuleView{}
+	}
+	lessonsDone := v.Total > 0 && v.Done == v.Total
+	if v.Final, err = s.final(ctx, c, owner, userID, lessonsDone); err != nil {
+		return nil, err
+	}
+	if owner {
+		return v, nil
+	}
+	v.Completed = lessonsDone && (v.Final == nil || v.Final.Passed)
+	cert, err := s.repo.GetCertificate(ctx, c.ID, userID)
+	if err != nil {
+		return nil, err
+	}
+	if cert != nil {
+		v.Certificate = &CertificateView{Number: cert.Number, IssuedAt: cert.IssuedAt}
 	}
 	return v, nil
 }

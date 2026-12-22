@@ -1,8 +1,10 @@
 package courses
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"regexp"
 	"slices"
 	"sort"
 	"testing"
@@ -38,6 +40,7 @@ func TestYouTubeID(t *testing.T) {
 
 // memRepo — репозиторий в памяти.
 type memRepo struct {
+	certs    []*domain.Certificate
 	lfiles   []LessonFile
 	cps      []*domain.LessonCheckpoint
 	opts     []*domain.CheckpointOption
@@ -209,6 +212,46 @@ func (m *memRepo) RemoveLessonFile(_ context.Context, l, f uuid.UUID) error {
 }
 func (m *memRepo) ListLessonFiles(context.Context, uuid.UUID) ([]LessonFile, error) {
 	return m.lfiles, nil
+}
+
+func (m *memRepo) GetCertificate(_ context.Context, c, st uuid.UUID) (*domain.Certificate, error) {
+	for _, x := range m.certs {
+		if x.CourseID == c && x.StudentID == st {
+			return x, nil
+		}
+	}
+	return nil, nil
+}
+func (m *memRepo) GetCertificateByNumber(_ context.Context, n string) (*domain.Certificate, error) {
+	for _, x := range m.certs {
+		if x.Number == n {
+			return x, nil
+		}
+	}
+	return nil, nil
+}
+func (m *memRepo) CreateCertificate(_ context.Context, c *domain.Certificate) error {
+	m.certs = append(m.certs, c)
+	return nil
+}
+
+// fakeQuizzes — тесты и попытки: score/max по ученику.
+type fakeQuizzes struct {
+	quizzes  map[uuid.UUID]*domain.Quiz
+	attempts map[uuid.UUID][]*domain.QuizAttempt
+}
+
+func (f fakeQuizzes) GetQuizByID(_ context.Context, id uuid.UUID) (*domain.Quiz, error) {
+	return f.quizzes[id], nil
+}
+func (f fakeQuizzes) ListAttempts(_ context.Context, _ uuid.UUID, st *uuid.UUID) ([]*domain.QuizAttempt, error) {
+	return f.attempts[*st], nil
+}
+
+type fakeUsers map[uuid.UUID]string
+
+func (f fakeUsers) GetUserByID(_ context.Context, id uuid.UUID) (*domain.User, error) {
+	return &domain.User{ID: id, Name: f[id]}, nil
 }
 
 // fakeFiles — хранилище: файлы по id, ссылка — «url:<id>».
@@ -465,5 +508,81 @@ func TestLessonFiles(t *testing.T) {
 	v, _ = svc.GetCourse(ctx, gid, c.ID, ali)
 	if len(v.Modules[0].Lessons[0].Files) != 0 {
 		t.Fatal("detached")
+	}
+}
+
+func score(n int16) *int16 { return &n }
+
+func TestFinalTestAndCertificate(t *testing.T) {
+	ctx := context.Background()
+	teacher, ali := uuid.New(), uuid.New()
+	g := groups{group: &domain.Group{ID: uuid.New(), TeacherID: teacher, Name: "Ekskavator-1"}, members: map[uuid.UUID]bool{ali: true}}
+	final := &domain.Quiz{ID: uuid.New(), GroupID: g.group.ID, Title: "Yakuniy test", IsPublished: true}
+	other := &domain.Quiz{ID: uuid.New(), GroupID: uuid.New()}
+	qz := fakeQuizzes{quizzes: map[uuid.UUID]*domain.Quiz{final.ID: final, other.ID: other}, attempts: map[uuid.UUID][]*domain.QuizAttempt{}}
+	repo := newMem()
+	svc := NewService(repo, g).WithResults(qz, fakeUsers{teacher: "Karimov B.", ali: "Ali Valiyev"})
+	clock := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
+	svc.now = func() time.Time { return clock }
+	gid := g.group.ID
+	c, _ := svc.CreateCourse(ctx, gid, teacher, "Ekskavator operatori", "")
+	m, _ := svc.AddModule(ctx, gid, c.ID, teacher, "M")
+	l, _ := svc.AddLesson(ctx, gid, c.ID, m.ID, teacher, "L", "aaaaaaaaaaa")
+	pub, bad, fid, pass := true, other.ID.String(), final.ID.String(), 80
+	_ = svc.UpdateCourse(ctx, gid, c.ID, teacher, CourseUpdate{Published: &pub})
+	if err := svc.UpdateCourse(ctx, gid, c.ID, teacher, CourseUpdate{FinalQuizID: &bad}); !errors.Is(err, errFinalQuiz) {
+		t.Fatalf("a quiz of another group: %v", err)
+	}
+	if err := svc.UpdateCourse(ctx, gid, c.ID, teacher, CourseUpdate{FinalQuizID: &fid, PassPercent: &pass}); err != nil {
+		t.Fatal(err)
+	}
+
+	v, _ := svc.GetCourse(ctx, gid, c.ID, ali)
+	if v.Final == nil || !v.Final.Locked || v.Final.PassPercent != 80 || v.Completed {
+		t.Fatalf("the final test waits for the lessons: %+v", v.Final)
+	}
+	if _, err := svc.IssueCertificate(ctx, gid, c.ID, ali); !errors.Is(err, errNotCompleted) {
+		t.Fatalf("no certificate before the course is done: %v", err)
+	}
+	_, _ = svc.ReportProgress(ctx, gid, c.ID, l.ID, ali, Progress{PositionSec: 1, DurationSec: 20})
+	clock = clock.Add(30 * time.Second)
+	_, _ = svc.ReportProgress(ctx, gid, c.ID, l.ID, ali, Progress{PositionSec: 20})
+
+	qz.attempts[ali] = []*domain.QuizAttempt{{Score: score(7), MaxScore: 10}, {MaxScore: 10}}
+	v, _ = svc.GetCourse(ctx, gid, c.ID, ali)
+	if v.Final.Locked || *v.Final.BestPercent != 70 || v.Final.Passed || v.Completed {
+		t.Fatalf("70%% is below the 80%% pass mark: %+v %v", v.Final, v.Completed)
+	}
+	qz.attempts[ali] = append(qz.attempts[ali], &domain.QuizAttempt{Score: score(9), MaxScore: 10})
+	v, _ = svc.GetCourse(ctx, gid, c.ID, ali)
+	if !v.Final.Passed || !v.Completed || v.Certificate != nil {
+		t.Fatalf("passed with 90%%: %+v", v)
+	}
+	if _, err := svc.IssueCertificate(ctx, gid, c.ID, teacher); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("the tutor doesn't get one: %v", err)
+	}
+	cert, err := svc.IssueCertificate(ctx, gid, c.ID, ali)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`^MAMU-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$`).MatchString(cert.Number) ||
+		cert.StudentName != "Ali Valiyev" || cert.TeacherName != "Karimov B." || cert.GroupName != "Ekskavator-1" {
+		t.Fatalf("certificate: %+v", cert)
+	}
+	again, _ := svc.IssueCertificate(ctx, gid, c.ID, ali)
+	if again.Number != cert.Number {
+		t.Fatal("asking again gives the same certificate")
+	}
+	v, _ = svc.GetCourse(ctx, gid, c.ID, ali)
+	if v.Certificate == nil || v.Certificate.Number != cert.Number {
+		t.Fatalf("the course shows the certificate: %+v", v.Certificate)
+	}
+	if found, _ := svc.CertificateByNumber(ctx, cert.Number); found == nil {
+		t.Fatal("found by number for the QR check")
+	}
+
+	pdf, err := CertificatePDF(cert, "https://api.mamu.education/api/v1/certificates/"+cert.Number)
+	if err != nil || !bytes.HasPrefix(pdf, []byte("%PDF-")) || len(pdf) < 10_000 {
+		t.Fatalf("a real PDF with the font: %v, %d bytes", err, len(pdf))
 	}
 }

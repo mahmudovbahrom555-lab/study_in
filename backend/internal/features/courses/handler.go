@@ -37,6 +37,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 			r.Post("/lessons/{lessonID}/checkpoints/{checkpointID}/answer", h.answer)
 			r.Post("/lessons/{lessonID}/files", h.attachFile)
 			r.Delete("/lessons/{lessonID}/files/{fileID}", h.detachFile)
+			r.Post("/certificate", h.issueCertificate)
 		})
 	})
 }
@@ -305,4 +306,21 @@ func (h *Handler) detachFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply(w, nil, h.svc.DetachFile(r.Context(), id[0], id[1], id[2], user(r), id[3]))
+}
+
+// POST .../courses/{courseID}/certificate — сертификат ученику, прошедшему
+// курс (повторно — тот же). В ответе номер и ссылка на PDF.
+func (h *Handler) issueCertificate(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID")
+	if !ok {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	c, err := h.svc.IssueCertificate(r.Context(), id[0], id[1], user(r))
+	if err != nil {
+		response.Error(w, err)
+		return
+	}
+	page := verifyURL(r, c.Number)
+	response.OK(w, map[string]any{"number": c.Number, "issued_at": c.IssuedAt, "url": page, "pdf_url": page + "/pdf"})
 }

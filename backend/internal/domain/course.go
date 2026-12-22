@@ -14,6 +14,9 @@ type Course struct {
 	Description string     `db:"description"`
 	PublishedAt *time.Time `db:"published_at"` // nil — черновик
 	CreatedAt   time.Time  `db:"created_at"`
+	// FinalQuizID — итоговый тест (обычный тест группы); nil — без него.
+	FinalQuizID *uuid.UUID `db:"final_quiz_id"`
+	PassPercent int        `db:"pass_percent"` // проходной балл итогового теста, %
 }
 
 // CourseModule — раздел курса; модули идут по Position.
@@ -58,4 +61,17 @@ type CheckpointOption struct {
 	Position     int       `db:"position"`
 	Body         string    `db:"body"`
 	IsCorrect    bool      `db:"is_correct"`
+}
+
+// Certificate — «теория пройдена»; имена — на момент выдачи.
+type Certificate struct {
+	ID          uuid.UUID `db:"id"`
+	Number      string    `db:"number"`
+	CourseID    uuid.UUID `db:"course_id"`
+	StudentID   uuid.UUID `db:"student_id"`
+	StudentName string    `db:"student_name"`
+	CourseTitle string    `db:"course_title"`
+	GroupName   string    `db:"group_name"`
+	TeacherName string    `db:"teacher_name"`
+	IssuedAt    time.Time `db:"issued_at"`
 }
