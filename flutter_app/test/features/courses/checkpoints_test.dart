@@ -42,7 +42,7 @@ class _FakeApi implements CoursesApi {
 
 void main() {
   test('the gate is the first question without a right answer', () {
-    final l = CourseLesson.fromJson({
+    final l = CourseLesson.fromJson(const {
       'id': 'l',
       'title': 'L',
       'youtube_id': 'x',
