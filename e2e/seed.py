@@ -67,6 +67,16 @@ def main():
     code = call("POST", "/student/parent-link-code", {"invite": False}, student)["code"]
     call("POST", "/parent/children/by-code", {"code": code}, parent)
 
+    # Курс с видео (флаг courses): короткое видео — урок проходится за 19 с.
+    courses = f"/groups/{group['id']}/courses"
+    course = call("POST", courses, {"title": "E2E Kurs"}, teacher)
+    for title, lesson, video in (("Kirish", "Xush kelibsiz", "jNQXAC9IVRw"),
+                                 ("1-keys", "Kabina", "dQw4w9WgXcQ")):
+        m = call("POST", f"{courses}/{course['id']}/modules", {"title": title}, teacher)
+        call("POST", f"{courses}/{course['id']}/modules/{m['id']}/lessons",
+             {"title": lesson, "youtube_url": f"https://youtu.be/{video}"}, teacher)
+    call("PATCH", f"{courses}/{course['id']}", {"published": True}, teacher)
+
     members = call("GET", f"/groups/{group['id']}/members", token=teacher) or []
     if len(members) != 1:
         sys.exit(f"student is not in the group: {members}")
