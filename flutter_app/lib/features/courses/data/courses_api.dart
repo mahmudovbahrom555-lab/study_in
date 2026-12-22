@@ -80,4 +80,61 @@ class CoursesApi {
     );
     return CourseLesson.fromJson(resp.data!['data'] as Map<String, dynamic>);
   }
+
+  String _checkpoints(String groupId, String courseId, String lessonId) =>
+      '${_courses(groupId)}/$courseId/lessons/$lessonId/checkpoints';
+
+  /// Вопросы урока тем же текстом, что вставлял репетитор.
+  Future<String> checkpointsText(
+    String groupId,
+    String courseId,
+    String lessonId,
+  ) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      _checkpoints(groupId, courseId, lessonId),
+    );
+    return (resp.data!['data'] as Map<String, dynamic>)['text'] as String? ??
+        '';
+  }
+
+  /// Разбор текста ([dryRun]) или замена всех вопросов урока.
+  Future<List<ParsedCheckpoint>> setCheckpoints(
+    String groupId,
+    String courseId,
+    String lessonId,
+    String text, {
+    required bool dryRun,
+  }) async {
+    final resp = await _dio.put<Map<String, dynamic>>(
+      _checkpoints(groupId, courseId, lessonId),
+      data: {'text': text, 'dry_run': dryRun},
+    );
+    return [
+      for (final c
+          in (resp.data!['data'] as Map<String, dynamic>)['checkpoints']
+                  as List<dynamic>? ??
+              const [])
+        ParsedCheckpoint.fromJson(c as Map<String, dynamic>),
+    ];
+  }
+
+  /// Ответ ученика на вопрос в видео; урок с прогрессом, если верно.
+  Future<({bool correct, CourseLesson? lesson})> answer(
+    String groupId,
+    String courseId,
+    String lessonId,
+    String checkpointId,
+    String optionId,
+  ) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '${_checkpoints(groupId, courseId, lessonId)}/$checkpointId/answer',
+      data: {'option_id': optionId},
+    );
+    final d = resp.data!['data'] as Map<String, dynamic>;
+    final l = d['lesson'] as Map<String, dynamic>?;
+    return (
+      correct: d['correct'] as bool? ?? false,
+      lesson: l == null ? null : CourseLesson.fromJson(l),
+    );
+  }
 }

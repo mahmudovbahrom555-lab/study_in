@@ -6,13 +6,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../../../core/localization/l10n.dart';
+import '../../../../core/network/error_message.dart';
 import '../../domain/course.dart';
 import '../../domain/watch_guard.dart';
 import '../courses_providers.dart';
 
 /// Видео-урок. Кнопки плеера — YouTube (полный экран, субтитры), но вперёд
 /// дальше досмотренного не пускает [WatchGuard]; сервер засчитывает так же.
-/// Плеер раз в 10 с, на паузе и в конце сообщает, где он.
+/// На минуте вопроса видео встаёт, под ним — вопрос; дальше — с верным
+/// ответом. Плеер раз в 10 с, на паузе и в конце сообщает, где он.
 class LessonPage extends ConsumerStatefulWidget {
   const LessonPage({
     super.key,
@@ -47,6 +49,15 @@ class _LessonPageState extends ConsumerState<LessonPage> {
   bool _playing = false;
   late bool _completed = widget.lesson.completed;
 
+  /// Урок с последнего ответа сервера: какие вопросы уже пройдены.
+  late CourseLesson _lesson = widget.lesson;
+
+  /// Вопрос, на котором стоит видео; null — смотрим.
+  LessonCheckpoint? _asking;
+  String? _picked;
+  bool _wrong = false;
+  bool _checking = false;
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +83,11 @@ class _LessonPageState extends ConsumerState<LessonPage> {
           _hint();
           return;
         }
+        final gate = _lesson.gate;
+        if (gate != null && sec >= gate.atSec) {
+          _stopAt(gate, sec);
+          return;
+        }
       }
       _position = sec;
     });
@@ -85,6 +101,72 @@ class _LessonPageState extends ConsumerState<LessonPage> {
     _timer = Timer.periodic(_reportEvery, (_) {
       if (_playing) unawaited(_report());
     });
+  }
+
+  /// Видео дошло до вопроса: встать на его минуте и спросить. Пока вопрос
+  /// открыт, видео дальше не пускаем, даже если нажали «играть».
+  void _stopAt(LessonCheckpoint gate, double sec) {
+    _position = gate.atSec.toDouble();
+    if (_asking?.id != gate.id) {
+      setState(() {
+        _asking = gate;
+        _picked = null;
+        _wrong = false;
+      });
+    } else if (sec <= gate.atSec + 1) {
+      return;
+    }
+    unawaited(_player.pauseVideo());
+    unawaited(
+      _player.seekTo(seconds: gate.atSec.toDouble(), allowSeekAhead: true),
+    );
+  }
+
+  Future<void> _check() async {
+    final cp = _asking, option = _picked;
+    if (cp == null || option == null) return;
+    setState(() => _checking = true);
+    try {
+      final r = await ref
+          .read(coursesApiProvider)
+          .answer(
+            widget.groupId,
+            widget.courseId,
+            widget.lesson.id,
+            cp.id,
+            option,
+          );
+      if (!mounted) return;
+      setState(() {
+        _wrong = !r.correct;
+        if (r.lesson case final l?) {
+          _lesson = l;
+          _completed = l.completed;
+        }
+        if (r.correct) _asking = null;
+      });
+      if (r.correct && !_completed) unawaited(_player.playVideo());
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  /// «Пересмотреть фрагмент»: с предыдущего вопроса (или с начала) до этого.
+  void _rewatch() {
+    final cp = _asking;
+    if (cp == null) return;
+    final from = _lesson.checkpoints
+        .where((c) => c.atSec < cp.atSec)
+        .fold(0, (a, c) => c.atSec > a ? c.atSec : a);
+    setState(() => _asking = null);
+    unawaited(_player.seekTo(seconds: from.toDouble(), allowSeekAhead: true));
+    unawaited(_player.playVideo());
   }
 
   DateTime _lastHint = DateTime(2000);
@@ -112,8 +194,11 @@ class _LessonPageState extends ConsumerState<LessonPage> {
             durationSec: duration,
           );
       _guard.serverWatched(r.watchedSec);
-      if (mounted && r.completed && !_completed) {
-        setState(() => _completed = true);
+      if (mounted) {
+        setState(() {
+          _lesson = r;
+          _completed = r.completed;
+        });
       }
     } catch (_) {
       // Сеть пропала — засчитаем со следующим отчётом: сервер принимает
@@ -171,6 +256,21 @@ class _LessonPageState extends ConsumerState<LessonPage> {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
+                if (_asking case final cp?) ...[
+                  _Question(
+                    checkpoint: cp,
+                    picked: _picked,
+                    wrong: _wrong,
+                    busy: _checking,
+                    onPick: (id) => setState(() {
+                      _picked = id;
+                      _wrong = false;
+                    }),
+                    onCheck: _check,
+                    onRewatch: _rewatch,
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 if (!widget.isOwner && !_completed)
                   Semantics(
                     container: true,
@@ -208,6 +308,90 @@ class _LessonPageState extends ConsumerState<LessonPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Вопрос под остановленным видео.
+class _Question extends StatelessWidget {
+  const _Question({
+    required this.checkpoint,
+    required this.picked,
+    required this.wrong,
+    required this.busy,
+    required this.onPick,
+    required this.onCheck,
+    required this.onRewatch,
+  });
+
+  final LessonCheckpoint checkpoint;
+  final String? picked;
+  final bool wrong;
+  final bool busy;
+  final ValueChanged<String> onPick;
+  final VoidCallback onCheck;
+  final VoidCallback onRewatch;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Semantics(
+      container: true,
+      identifier: 'lesson.question',
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(checkpoint.body, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              for (final o in checkpoint.options)
+                Semantics(
+                  container: true,
+                  identifier: 'lesson.option',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      picked == o.id
+                          ? LucideIcons.circleCheck
+                          : LucideIcons.circle,
+                      color: picked == o.id ? theme.colorScheme.primary : null,
+                    ),
+                    title: Text(o.body),
+                    onTap: busy ? null : () => onPick(o.id),
+                  ),
+                ),
+              if (wrong) ...[
+                Text(
+                  l10n.lessonWrong,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                const SizedBox(height: 8),
+                Semantics(
+                  container: true,
+                  identifier: 'lesson.rewatch',
+                  child: OutlinedButton.icon(
+                    icon: const Icon(LucideIcons.rotateCcw, size: 18),
+                    label: Text(l10n.lessonRewatch),
+                    onPressed: onRewatch,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              Semantics(
+                container: true,
+                identifier: 'lesson.check',
+                child: FilledButton(
+                  onPressed: picked == null || busy ? null : onCheck,
+                  child: Text(l10n.quizImportCheck),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
