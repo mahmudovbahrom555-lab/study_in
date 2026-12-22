@@ -70,11 +70,15 @@ def main():
     # Курс с видео (флаг courses): короткое видео — урок проходится за 19 с.
     courses = f"/groups/{group['id']}/courses"
     course = call("POST", courses, {"title": "E2E Kurs"}, teacher)
+    lessons = []
     for title, lesson, video in (("Kirish", "Xush kelibsiz", "jNQXAC9IVRw"),
                                  ("1-keys", "Kabina", "dQw4w9WgXcQ")):
         m = call("POST", f"{courses}/{course['id']}/modules", {"title": title}, teacher)
-        call("POST", f"{courses}/{course['id']}/modules/{m['id']}/lessons",
-             {"title": lesson, "youtube_url": f"https://youtu.be/{video}"}, teacher)
+        lessons.append(call("POST", f"{courses}/{course['id']}/modules/{m['id']}/lessons",
+                            {"title": lesson, "youtube_url": f"https://youtu.be/{video}"}, teacher))
+    # Вопрос внутри видео на 8-й секунде (в кадре слоны).
+    call("PUT", f"{courses}/{course['id']}/lessons/{lessons[0]['id']}/checkpoints",
+         {"text": "00:08 Qaysi hayvon?\na) Sher\nb) *Fil"}, teacher)
     call("PATCH", f"{courses}/{course['id']}", {"published": True}, teacher)
 
     members = call("GET", f"/groups/{group['id']}/members", token=teacher) or []

@@ -629,5 +629,16 @@
   "lessonNoSkip": "Перематывать вперёд нельзя — только назад.",
   "lessonDone": "Урок пройден",
   "lessonNext": "Следующий урок",
-  "backToCourse": "К курсу"
+  "backToCourse": "К курсу",
+  "checkpointsTitle": "Вопросы в видео",
+  "checkpointsHint": "Каждый вопрос начинается с минуты видео: «02:15 Вопрос?», ниже варианты, верный отмечен *. На этой минуте видео остановится — дальше только с верным ответом.",
+  "checkpointsSaved": "Сохранено вопросов: {count}",
+  "@checkpointsSaved": {"placeholders": {"count": {"type": "int"}}},
+  "checkpointCount": "{count, plural, one{{count} вопрос} few{{count} вопроса} many{{count} вопросов} other{{count} вопроса}}",
+  "@checkpointCount": {"placeholders": {"count": {"type": "int"}}},
+  "checkpointNoTime": "Нет минуты: начните вопрос с «02:15»",
+  "checkpointNotOne": "Нужен ровно один верный вариант — отметьте его *",
+  "checkpointPastEnd": "Минута позже конца видео",
+  "lessonWrong": "Неверно — попробуйте ещё раз",
+  "lessonRewatch": "Пересмотреть фрагмент"
 }

@@ -35,6 +35,9 @@ CourseDetail _course({required bool student}) => CourseDetail(
           youtubeId: 'x',
           durationSec: 125,
           completed: student,
+          checkpoints: const [
+            LessonCheckpoint(id: 'q', atSec: 30, body: 'Q', options: []),
+          ],
         ),
       ],
     ),
@@ -74,7 +77,7 @@ void main() {
       expect(find.text('Пройдено 1 из 2'), findsOneWidget);
       expect(find.text('Модуль 1: Kirish'), findsOneWidget);
       expect(find.text('Модуль 2: Xavfsizlik'), findsOneWidget);
-      expect(find.text('2:05'), findsOneWidget);
+      expect(find.text('2:05 · 1 вопрос'), findsOneWidget);
       expect(find.text('Добавить урок'), findsNothing);
       await tester.tap(find.text('Kabina'));
       await tester.pump();
@@ -88,6 +91,7 @@ void main() {
     expect(find.text('Добавить модуль'), findsOneWidget);
     expect(find.text('Добавить урок'), findsNWidgets(2));
     expect(find.text('2 урока'), findsOneWidget);
+    expect(find.byTooltip('Вопросы в видео'), findsNWidgets(2));
     await tester.tap(find.byTooltip('Удалить').first);
     await tester.pumpAndSettle();
     expect(find.textContaining('удалится прогресс учеников'), findsOneWidget);

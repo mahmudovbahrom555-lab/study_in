@@ -606,5 +606,16 @@
   "lessonNoSkip": "Oldinga o‘tkazib bo‘lmaydi — faqat orqaga.",
   "lessonDone": "Dars o‘tildi",
   "lessonNext": "Keyingi dars",
-  "backToCourse": "Kursga qaytish"
+  "backToCourse": "Kursga qaytish",
+  "checkpointsTitle": "Videodagi savollar",
+  "checkpointsHint": "Har bir savol video daqiqasi bilan boshlanadi: «02:15 Savol?», pastda variantlar, to‘g‘risi * bilan belgilanadi. Shu daqiqada video to‘xtaydi — davomi faqat to‘g‘ri javobdan keyin.",
+  "checkpointsSaved": "Saqlangan savollar: {count}",
+  "@checkpointsSaved": {"placeholders": {"count": {"type": "int"}}},
+  "checkpointCount": "{count} ta savol",
+  "@checkpointCount": {"placeholders": {"count": {"type": "int"}}},
+  "checkpointNoTime": "Daqiqa yo‘q: savolni «02:15» bilan boshlang",
+  "checkpointNotOne": "Bitta to‘g‘ri variant kerak — uni * bilan belgilang",
+  "checkpointPastEnd": "Daqiqa video tugaganidan keyin",
+  "lessonWrong": "Noto‘g‘ri — yana urinib ko‘ring",
+  "lessonRewatch": "Qismni qayta ko‘rish"
 }

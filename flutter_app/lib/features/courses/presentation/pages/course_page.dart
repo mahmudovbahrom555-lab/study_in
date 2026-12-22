@@ -8,6 +8,7 @@ import '../../../../core/widgets/error_view.dart';
 import '../../domain/course.dart';
 import '../courses_providers.dart';
 import '../text_dialog.dart';
+import 'checkpoints_page.dart';
 import 'lesson_page.dart';
 
 /// Оглавление курса (как «Mundarija»): модули по порядку, уроки с отметкой
@@ -171,6 +172,18 @@ class CoursePage extends ConsumerWidget {
                     () => api.deleteModule(groupId, courseId, m.id),
                   );
                 },
+                onQuestions: (l) async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CheckpointsPage(
+                        groupId: groupId,
+                        courseId: courseId,
+                        lesson: l,
+                      ),
+                    ),
+                  );
+                  ref.invalidate(courseProvider(_key));
+                },
                 onDeleteLesson: (l) async {
                   if (!await confirmDelete(context, l.title)) return;
                   if (!context.mounted) return;
@@ -220,6 +233,7 @@ class _ModuleCard extends StatelessWidget {
     required this.onOpen,
     required this.onAddLesson,
     required this.onDeleteModule,
+    required this.onQuestions,
     required this.onDeleteLesson,
   });
 
@@ -229,6 +243,7 @@ class _ModuleCard extends StatelessWidget {
   final void Function(CourseLesson) onOpen;
   final VoidCallback onAddLesson;
   final VoidCallback onDeleteModule;
+  final void Function(CourseLesson) onQuestions;
   final void Function(CourseLesson) onDeleteLesson;
 
   @override
@@ -270,14 +285,29 @@ class _ModuleCard extends StatelessWidget {
                     color: l.completed ? Colors.green : null,
                   ),
                   title: Text(l.title),
-                  subtitle: l.durationSec > 0
-                      ? Text(formatClock(l.durationSec))
-                      : null,
+                  subtitle: _lessonInfo(l10n, l),
                   trailing: isOwner
-                      ? IconButton(
-                          tooltip: l10n.delete,
-                          icon: const Icon(LucideIcons.x, size: 20),
-                          onPressed: () => onDeleteLesson(l),
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Semantics(
+                              container: true,
+                              identifier: 'course.questions',
+                              child: IconButton(
+                                tooltip: l10n.checkpointsTitle,
+                                icon: const Icon(
+                                  LucideIcons.messageCircleQuestion,
+                                  size: 20,
+                                ),
+                                onPressed: () => onQuestions(l),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: l10n.delete,
+                              icon: const Icon(LucideIcons.x, size: 20),
+                              onPressed: () => onDeleteLesson(l),
+                            ),
+                          ],
                         )
                       : null,
                   onTap: () => onOpen(l),
@@ -301,6 +331,15 @@ class _ModuleCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// «2:05 · 3 вопроса»: длина видео (если известна) и вопросы в нём.
+Widget? _lessonInfo(AppLocalizations l10n, CourseLesson l) {
+  final parts = [
+    if (l.durationSec > 0) formatClock(l.durationSec),
+    if (l.checkpoints.isNotEmpty) l10n.checkpointCount(l.checkpoints.length),
+  ];
+  return parts.isEmpty ? null : Text(parts.join(' · '));
 }
 
 /// 125 → «2:05»; час и больше — «1:02:05».

@@ -40,6 +40,7 @@ class CourseLesson {
     this.watchedSec = 0,
     this.completed = false,
     this.locked = false,
+    this.checkpoints = const [],
   });
 
   factory CourseLesson.fromJson(Map<String, dynamic> j) => CourseLesson(
@@ -50,6 +51,10 @@ class CourseLesson {
     watchedSec: j['watched_sec'] as int? ?? 0,
     completed: j['completed'] as bool? ?? false,
     locked: j['locked'] as bool? ?? false,
+    checkpoints: [
+      for (final c in j['checkpoints'] as List<dynamic>? ?? const [])
+        LessonCheckpoint.fromJson(c as Map<String, dynamic>),
+    ],
   );
 
   final String id;
@@ -59,6 +64,77 @@ class CourseLesson {
   final int watchedSec; // досмотрено без перемотки вперёд
   final bool completed;
   final bool locked; // предыдущие уроки не пройдены
+
+  /// Вопросы внутри видео по минутам (без отметки верного варианта).
+  final List<LessonCheckpoint> checkpoints;
+
+  /// Первый вопрос без верного ответа: дальше него видео не идёт.
+  LessonCheckpoint? get gate => checkpoints.where((c) => !c.passed).firstOrNull;
+}
+
+/// Вопрос на минуте [atSec] видео-урока.
+@immutable
+class LessonCheckpoint {
+  const LessonCheckpoint({
+    required this.id,
+    required this.atSec,
+    required this.body,
+    required this.options,
+    this.passed = false,
+  });
+
+  factory LessonCheckpoint.fromJson(Map<String, dynamic> j) => LessonCheckpoint(
+    id: j['id'] as String,
+    atSec: j['at_sec'] as int? ?? 0,
+    body: j['body'] as String? ?? '',
+    options: [
+      for (final o in j['options'] as List<dynamic>? ?? const [])
+        (
+          id: (o as Map<String, dynamic>)['id'] as String,
+          body: o['body'] as String? ?? '',
+        ),
+    ],
+    passed: j['passed'] as bool? ?? false,
+  );
+
+  final String id;
+  final int atSec;
+  final String body;
+  final List<({String id, String body})> options;
+  final bool passed;
+}
+
+/// Вопрос из текста репетитора (предпросмотр перед сохранением).
+@immutable
+class ParsedCheckpoint {
+  const ParsedCheckpoint({
+    required this.atSec,
+    required this.body,
+    required this.options,
+    required this.problems,
+  });
+
+  factory ParsedCheckpoint.fromJson(Map<String, dynamic> j) => ParsedCheckpoint(
+    atSec: j['at_sec'] as int? ?? 0,
+    body: j['body'] as String? ?? '',
+    options: [
+      for (final o in j['options'] as List<dynamic>? ?? const [])
+        (
+          body: (o as Map<String, dynamic>)['body'] as String? ?? '',
+          correct: o['is_correct'] as bool? ?? false,
+        ),
+    ],
+    problems: [
+      for (final p in j['problems'] as List<dynamic>? ?? const []) p as String,
+    ],
+  );
+
+  final int atSec;
+  final String body;
+  final List<({String body, bool correct})> options;
+
+  /// no_time, not_one, past_end.
+  final List<String> problems;
 }
 
 @immutable

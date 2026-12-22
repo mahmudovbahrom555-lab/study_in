@@ -1,6 +1,7 @@
 # Только локально (нужен настоящий YouTube; в CI видео не доигрывает):
 #   e2e/run.sh flows/local/courses_video.yaml
-# Первый урок (видео 19 с) досмотрен — сервер засчитал, «Следующий урок».
+# Первый урок (видео 19 с): на 8-й секунде видео встаёт с вопросом; неверный
+# ответ — «Пересмотреть фрагмент», верный — видео дальше, урок засчитан.
 appId: uz.mamulearn.app
 env:
   PHONE: ${STUDENT_PHONE}
@@ -21,6 +22,21 @@ env:
     timeout: 30000
 - tapOn:
     point: "50%,22%"
+- extendedWaitUntil:
+    visible:
+      id: lesson.question
+    timeout: 60000
+- takeScreenshot: courses_question
+- tapOn: "Sher"
+- tapOn:
+    id: lesson.check
+- extendedWaitUntil:
+    visible:
+      id: lesson.rewatch
+    timeout: 15000
+- tapOn: "Fil"
+- tapOn:
+    id: lesson.check
 # Кнопка появляется, когда сервер засчитал урок (текст рядом с видео
 # Maestro читает ненадёжно — ждём по метке).
 - extendedWaitUntil:
