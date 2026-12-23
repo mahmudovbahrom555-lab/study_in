@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -43,6 +45,21 @@ class CoursePage extends ConsumerWidget {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
     }
     ref.invalidate(courseProvider(_key));
+  }
+
+  Future<void> _addModule(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final v = await askText(
+      context,
+      title: l10n.courseAddModule,
+      fields: [l10n.courseModuleTitle],
+    );
+    if (v == null || !context.mounted) return;
+    await _edit(
+      context,
+      ref,
+      () => ref.read(coursesApiProvider).addModule(groupId, courseId, v[0]),
+    );
   }
 
   Future<void> _openLesson(
@@ -138,10 +155,41 @@ class CoursePage extends ConsumerWidget {
               Text(c.description),
               const SizedBox(height: 12),
             ],
-            if (isOwner)
+            if (isOwner && c.published)
               Text(
-                c.published ? l10n.courseLessons(c.total) : l10n.courseDraft,
+                l10n.courseLessons(c.total),
                 style: Theme.of(context).textTheme.labelLarge,
+              )
+            else if (isOwner)
+              // Без опубликования ученики курса не видят — главное действие на виду.
+              Card(
+                color: Colors.amber.withValues(alpha: 0.15),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(l10n.courseDraft),
+                      if (c.total == 0) Text(l10n.courseNeedLesson),
+                      const SizedBox(height: 8),
+                      Semantics(
+                        container: true,
+                        identifier: 'course.publish',
+                        child: FilledButton(
+                          onPressed: c.total == 0
+                              ? null
+                              : () => _edit(
+                                  context,
+                                  ref,
+                                  () =>
+                                      api.setPublished(groupId, courseId, true),
+                                ),
+                          child: Text(l10n.quizPublish),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               )
             else ...[
               Text(l10n.courseProgress(c.done, c.total)),
@@ -150,11 +198,17 @@ class CoursePage extends ConsumerWidget {
                 value: c.total == 0 ? 0 : c.done / c.total,
               ),
             ],
-            if (isOwner && c.modules.isEmpty)
+            if (isOwner && c.modules.isEmpty) ...[
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Text(l10n.courseEmptyTeacher),
               ),
+              FilledButton.icon(
+                icon: const Icon(LucideIcons.plus),
+                label: Text(l10n.courseAddModule),
+                onPressed: () => _addModule(context, ref),
+              ),
+            ],
             const SizedBox(height: 12),
             for (final (i, m) in c.modules.indexed)
               _ModuleCard(
@@ -163,10 +217,15 @@ class CoursePage extends ConsumerWidget {
                 isOwner: isOwner,
                 onOpen: (l) => _openLesson(context, ref, c, l),
                 onAddLesson: () async {
+                  // Ссылку обычно только что скопировали в YouTube.
+                  final copied = await _copiedYoutubeLink();
+                  if (!context.mounted) return;
                   final v = await askText(
                     context,
                     title: l10n.courseAddLesson,
                     fields: [l10n.courseLessonTitle, l10n.courseYoutubeLink],
+                    initial: [null, copied],
+                    helpers: [null, l10n.courseYoutubeHelp],
                   );
                   if (v == null || !context.mounted) return;
                   await _edit(
@@ -218,7 +277,7 @@ class CoursePage extends ConsumerWidget {
               isOwner: isOwner,
               onChanged: () => ref.invalidate(courseProvider(_key)),
             ),
-            if (isOwner) ...[
+            if (isOwner && c.modules.isNotEmpty) ...[
               const SizedBox(height: 8),
               Semantics(
                 container: true,
@@ -226,19 +285,7 @@ class CoursePage extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   icon: const Icon(LucideIcons.plus),
                   label: Text(l10n.courseAddModule),
-                  onPressed: () async {
-                    final v = await askText(
-                      context,
-                      title: l10n.courseAddModule,
-                      fields: [l10n.courseModuleTitle],
-                    );
-                    if (v == null || !context.mounted) return;
-                    await _edit(
-                      context,
-                      ref,
-                      () => api.addModule(groupId, courseId, v[0]),
-                    );
-                  },
+                  onPressed: () => _addModule(context, ref),
                 ),
               ),
             ],
@@ -372,4 +419,12 @@ String formatClock(int seconds) {
   final m = (seconds % 3600) ~/ 60;
   final s = (seconds % 60).toString().padLeft(2, '0');
   return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$s' : '$m:$s';
+}
+
+/// Ссылка на YouTube из буфера обмена, если её только что скопировали.
+/// В браузере буфер не читаем: Safari спрашивает разрешение — это путает.
+Future<String?> _copiedYoutubeLink() async {
+  if (kIsWeb) return null;
+  final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
+  return text != null && RegExp(r'youtu\.?be').hasMatch(text) ? text : null;
 }

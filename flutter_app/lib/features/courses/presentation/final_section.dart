@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,11 +88,26 @@ class _FinalSectionState extends ConsumerState<FinalSection> {
     final l10n = context.l10n;
     final f = widget.course.finalTest;
     if (widget.isOwner) {
+      final draft = f != null && !f.published;
       return Card(
         child: ListTile(
           leading: const Icon(LucideIcons.trophy),
           title: Text(f == null ? l10n.finalNone : l10n.finalTitle(f.title)),
-          subtitle: f == null ? null : Text(l10n.finalPassMark(f.passPercent)),
+          // Неопубликованный тест ученики не увидят — сказать прямо и вести к нему.
+          subtitle: f == null
+              ? null
+              : Text(
+                  draft ? l10n.finalDraft : l10n.finalPassMark(f.passPercent),
+                  style: draft
+                      ? TextStyle(color: Theme.of(context).colorScheme.error)
+                      : null,
+                ),
+          onTap: f == null
+              ? _pickFinal
+              : () async {
+                  await context.push(Routes.quiz(widget.groupId, f.quizId));
+                  widget.onChanged();
+                },
           trailing: Semantics(
             container: true,
             identifier: 'course.final',
@@ -168,7 +185,8 @@ class _FinalSectionState extends ConsumerState<FinalSection> {
   }
 }
 
-/// Репетитор выбирает итоговый тест (опубликованный тест группы) и балл.
+/// Репетитор выбирает итоговый тест (тест группы; черновик помечен) или
+/// создаёт новый, и проходной балл.
 class _FinalDialog extends ConsumerStatefulWidget {
   const _FinalDialog({required this.groupId, required this.course});
 
@@ -198,6 +216,37 @@ class _FinalDialogState extends ConsumerState<_FinalDialog> {
   int? get _pass {
     final p = int.tryParse(_percent.text);
     return p != null && p >= 1 && p <= 100 ? p : null;
+  }
+
+  /// Новый тест сразу становится итоговым и открывается — вставить
+  /// вопросы (или ИИ) и опубликовать там же.
+  Future<void> _create() async {
+    final router = GoRouter.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final quiz = await ref
+          .read(quizzesRepositoryProvider(widget.groupId))
+          .createQuiz(
+            groupId: widget.groupId,
+            title: context.l10n.finalTitle(widget.course.title),
+            maxAttempts: 3,
+          );
+      await ref
+          .read(coursesApiProvider)
+          .setFinal(
+            widget.groupId,
+            widget.course.id,
+            quizId: quiz.id,
+            passPercent: _pass ?? 70,
+          );
+      navigator.pop(true);
+      unawaited(router.push(Routes.quiz(widget.groupId, quiz.id)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _save() async {
@@ -236,7 +285,7 @@ class _FinalDialogState extends ConsumerState<_FinalDialog> {
                 child: Center(child: CircularProgressIndicator()),
               );
             }
-            final published = snap.data!.where((q) => q.isPublished).toList();
+            final quizzes = snap.data!;
             return RadioGroup<String>(
               groupValue: _quizId,
               onChanged: (v) => setState(() => _quizId = v ?? ''),
@@ -244,13 +293,22 @@ class _FinalDialogState extends ConsumerState<_FinalDialog> {
                 shrinkWrap: true,
                 children: [
                   RadioListTile<String>(value: '', title: Text(l10n.finalNone)),
-                  for (final q in published)
-                    RadioListTile<String>(value: q.id, title: Text(q.title)),
-                  if (published.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(l10n.finalNoQuizzes),
+                  for (final q in quizzes)
+                    RadioListTile<String>(
+                      value: q.id,
+                      title: Text(q.title),
+                      subtitle: q.isPublished
+                          ? null
+                          : Text(l10n.courseDraftShort),
                     ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      icon: const Icon(LucideIcons.plus, size: 18),
+                      label: Text(l10n.finalCreate),
+                      onPressed: _busy ? null : _create,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _percent,

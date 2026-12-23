@@ -33,6 +33,7 @@ type FinalView struct {
 	QuizID      uuid.UUID `json:"quiz_id"`
 	Title       string    `json:"title"`
 	PassPercent int       `json:"pass_percent"`
+	Published   bool      `json:"published"`              // нет — ученики тест не увидят
 	BestPercent *int      `json:"best_percent,omitempty"` // лучшая законченная попытка ученика
 	Passed      bool      `json:"passed"`
 	Locked      bool      `json:"locked"` // уроки ещё не пройдены
@@ -86,7 +87,7 @@ func (s *Service) final(ctx context.Context, c *domain.Course, owner bool, userI
 	if err != nil || q == nil {
 		return nil, err
 	}
-	f := &FinalView{QuizID: q.ID, Title: q.Title, PassPercent: c.PassPercent}
+	f := &FinalView{QuizID: q.ID, Title: q.Title, PassPercent: c.PassPercent, Published: q.IsPublished}
 	if owner {
 		return f, nil
 	}
