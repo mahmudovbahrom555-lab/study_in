@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Значок приложения со скруглёнными углами (brand/app-icon/app-icon.svg).
+     Тот же рисует LaunchLogo во Flutter: экран запуска сменяется без мигания. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M224,0H800A224,224 0,0 1,1024 224V800A224,224 0,0 1,800 1024H224A224,224 0,0 1,0 800V224A224,224 0,0 1,224 0Z" />
+    <group
+        android:pivotX="32.5"
+        android:pivotY="32"
+        android:scaleX="11.5"
+        android:scaleY="11.5"
+        android:translateX="479.5"
+        android:translateY="480">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M30,56C30,34 40,14 58,8C60,30 50,50 30,56Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M26,56C10,54 4,40 6,26C20,30 28,42 26,56Z" />
+    </group>
+</vector>

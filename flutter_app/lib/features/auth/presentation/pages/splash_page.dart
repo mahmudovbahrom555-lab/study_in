@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/widgets/brand_mark.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../providers/auth_provider.dart';
 
@@ -67,7 +68,8 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     return Scaffold(
       body: !auth.isLoading && auth.error != null
           ? ErrorView(message: auth.error, onRetry: _init)
-          : const Center(child: CircularProgressIndicator()),
+          // Тот же значок, что на системном экране запуска, на том же месте.
+          : const Center(child: LaunchLogo()),
     );
   }
 }

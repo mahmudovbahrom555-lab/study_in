@@ -31,8 +31,36 @@
 
   <title>MaMu Learn</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Значок, пока грузится приложение (несколько секунд при первом входе):
+       тот же, что рисует SplashPage, там же. Ждать дольше 0,7 с — листья
+       качаются. Убираем по первому кадру Flutter. -->
+  <style>
+    body { margin: 0; background: #F7F9FC; }
+    #launch { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #launch svg { width: 96px; height: 96px; }
+    #launch path.leaf { transform-box: fill-box; animation: sway 1.6s ease-in-out 0.7s infinite; }
+    /* Основание листа — угол его рамки: правый снизу слева, левый снизу справа. */
+    #launch path.right { transform-origin: 0% 100%; }
+    #launch path.left { transform-origin: 100% 100%; animation-name: sway-left; }
+    @keyframes sway { 25% { transform: rotate(6deg); } 75% { transform: rotate(-6deg); } }
+    @keyframes sway-left { 25% { transform: rotate(3.6deg); } 75% { transform: rotate(-3.6deg); } }
+    @media (prefers-color-scheme: dark) { body { background: #11131B; } }
+    @media (prefers-reduced-motion: reduce) { #launch path.leaf { animation: none; } }
+  </style>
 </head>
 <body>
+  <div id="launch" role="img" aria-label="MaMu Learn">
+    <svg viewBox="0 0 1024 1024" aria-hidden="true">
+      <rect width="1024" height="1024" rx="224" fill="#2563EB"/>
+      <g fill="#FFFFFF" transform="translate(512 512) scale(11.5) translate(-32.5 -32)">
+        <path class="leaf right" d="M30 56C30 34 40 14 58 8C60 30 50 50 30 56Z"/>
+        <path class="leaf left" d="M26 56C10 54 4 40 6 26C20 30 28 42 26 56Z"/>
+      </g>
+    </svg>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', () => document.getElementById('launch').remove(), { once: true });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
