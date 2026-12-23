@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -69,7 +72,40 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       body: !auth.isLoading && auth.error != null
           ? ErrorView(message: auth.error, onRetry: _init)
           // Тот же значок, что на системном экране запуска, на том же месте.
-          : const Center(child: LaunchLogo()),
+          : AnnotatedRegion(
+              value: _launchBars(context),
+              child: Center(
+                child: Transform.translate(
+                  offset: _toScreenCenter(context),
+                  child: const LaunchLogo(),
+                ),
+              ),
+            ),
     );
   }
 }
+
+/// Android до 15 не пускает приложение под нижнюю системную панель, и
+/// середина окна выше середины экрана, где система рисовала свой значок
+/// (на эмуляторе Android 14 — на 12dp). Сдвигаем на половину разницы, чтобы
+/// значок не прыгал. Окно на весь экран (Android 15+) — сдвига нет.
+Offset _toScreenCenter(BuildContext context) {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+    return Offset.zero;
+  }
+  final view = View.of(context);
+  final screen = view.display.size;
+  final window = view.physicalSize;
+  return Offset(
+        math.max(0, screen.width - window.width),
+        math.max(0, screen.height - window.height),
+      ) /
+      (2 * view.devicePixelRatio);
+}
+
+/// Прозрачная строка состояния, как на системном экране запуска: без
+/// серой подложки, которая иначе мелькает при старте.
+SystemUiOverlayStyle _launchBars(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent)
+    : SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent);
