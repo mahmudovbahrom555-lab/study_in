@@ -57,13 +57,20 @@ func (s *Service) UnregisterDevice(ctx context.Context, token string) error {
 
 // Send creates an in-app notification and enqueues a push to all user devices.
 func (s *Service) Send(ctx context.Context, userID uuid.UUID, title, body string, data any) error {
+	return s.send(ctx, userID, title, body, data, data)
+}
+
+// send: stored — что сохраняется в базе (у Notify там ещё вид события и его
+// данные, чтобы при показе собрать текст на текущем языке); push — что уходит
+// в push: только ссылки для перехода.
+func (s *Service) send(ctx context.Context, userID uuid.UUID, title, body string, stored, push any) error {
 	n := &domain.Notification{
 		UserID: userID,
 		Title:  title,
 		Body:   body,
 		Data:   "{}",
 	}
-	if raw, err := json.Marshal(data); err == nil && string(raw) != "null" {
+	if raw, err := json.Marshal(stored); err == nil && string(raw) != "null" {
 		n.Data = string(raw)
 	}
 	if err := s.repo.Create(ctx, n); err != nil {
@@ -75,7 +82,7 @@ func (s *Service) Send(ctx context.Context, userID uuid.UUID, title, body string
 		return fmt.Errorf("list device tokens: %w", err)
 	}
 	for _, tok := range tokens {
-		_ = s.enqueue.EnqueuePush(ctx, tok, title, body, data)
+		_ = s.enqueue.EnqueuePush(ctx, tok, title, body, push)
 	}
 	s.toTelegram(ctx, userID, title, body)
 	return nil
@@ -89,10 +96,7 @@ func (s *Service) Notify(ctx context.Context, userID uuid.UUID, kind string, par
 	if err != nil {
 		return err
 	}
-	if kind == string(KindChildAbsent) {
-		params["status"] = StatusWord(params["status"], string(lang))
-	}
-	title, body, ok := render(Kind(kind), string(lang), params)
+	title, body, ok := localized(Kind(kind), string(lang), params)
 	if !ok {
 		return fmt.Errorf("notifications: unknown kind %q", kind)
 	}
@@ -104,7 +108,28 @@ func (s *Service) Notify(ctx context.Context, userID uuid.UUID, kind string, par
 			data[k] = v
 		}
 	}
-	return s.Send(ctx, userID, title, body, data)
+	stored := map[string]any{paramsKey: params}
+	for k, v := range data {
+		stored[k] = v
+	}
+	return s.send(ctx, userID, title, body, stored, data)
+}
+
+// paramsKey — данные события в data уведомления: по ним при показе текст
+// собирается на текущем языке получателя (сменил язык — перевелись и старые).
+const paramsKey = "params"
+
+// localized — текст события на языке lang; params не меняется.
+func localized(kind Kind, lang string, params map[string]string) (string, string, bool) {
+	if kind == KindChildAbsent {
+		p := make(map[string]string, len(params))
+		for k, v := range params {
+			p[k] = v
+		}
+		p["status"] = StatusWord(params["status"], lang)
+		params = p
+	}
+	return render(kind, lang, params)
 }
 
 // toTelegram отправляет в фоне: медленный Telegram не задерживает запрос.
@@ -129,7 +154,42 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID) ([]*domain.Notific
 	if err != nil {
 		return nil, fmt.Errorf("list notifications: %w", err)
 	}
+	lang, _, err := s.repo.Contact(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	for _, n := range ns {
+		relocalize(n, string(lang))
+	}
 	return ns, nil
+}
+
+// relocalize собирает текст уведомления на текущем языке, если в нём есть
+// данные события (уведомления до 2026-12-23 их не хранят — остаются как были),
+// и убирает эти данные из ответа: приложению нужны только ссылки.
+func relocalize(n *domain.Notification, lang string) {
+	var data map[string]any
+	if json.Unmarshal([]byte(n.Data), &data) != nil {
+		return
+	}
+	raw, ok := data[paramsKey].(map[string]any)
+	if !ok {
+		return
+	}
+	params := make(map[string]string, len(raw))
+	for k, v := range raw {
+		if s, ok := v.(string); ok {
+			params[k] = s
+		}
+	}
+	kind, _ := data["type"].(string)
+	if title, body, ok := localized(Kind(kind), lang, params); ok {
+		n.Title, n.Body = title, body
+	}
+	delete(data, paramsKey)
+	if b, err := json.Marshal(data); err == nil {
+		n.Data = string(b)
+	}
 }
 
 // MarkRead marks a single notification as read.
