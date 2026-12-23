@@ -16,12 +16,16 @@ import (
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
 type mockRepo struct {
+	lang          domain.Language // язык получателя; пусто — русский
 	notifications []*domain.Notification
 	tokens        map[string][]string // userID → tokens
 }
 
 func (r *mockRepo) Contact(_ context.Context, _ uuid.UUID) (domain.Language, *string, error) {
 	phone := "+998901112233"
+	if r.lang != "" {
+		return r.lang, &phone, nil
+	}
 	return domain.LanguageRu, &phone, nil
 }
 
@@ -150,9 +154,11 @@ func TestNotify_KeepsLinksInDataNotInText(t *testing.T) {
 	if strings.Contains(n.Body, groupID.String()) || strings.Contains(n.Title, assignmentID.String()) {
 		t.Errorf("ids leaked into text: %q / %q", n.Title, n.Body)
 	}
+	// Приложение получает только ссылки (данные события остаются на сервере).
+	listed, _ := svc.List(context.Background(), userID)
 	var got map[string]string
-	if err := json.Unmarshal([]byte(n.Data), &got); err != nil {
-		t.Fatalf("data %q: %v", n.Data, err)
+	if err := json.Unmarshal([]byte(listed[0].Data), &got); err != nil {
+		t.Fatalf("data %q: %v", listed[0].Data, err)
 	}
 	want := map[string]string{"type": "homework_graded", "group_id": groupID.String(), "assignment_id": assignmentID.String()}
 	if len(got) != len(want) || got["group_id"] != want["group_id"] ||
@@ -230,5 +236,38 @@ func TestUnregisterDevice(t *testing.T) {
 	tokens, _ := repo.ListDeviceTokens(context.Background(), userID)
 	if len(tokens) != 0 {
 		t.Fatalf("expected 0 tokens after unregister, got %d", len(tokens))
+	}
+}
+
+// Сменил язык — старые уведомления показываются на новом (до исправления
+// текст навсегда оставался на языке в момент отправки).
+func TestList_TextInTheCurrentLanguage(t *testing.T) {
+	repo := newMockRepo()
+	svc := notifications.NewService(repo, &mockEnqueuer{})
+	userID := uuid.New()
+	_ = svc.Notify(context.Background(), userID, "weekly_digest", map[string]string{
+		"student": "Asila", "week": "14.12–20.12", "grades": "0", "avg": "—",
+		"absences": "0", "late": "0", "overdue": "0", "package": "—",
+	})
+	_ = svc.Notify(context.Background(), userID, "child_absent", map[string]string{
+		"student": "Asila", "status": "absent", "date": "23.12", "group": "G",
+	})
+	if !strings.HasPrefix(repo.notifications[0].Title, "Итоги недели") {
+		t.Fatalf("sent in Russian: %q", repo.notifications[0].Title)
+	}
+	repo.lang = domain.LanguageUz
+	ns, _ := svc.List(context.Background(), userID)
+	if !strings.HasPrefix(ns[0].Title, "Hafta yakunlari") || !strings.Contains(ns[0].Body, "baholar") {
+		t.Fatalf("shown in Uzbek now: %q / %q", ns[0].Title, ns[0].Body)
+	}
+	if ns[1].Title != "Asila: darsga kelmadi" {
+		t.Fatalf("the absence word is translated too: %q", ns[1].Title)
+	}
+
+	// Старые уведомления без данных события — как были.
+	_ = svc.Send(context.Background(), userID, "Старый текст", "b", map[string]string{"type": "weekly_digest"})
+	ns, _ = svc.List(context.Background(), userID)
+	if ns[2].Title != "Старый текст" {
+		t.Fatalf("legacy text kept: %q", ns[2].Title)
 	}
 }
