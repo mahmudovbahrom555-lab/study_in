@@ -240,3 +240,65 @@ func TestGate_NilAndUnknownFeatureAreOff(t *testing.T) {
 		t.Errorf("student writing with flag on: %v", err)
 	}
 }
+
+const kindsReply = `{"questions":[
+ {"kind":"single","text":"2 + 2 = ?","options":[{"text":"3","is_correct":false},{"text":"4","is_correct":true},{"text":"5","is_correct":false},{"text":"6","is_correct":false}]},
+ {"kind":"multiple","text":"Even numbers","options":[{"text":"2","is_correct":true},{"text":"3","is_correct":false},{"text":"4","is_correct":true},{"text":"5","is_correct":false}]},
+ {"kind":"text","text":"Capital of Uzbekistan","options":[{"text":"Tashkent","is_correct":true},{"text":"Toshkent","is_correct":true}]},
+ {"kind":"cloze","text":"I {1} to school yesterday. It {2} sunny.","options":[{"text":"went","blank":1,"is_correct":true},{"text":"was","blank":2,"is_correct":true}]},
+ {"kind":"order","text":"Put the words in order","options":[{"text":"I","is_correct":true},{"text":"go","is_correct":true},{"text":"to school","is_correct":true}]},
+ {"kind":"match","text":"Match the words","options":[{"text":"cat","match":"mushuk","is_correct":true},{"text":"dog","match":"it","is_correct":true},{"text":"bird","match":"qush","is_correct":true}]}]}`
+
+func TestDraft_NewKindsRoundTripThroughImporter(t *testing.T) {
+	e := newDraftEnv([]string{"ai_quizzes"}, 20)
+	e.d.WithKinds(true, true)
+	e.llm.reply = kindsReply
+	res, err := e.draft(domain.RoleTeacher, DraftRequest{Source: "Mixed", Count: 6, Lang: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed := quizzes.ParseQuizText(res.Text)
+	want := []string{domain.QuestionSingle, domain.QuestionMultiple, domain.QuestionText,
+		domain.QuestionCloze, domain.QuestionOrder, domain.QuestionMatch}
+	if len(parsed) != len(want) {
+		t.Fatalf("got %d questions:\n%s", len(parsed), res.Text)
+	}
+	for i, q := range parsed {
+		if q.Kind != want[i] || len(q.Problems) > 0 {
+			t.Errorf("q%d: kind %q problems %v, want %q\n%s", i+1, q.Kind, q.Problems, want[i], res.Text)
+		}
+	}
+	for _, kind := range []string{`"multiple"`, `"cloze"`, `"match"`} {
+		if !strings.Contains(e.llm.last.SystemPrompt, kind) {
+			t.Errorf("system prompt lacks %s", kind)
+		}
+	}
+}
+
+func TestDraft_KindsOffKeepsOnlySingle(t *testing.T) {
+	e := newDraftEnv([]string{"ai_quizzes"}, 20)
+	e.llm.reply = kindsReply
+	res, err := e.draft(domain.RoleTeacher, DraftRequest{Source: "Mixed", Count: 6, Lang: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parsed := quizzes.ParseQuizText(res.Text); len(parsed) != 1 || parsed[0].Kind != domain.QuestionSingle {
+		t.Fatalf("want only the single question:\n%s", res.Text)
+	}
+	if strings.Contains(e.llm.last.SystemPrompt, `"cloze"`) || strings.Contains(e.llm.last.SystemPrompt, `"multiple"`) {
+		t.Error("kinds off, but the prompt offers them")
+	}
+}
+
+func TestDraft_OnlyFirstWaveKinds(t *testing.T) {
+	e := newDraftEnv([]string{"ai_quizzes"}, 20)
+	e.d.WithKinds(true, false)
+	e.llm.reply = kindsReply
+	res, err := e.draft(domain.RoleTeacher, DraftRequest{Source: "Mixed", Count: 6, Lang: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parsed := quizzes.ParseQuizText(res.Text); len(parsed) != 3 {
+		t.Fatalf("want single, multiple, text:\n%s", res.Text)
+	}
+}

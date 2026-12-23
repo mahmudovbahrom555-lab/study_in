@@ -332,7 +332,8 @@ func (s *Server) setupRouter() {
 		aiUploader = minioClient
 	}
 	aiHandler := aifeature.NewHandler(s.aiSvc, aiUploader, &aiQueueEnqueuerAdapter{q: queueClient}, s.cfg.AI.MaxDocSizeBytes).
-		WithDrafter(aifeature.NewQuizDrafter(aiGate, openaiClient, quizRepo, aiTokenRepo, aiGenSessRepo))
+		WithDrafter(aifeature.NewQuizDrafter(aiGate, openaiClient, quizRepo, aiTokenRepo, aiGenSessRepo).
+			WithKinds(slices.Contains(s.cfg.App.Features, "quiz_kinds"), slices.Contains(s.cfg.App.Features, "quiz_kinds_v2")))
 
 	// Курсы с видео (docs/design/COURSES.md) — до проверки с центром только под флагом.
 	coursesOn := slices.Contains(s.cfg.App.Features, "courses")

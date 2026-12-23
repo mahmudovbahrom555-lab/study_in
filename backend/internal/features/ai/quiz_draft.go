@@ -37,6 +37,15 @@ type QuizDrafter struct {
 	quizzes  QuizReader
 	tokens   TokenRepository
 	sessions GenerationSessionRepository
+	// kinds — flag quiz_kinds (multiple, text); kinds2 — quiz_kinds_v2
+	// (cloze, order, match): ИИ даёт те же виды, что принимает вставка.
+	kinds, kinds2 bool
+}
+
+// WithKinds — какие виды вопросов, кроме single, просить у модели.
+func (d *QuizDrafter) WithKinds(kinds, kinds2 bool) *QuizDrafter {
+	d.kinds, d.kinds2 = kinds, kinds2
+	return d
 }
 
 func NewQuizDrafter(gate *Gate, llm LLM, quizzes QuizReader, tokens TokenRepository, sessions GenerationSessionRepository) *QuizDrafter {
@@ -103,7 +112,7 @@ func (d *QuizDrafter) Draft(ctx context.Context, teacherID uuid.UUID, role domai
 		count = draftMaxCount
 	}
 	resp, err := d.llm.Chat(ctx, oai.ChatRequest{
-		SystemPrompt: prompts.QuizDraftSystem,
+		SystemPrompt: prompts.QuizDraftSystem + prompts.QuizDraftKinds(d.kinds, d.kinds2),
 		Messages:     []oai.ChatMessage{{Role: "user", Content: prompts.QuizDraftUserPrompt(source, count, req.Lang)}},
 		MaxTokens:    250 * count,
 		JSONMode:     true,
@@ -112,7 +121,7 @@ func (d *QuizDrafter) Draft(ctx context.Context, teacherID uuid.UUID, role domai
 		return nil, fmt.Errorf("ai.Draft chat: %w", err)
 	}
 
-	parsed := parseDraft(resp.Content)
+	parsed := d.parseDraft(resp.Content)
 	// Расход пишется всегда; неудачная попытка — под отдельным ключом, чтобы
 	// деньги были видны, а лимит репетитора не уменьшался.
 	feature := FeatureQuizDraft
@@ -159,22 +168,61 @@ func (d *QuizDrafter) recordSession(ctx context.Context, q *domain.Quiz, resp *o
 	}
 }
 
-// parseDraft — вопросы из ответа модели; пустые вопросы и варианты отброшены.
-// Остальное (нет верного, два верных) покажет проверка в окне вставки.
-func parseDraft(raw string) []quizzes.ParsedQuestion {
+// draftQuestion — вопрос в ответе модели; kind пуст у ответов старого вида.
+type draftQuestion struct {
+	Kind    string `json:"kind"`
+	Text    string `json:"text"`
+	Options []struct {
+		Text      string `json:"text"`
+		IsCorrect bool   `json:"is_correct"`
+		Blank     int    `json:"blank"`
+		Match     string `json:"match"`
+	} `json:"options"`
+}
+
+// allowed — вид, который принимает вставка (иначе проверка отметит его).
+func (d *QuizDrafter) allowed(kind string) bool {
+	switch kind {
+	case domain.QuestionSingle:
+		return true
+	case domain.QuestionMultiple, domain.QuestionText:
+		return d.kinds
+	case domain.QuestionCloze, domain.QuestionOrder, domain.QuestionMatch:
+		return d.kinds2
+	}
+	return false
+}
+
+// parseDraft — вопросы из ответа модели; пустые вопросы и варианты, а также
+// вопросы невключённых видов отброшены. Остальное (нет верного, два верных)
+// покажет проверка в окне вставки.
+func (d *QuizDrafter) parseDraft(raw string) []quizzes.ParsedQuestion {
 	var out struct {
-		Questions []domain.QuizSnapshotQuestion `json:"questions"`
+		Questions []draftQuestion `json:"questions"`
 	}
 	if json.Unmarshal([]byte(raw), &out) != nil {
 		return nil
 	}
 	var qs []quizzes.ParsedQuestion
 	for _, q := range out.Questions {
-		pq := quizzes.ParsedQuestion{Body: strings.TrimSpace(q.Text)}
+		kind := q.Kind
+		if kind == "" {
+			kind = domain.QuestionSingle
+		}
+		if !d.allowed(kind) {
+			continue
+		}
+		pq := quizzes.ParsedQuestion{Body: strings.TrimSpace(q.Text), Kind: kind}
 		for _, o := range q.Options {
-			if body := strings.TrimSpace(o.Text); body != "" {
-				pq.Options = append(pq.Options, quizzes.ParsedOption{Body: body, IsCorrect: o.IsCorrect})
+			body := strings.TrimSpace(o.Text)
+			match := strings.TrimSpace(o.Match)
+			if body == "" || (kind == domain.QuestionMatch && match == "") ||
+				(kind == domain.QuestionCloze && o.Blank < 1) {
+				continue
 			}
+			pq.Options = append(pq.Options, quizzes.ParsedOption{
+				Body: body, IsCorrect: o.IsCorrect, Blank: o.Blank, Match: match,
+			})
 		}
 		if pq.Body != "" && len(pq.Options) > 0 {
 			qs = append(qs, pq)
