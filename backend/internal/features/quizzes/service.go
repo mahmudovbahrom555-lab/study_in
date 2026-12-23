@@ -23,6 +23,9 @@ type Service struct {
 	// kinds2 — волна 1 (пропуски, порядок, пары), флаг quiz_kinds_v2.
 	kinds2 bool
 	audio  AudioFiles // nil — аудио к тестам недоступно
+	// changes — сообщить группе, что опубликован или скрыт тест (живое
+	// обновление списка у учеников); nil — только по запросу.
+	changes GroupChanges
 	// timer — лимит времени строгий: после срока ответы не принимаются.
 	// Флаг quiz_timer: включать, когда приложение с отсчётом есть в Play,
 	// иначе ученик со старой версией не видит таймер и теряет ответы.
@@ -39,6 +42,17 @@ func (s *Service) WithXP(x XPAwarder) *Service {
 // WithAudio подключает записи к тестам (аудирование).
 func (s *Service) WithAudio(a AudioFiles) *Service {
 	s.audio = a
+	return s
+}
+
+// GroupChanges — сообщить группе по сокету, что её задания изменились.
+type GroupChanges interface {
+	AssignmentsChanged(ctx context.Context, groupID uuid.UUID)
+}
+
+// WithChanges включает живое обновление списка у учеников при публикации.
+func (s *Service) WithChanges(c GroupChanges) *Service {
+	s.changes = c
 	return s
 }
 
@@ -361,6 +375,9 @@ func (s *Service) Publish(ctx context.Context, quizID, teacherID uuid.UUID, publ
 		return nil, fmt.Errorf("quizzes.Publish: %w", err)
 	}
 	q.IsPublished = published
+	if s.changes != nil {
+		s.changes.AssignmentsChanged(ctx, q.GroupID)
+	}
 	if published && s.publish != nil {
 		if snap, err := s.snapshot(ctx, quizID); err == nil {
 			s.publish.OnPublish(ctx, quizID, snap)

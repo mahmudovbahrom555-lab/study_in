@@ -223,12 +223,14 @@ func (s *Server) setupRouter() {
 	accountHandler := account.NewHandler(account.NewService(postgres.NewAccountRepository(s.db), fileStore))
 
 	assignRepo := postgres.NewAssignmentRepository(s.db)
-	assignService := assignments.NewService(assignRepo, groupRepo, minioSigner, minioStore, fileRepo)
+	assignService := assignments.NewService(assignRepo, groupRepo, minioSigner, minioStore, fileRepo).
+		WithChanges(groupChanges{hub})
 	assignHandler := assignments.NewHandler(assignService)
 
 	quizRepo := postgres.NewQuizRepository(s.db)
 	// observer wired after aiService is constructed below
 	quizService := quizzes.NewService(quizRepo, groupRepo, nil).
+		WithChanges(groupChanges{hub}).
 		WithKinds(slices.Contains(s.cfg.App.Features, "quiz_kinds")).
 		WithKindsV2(slices.Contains(s.cfg.App.Features, "quiz_kinds_v2")).
 		WithTimer(slices.Contains(s.cfg.App.Features, "quiz_timer")).
@@ -718,6 +720,15 @@ func (a groupAudience) GroupAudience(ctx context.Context, groupID uuid.UUID) ([]
 		out = append(out, m.StudentID)
 	}
 	return out, nil
+}
+
+// groupChanges — «задания группы изменились» в поток реального времени:
+// приложение ученика перечитывает список (assignments.GroupChanges,
+// quizzes.GroupChanges).
+type groupChanges struct{ hub *realtime.Hub }
+
+func (g groupChanges) AssignmentsChanged(ctx context.Context, groupID uuid.UUID) {
+	g.hub.PublishGroup(ctx, groupID, realtime.Event{Type: "assignments.changed", GroupID: groupID.String()})
 }
 
 // chatPublisher — события чата в общий поток реального времени (chat.Publisher).

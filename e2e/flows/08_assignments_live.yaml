@@ -1,0 +1,18 @@
+# Ученик стоит на списке заданий; репетитор публикует тест — тест появляется
+# сам, без «потянуть вниз» (событие assignments.changed по сокету).
+appId: uz.mamulearn.app
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${STUDENT_PHONE}
+- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.assignments
+- extendedWaitUntil:
+    notVisible: ".*Fresh E2E.*"
+    timeout: 5000
+- runScript: scripts/publish_quiz.js
+- extendedWaitUntil:
+    visible: ".*Fresh E2E.*"
+    timeout: 10000

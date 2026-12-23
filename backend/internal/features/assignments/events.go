@@ -51,3 +51,21 @@ func (s *Service) notify(ctx context.Context, userID uuid.UUID, kind string, par
 		slog.WarnContext(ctx, "notify failed", slog.String("kind", kind), slog.Any("err", err))
 	}
 }
+
+// GroupChanges — сообщить группе по сокету, что её задания изменились:
+// открытый у ученика список обновится сразу, без «потянуть вниз».
+type GroupChanges interface {
+	AssignmentsChanged(ctx context.Context, groupID uuid.UUID)
+}
+
+// WithChanges включает живое обновление списка заданий у группы.
+func (s *Service) WithChanges(c GroupChanges) *Service {
+	s.changes = c
+	return s
+}
+
+func (s *Service) changed(ctx context.Context, groupID uuid.UUID) {
+	if s.changes != nil {
+		s.changes.AssignmentsChanged(ctx, groupID)
+	}
+}
