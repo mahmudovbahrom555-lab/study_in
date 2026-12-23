@@ -51,12 +51,16 @@ type Repository interface {
 	GetCertificate(ctx context.Context, courseID, studentID uuid.UUID) (*domain.Certificate, error)
 	GetCertificateByNumber(ctx context.Context, number string) (*domain.Certificate, error)
 	CreateCertificate(ctx context.Context, c *domain.Certificate) error
+	// Для экрана прогресса центра: прогресс и сертификаты всех учеников курса.
+	ListCourseProgress(ctx context.Context, courseID uuid.UUID) ([]*domain.LessonProgress, error)
+	ListCertificates(ctx context.Context, courseID uuid.UUID) ([]*domain.Certificate, error)
 }
 
 // GroupChecker — доступ к группе.
 type GroupChecker interface {
 	GetGroupByID(ctx context.Context, id uuid.UUID) (*domain.Group, error)
 	GetMember(ctx context.Context, groupID, userID uuid.UUID) (*domain.GroupMember, error)
+	ListMembers(ctx context.Context, groupID uuid.UUID) ([]*domain.GroupMemberDetail, error)
 }
 
 // Counts — уроки курса: всего и пройдено.

@@ -284,3 +284,43 @@ class FinalTest {
   final bool passed;
   final bool locked; // уроки ещё не пройдены
 }
+
+/// Ученик группы в курсе — для экрана прогресса центра.
+@immutable
+class StudentProgress {
+  const StudentProgress({
+    required this.name,
+    required this.done,
+    required this.total,
+    this.current,
+    this.finalPercent,
+    this.finalPassed = false,
+    this.completed = false,
+    this.certificate,
+    this.lastActivity,
+  });
+
+  factory StudentProgress.fromJson(Map<String, dynamic> j) => StudentProgress(
+    name: j['name'] as String? ?? '',
+    done: j['done'] as int? ?? 0,
+    total: j['total'] as int? ?? 0,
+    current: j['current'] as String?,
+    finalPercent: j['final_percent'] as int?,
+    finalPassed: j['final_passed'] as bool? ?? false,
+    completed: j['completed'] as bool? ?? false,
+    certificate: j['certificate'] as String?,
+    lastActivity: DateTime.tryParse(
+      j['last_activity'] as String? ?? '',
+    )?.toLocal(),
+  );
+
+  final String name;
+  final int done;
+  final int total;
+  final String? current; // первый непройденный урок
+  final int? finalPercent;
+  final bool finalPassed;
+  final bool completed;
+  final String? certificate;
+  final DateTime? lastActivity; // null — ещё не начинал
+}
