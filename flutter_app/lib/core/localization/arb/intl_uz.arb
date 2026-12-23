@@ -623,5 +623,21 @@
   "fileSizeKb": "{kb} KB",
   "@fileSizeKb": {"placeholders": {"kb": {"type": "int"}}},
   "fileSizeMb": "{mb} MB",
-  "@fileSizeMb": {"placeholders": {"mb": {"type": "double", "format": "decimalPattern"}}}
+  "@fileSizeMb": {"placeholders": {"mb": {"type": "double", "format": "decimalPattern"}}},
+  "finalTitle": "Yakuniy test: {title}",
+  "@finalTitle": {"placeholders": {"title": {"type": "String"}}},
+  "finalNone": "Yakuniy test tanlanmagan",
+  "finalPick": "Yakuniy test",
+  "finalPassMark": "O‘tish bali {percent}%",
+  "@finalPassMark": {"placeholders": {"percent": {"type": "int"}}},
+  "finalBest": "eng yaxshi natija {percent}%",
+  "@finalBest": {"placeholders": {"percent": {"type": "int"}}},
+  "finalLocked": "Yakuniy test barcha darslardan keyin ochiladi",
+  "finalNoQuizzes": "Guruhda eʼlon qilingan test yo‘q. «Vazifalar»da test yarating va eʼlon qiling.",
+  "finalPassLabel": "O‘tish bali",
+  "courseDone": "Kurs tugatildi!",
+  "certificateGet": "Sertifikatni olish",
+  "certificateOpen": "Sertifikatni ochish",
+  "certificateNumber": "Sertifikat № {number}",
+  "@certificateNumber": {"placeholders": {"number": {"type": "String"}}}
 }

@@ -207,6 +207,9 @@ class CourseDetail {
     required this.done,
     required this.total,
     required this.modules,
+    this.finalTest,
+    this.completed = false,
+    this.certificate,
   });
 
   factory CourseDetail.fromJson(Map<String, dynamic> j) => CourseDetail(
@@ -220,6 +223,12 @@ class CourseDetail {
       for (final m in j['modules'] as List<dynamic>? ?? const [])
         CourseModule.fromJson(m as Map<String, dynamic>),
     ],
+    finalTest: j['final'] == null
+        ? null
+        : FinalTest.fromJson(j['final'] as Map<String, dynamic>),
+    completed: j['completed'] as bool? ?? false,
+    certificate:
+        (j['certificate'] as Map<String, dynamic>?)?['number'] as String?,
   );
 
   final String id;
@@ -230,10 +239,48 @@ class CourseDetail {
   final int total;
   final List<CourseModule> modules;
 
+  /// Итоговый тест курса; null — его нет.
+  final FinalTest? finalTest;
+
+  /// Ученик прошёл курс целиком: уроки и итоговый тест.
+  final bool completed;
+
+  /// Номер выданного сертификата; null — ещё не получен.
+  final String? certificate;
+
   /// Урок после [lessonId] в порядке прохождения; null — это последний.
   CourseLesson? nextAfter(String lessonId) {
     final all = [for (final m in modules) ...m.lessons];
     final i = all.indexWhere((l) => l.id == lessonId);
     return i >= 0 && i + 1 < all.length ? all[i + 1] : null;
   }
+}
+
+/// Итоговый тест — обычный тест группы с проходным баллом.
+@immutable
+class FinalTest {
+  const FinalTest({
+    required this.quizId,
+    required this.title,
+    required this.passPercent,
+    this.bestPercent,
+    this.passed = false,
+    this.locked = false,
+  });
+
+  factory FinalTest.fromJson(Map<String, dynamic> j) => FinalTest(
+    quizId: j['quiz_id'] as String,
+    title: j['title'] as String? ?? '',
+    passPercent: j['pass_percent'] as int? ?? 70,
+    bestPercent: j['best_percent'] as int?,
+    passed: j['passed'] as bool? ?? false,
+    locked: j['locked'] as bool? ?? false,
+  );
+
+  final String quizId;
+  final String title;
+  final int passPercent;
+  final int? bestPercent; // лучшая законченная попытка ученика
+  final bool passed;
+  final bool locked; // уроки ещё не пройдены
 }

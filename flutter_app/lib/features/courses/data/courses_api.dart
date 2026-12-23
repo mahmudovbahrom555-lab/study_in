@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import '../../../core/config/app_config.dart';
 import '../domain/course.dart';
 
 /// Курсы с видео (сервер: features/courses, флаг `courses`).
@@ -175,4 +176,27 @@ class CoursesApi {
   ) => _dio.delete<void>(
     '${_courses(groupId)}/$courseId/lessons/$lessonId/files/$fileId',
   );
+
+  /// Итоговый тест курса ([quizId] пустой — убрать) и проходной балл.
+  Future<void> setFinal(
+    String groupId,
+    String courseId, {
+    required String quizId,
+    required int passPercent,
+  }) => _dio.patch<void>(
+    '${_courses(groupId)}/$courseId',
+    data: {'final_quiz_id': quizId, 'pass_percent': passPercent},
+  );
+
+  /// Сертификат прошедшему курс (повторно — тот же); номер.
+  Future<String> issueCertificate(String groupId, String courseId) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '${_courses(groupId)}/$courseId/certificate',
+    );
+    return (resp.data!['data'] as Map<String, dynamic>)['number'] as String;
+  }
 }
+
+/// PDF сертификата по номеру — открывается без входа (как по QR).
+String certificatePdfUrl(String number) =>
+    '${AppConfig.apiUrl}/certificates/$number/pdf';

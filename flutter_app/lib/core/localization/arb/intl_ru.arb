@@ -646,5 +646,21 @@
   "fileSizeKb": "{kb} КБ",
   "@fileSizeKb": {"placeholders": {"kb": {"type": "int"}}},
   "fileSizeMb": "{mb} МБ",
-  "@fileSizeMb": {"placeholders": {"mb": {"type": "double", "format": "decimalPattern"}}}
+  "@fileSizeMb": {"placeholders": {"mb": {"type": "double", "format": "decimalPattern"}}},
+  "finalTitle": "Итоговый тест: {title}",
+  "@finalTitle": {"placeholders": {"title": {"type": "String"}}},
+  "finalNone": "Итоговый тест не выбран",
+  "finalPick": "Итоговый тест",
+  "finalPassMark": "Проходной балл {percent}%",
+  "@finalPassMark": {"placeholders": {"percent": {"type": "int"}}},
+  "finalBest": "лучший результат {percent}%",
+  "@finalBest": {"placeholders": {"percent": {"type": "int"}}},
+  "finalLocked": "Итоговый тест откроется после всех уроков",
+  "finalNoQuizzes": "В группе нет опубликованных тестов. Создайте тест в «Заданиях» и опубликуйте его.",
+  "finalPassLabel": "Проходной балл",
+  "courseDone": "Курс пройден!",
+  "certificateGet": "Получить сертификат",
+  "certificateOpen": "Открыть сертификат",
+  "certificateNumber": "Сертификат № {number}",
+  "@certificateNumber": {"placeholders": {"number": {"type": "String"}}}
 }
