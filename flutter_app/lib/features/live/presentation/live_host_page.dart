@@ -239,7 +239,11 @@ class _LiveHostPageState extends ConsumerState<LiveHostPage> {
 }
 
 class _Action extends StatelessWidget {
-  const _Action({required this.id, required this.label, this.onPressed});
+  // Свой ключ у каждой кнопки: «Начать», «Показать ответ», «Дальше»,
+  // «Сохранить» стоят на одном месте, и без ключа Flutter переиспользует
+  // кнопку, не обновляя её описание для TalkBack (и автотестов).
+  _Action({required this.id, required this.label, this.onPressed})
+    : super(key: ValueKey(id));
 
   final String id;
   final String label;

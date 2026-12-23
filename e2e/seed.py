@@ -81,6 +81,11 @@ def main():
          {"text": "00:08 Qaysi hayvon?\na) Sher\nb) *Fil"}, teacher)
     call("PATCH", f"{courses}/{course['id']}", {"published": True}, teacher)
 
+    # Тест для живой игры, которую ведёт репетитор на экране (07_live_host).
+    host = call("POST", f"/groups/{group['id']}/quizzes", {"title": "Host E2E", "max_attempts": 1}, teacher)
+    call("POST", f"/groups/{group['id']}/quizzes/{host['id']}/import", {"text": "1. 2 + 2 = ?\na) 3\nb) *4"}, teacher)
+    call("POST", f"/groups/{group['id']}/quizzes/{host['id']}/publish", {}, teacher)
+
     members = call("GET", f"/groups/{group['id']}/members", token=teacher) or []
     if len(members) != 1:
         sys.exit(f"student is not in the group: {members}")
