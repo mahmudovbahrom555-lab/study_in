@@ -662,5 +662,7 @@
   "questionAdded": "Savol qo‘shildi — shu daqiqada video to‘xtaydi",
   "finalDraft": "Test eʼlon qilinmagan — o‘quvchilar uni ko‘rmaydi. Oching va eʼlon qiling.",
   "finalCreate": "Yakuniy test yaratish",
-  "courseDraftShort": "qoralama"
+  "courseDraftShort": "qoralama",
+  "quizImportLead": "Testni Word, Telegram yoki saytdan nusxalang — to‘g‘ri javoblarni keyin bosib belgilash mumkin.",
+  "quizImportMore": "Javoblarni belgilash va boshqa savol turlari"
 }
