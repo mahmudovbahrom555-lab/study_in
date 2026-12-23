@@ -7,6 +7,7 @@ import '../../../../core/network/error_message.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../domain/course.dart';
 import '../courses_providers.dart';
+import '../final_section.dart';
 import '../text_dialog.dart';
 import 'checkpoints_page.dart';
 import 'lesson_page.dart';
@@ -194,6 +195,12 @@ class CoursePage extends ConsumerWidget {
                   );
                 },
               ),
+            FinalSection(
+              groupId: groupId,
+              course: c,
+              isOwner: isOwner,
+              onChanged: () => ref.invalidate(courseProvider(_key)),
+            ),
             if (isOwner) ...[
               const SizedBox(height: 8),
               Semantics(

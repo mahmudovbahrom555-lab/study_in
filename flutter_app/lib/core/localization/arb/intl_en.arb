@@ -730,5 +730,21 @@
   "fileSizeKb": "{kb} KB",
   "@fileSizeKb": {"placeholders": {"kb": {"type": "int"}}},
   "fileSizeMb": "{mb} MB",
-  "@fileSizeMb": {"placeholders": {"mb": {"type": "double", "format": "decimalPattern"}}}
+  "@fileSizeMb": {"placeholders": {"mb": {"type": "double", "format": "decimalPattern"}}},
+  "finalTitle": "Final test: {title}",
+  "@finalTitle": {"placeholders": {"title": {"type": "String"}}},
+  "finalNone": "No final test",
+  "finalPick": "Final test",
+  "finalPassMark": "Pass mark {percent}%",
+  "@finalPassMark": {"placeholders": {"percent": {"type": "int"}}},
+  "finalBest": "best result {percent}%",
+  "@finalBest": {"placeholders": {"percent": {"type": "int"}}},
+  "finalLocked": "The final test opens after all lessons",
+  "finalNoQuizzes": "The group has no published tests. Create one in Assignments and publish it.",
+  "finalPassLabel": "Pass mark",
+  "courseDone": "Course completed!",
+  "certificateGet": "Get the certificate",
+  "certificateOpen": "Open the certificate",
+  "certificateNumber": "Certificate No. {number}",
+  "@certificateNumber": {"placeholders": {"number": {"type": "String"}}}
 }
