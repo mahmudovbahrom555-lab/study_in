@@ -1,12 +1,11 @@
 import 'dart:async';
-import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/launch_screen.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/router/routes.dart';
@@ -76,31 +75,13 @@ class _SplashPageState extends ConsumerState<SplashPage> {
               value: _launchBars(context),
               child: Center(
                 child: Transform.translate(
-                  offset: _toScreenCenter(context),
+                  offset: toLaunchIconCenter(context),
                   child: const LaunchLogo(),
                 ),
               ),
             ),
     );
   }
-}
-
-/// Android до 15 не пускает приложение под нижнюю системную панель, и
-/// середина окна выше середины экрана, где система рисовала свой значок
-/// (на эмуляторе Android 14 — на 12dp). Сдвигаем на половину разницы, чтобы
-/// значок не прыгал. Окно на весь экран (Android 15+) — сдвига нет.
-Offset _toScreenCenter(BuildContext context) {
-  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-    return Offset.zero;
-  }
-  final view = View.of(context);
-  final screen = view.display.size;
-  final window = view.physicalSize;
-  return Offset(
-        math.max(0, screen.width - window.width),
-        math.max(0, screen.height - window.height),
-      ) /
-      (2 * view.devicePixelRatio);
 }
 
 /// Прозрачная строка состояния, как на системном экране запуска: без
