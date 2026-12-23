@@ -591,3 +591,19 @@ func TestSubmit_XPOnTimeOnce(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, domain.XPAssignmentOnTime, xp.total)
 }
+
+type recChanges struct{ groups []uuid.UUID }
+
+func (r *recChanges) AssignmentsChanged(_ context.Context, g uuid.UUID) {
+	r.groups = append(r.groups, g)
+}
+
+// Новое и удалённое задание — у учеников открытый список обновится сам.
+func TestAssignments_TellTheGroup(t *testing.T) {
+	svc, _, gid := buildSvc()
+	rec := &recChanges{}
+	svc.WithChanges(rec)
+	a, _ := svc.CreateAssignment(context.Background(), teacherID, gid, assignments.CreateAssignmentRequest{Title: "ДЗ"})
+	_ = svc.DeleteAssignment(context.Background(), a.ID, teacherID)
+	assert.Equal(t, []uuid.UUID{gid, gid}, rec.groups)
+}

@@ -814,3 +814,23 @@ func TestSubmitAttempt_AwardsXPPerCorrectAnswer(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, domain.XPQuizCorrect, xp.total)
 }
+
+// recChanges — какие группы получили «задания изменились».
+type recChanges struct{ groups []uuid.UUID }
+
+func (r *recChanges) AssignmentsChanged(_ context.Context, g uuid.UUID) {
+	r.groups = append(r.groups, g)
+}
+
+// Опубликовали или скрыли тест — у учеников открытый список обновится сам.
+func TestPublish_TellsTheGroup(t *testing.T) {
+	svc, gid := buildSvc()
+	rec := &recChanges{}
+	svc.WithChanges(rec)
+	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
+		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
+	addQuestionWithCorrectOption(t, svc, q.ID)
+	_, _ = svc.Publish(context.Background(), q.ID, teacherID, true)
+	_, _ = svc.Publish(context.Background(), q.ID, teacherID, false)
+	assert.Equal(t, []uuid.UUID{gid, gid}, rec.groups)
+}

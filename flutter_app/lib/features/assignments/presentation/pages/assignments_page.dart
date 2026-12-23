@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/realtime/realtime_client.dart';
 import '../../../../core/utils/due_format.dart';
 import '../../../../core/remote_config/remote_config.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
@@ -48,6 +49,16 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
     final quizzesOn = ref
         .watch(remoteConfigProvider)
         .isEnabled(Feature.quizzes);
+    // Репетитор опубликовал тест или задание — список обновляется сам, без
+    // «потянуть вниз»; после обрыва связи — тоже (события могли пройти мимо).
+    ref.listen(realtimeEventsProvider, (_, next) {
+      final e = next.valueOrNull;
+      if (e == null) return;
+      if (e.type == RealtimeClient.connectedEvent ||
+          (e.type == 'assignments.changed' && e.groupId == widget.groupId)) {
+        unawaited(_reload(quizzesOn));
+      }
+    });
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.tabAssignments)),

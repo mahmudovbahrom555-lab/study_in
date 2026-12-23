@@ -20,13 +20,14 @@ const maxFileSize = 50 << 20 // 50 MB — вложения учителя к з�
 const MaxSubmissionFiles = 5
 
 type Service struct {
-	events EventNotifier
-	xp     XPAwarder // nil — без очков
-	repo   Repository
-	groups GroupChecker
-	signer Signer
-	store  ObjectStore
-	files  FileGetter
+	events  EventNotifier
+	changes GroupChanges // nil — список у группы обновится только по запросу
+	xp      XPAwarder    // nil — без очков
+	repo    Repository
+	groups  GroupChecker
+	signer  Signer
+	store   ObjectStore
+	files   FileGetter
 }
 
 // ObjectStore is a write-side interface for MinIO uploads.
@@ -75,6 +76,7 @@ func (s *Service) CreateAssignment(ctx context.Context, teacherID, groupID uuid.
 			}
 		}
 	}
+	s.changed(ctx, a.GroupID)
 	return a, nil
 }
 
@@ -230,6 +232,7 @@ func (s *Service) DeleteAssignment(ctx context.Context, id, teacherID uuid.UUID)
 	if err := s.repo.SoftDeleteAssignment(ctx, id); err != nil {
 		return fmt.Errorf("assignments.DeleteAssignment: %w", err)
 	}
+	s.changed(ctx, a.GroupID)
 	return nil
 }
 
