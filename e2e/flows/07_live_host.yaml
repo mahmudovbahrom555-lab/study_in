@@ -1,0 +1,54 @@
+# Живой тест глазами репетитора: запуск из теста, лобби (ученик подключился
+# по сокету), вопрос, «Ответили», итог с лидерами, итоги, «Сохранить в журнал».
+# Ученик — запросами к API (scripts/live_host.js).
+appId: uz.mamulearn.app
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${TEACHER_PHONE}
+- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.assignments
+- tapOn: ".*Host E2E.*"
+- scrollUntilVisible:
+    element:
+      id: live.host
+- tapOn:
+    id: live.host
+- tapOn:
+    id: live.create
+- extendedWaitUntil:
+    visible: "Подключились: 0"
+    timeout: 15000
+- runScript:
+    file: scripts/live_host.js
+    env:
+      STEP: join
+- extendedWaitUntil:
+    visible: "Подключились: 1"
+    timeout: 10000
+- tapOn:
+    id: live.start
+- extendedWaitUntil:
+    visible: "Ответили 0 из 1"
+    timeout: 10000
+- assertVisible: "2 + 2 = ?"
+- runScript:
+    file: scripts/live_host.js
+    env:
+      STEP: answer
+# Ответили все — вопрос закрывается: верный вариант, лидеры, «Итоги».
+- extendedWaitUntil:
+    visible: ".*Тест — \\d+.*"
+    timeout: 10000
+- tapOn:
+    id: live.next
+- extendedWaitUntil:
+    visible: "Игра окончена"
+    timeout: 10000
+- tapOn:
+    id: live.save
+- extendedWaitUntil:
+    visible: "Сохранено в журнале"
+    timeout: 10000
