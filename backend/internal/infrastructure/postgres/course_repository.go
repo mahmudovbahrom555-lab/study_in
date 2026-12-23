@@ -329,3 +329,23 @@ func (r *CourseRepository) CreateCertificate(ctx context.Context, c *domain.Cert
 	}
 	return nil
 }
+
+func (r *CourseRepository) ListCourseProgress(ctx context.Context, courseID uuid.UUID) ([]*domain.LessonProgress, error) {
+	var out []*domain.LessonProgress
+	if err := r.db.SelectContext(ctx, &out, `
+		SELECT p.* FROM lesson_progress p
+		JOIN course_lessons l ON l.id = p.lesson_id
+		JOIN course_modules m ON m.id = l.module_id
+		WHERE m.course_id = $1`, courseID); err != nil {
+		return nil, fmt.Errorf("CourseRepository.ListCourseProgress: %w", err)
+	}
+	return out, nil
+}
+
+func (r *CourseRepository) ListCertificates(ctx context.Context, courseID uuid.UUID) ([]*domain.Certificate, error) {
+	var out []*domain.Certificate
+	if err := r.db.SelectContext(ctx, &out, `SELECT * FROM certificates WHERE course_id = $1`, courseID); err != nil {
+		return nil, fmt.Errorf("CourseRepository.ListCertificates: %w", err)
+	}
+	return out, nil
+}

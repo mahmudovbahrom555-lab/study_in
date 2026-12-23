@@ -746,5 +746,14 @@
   "certificateGet": "Get the certificate",
   "certificateOpen": "Open the certificate",
   "certificateNumber": "Certificate No. {number}",
-  "@certificateNumber": {"placeholders": {"number": {"type": "String"}}}
+  "@certificateNumber": {"placeholders": {"number": {"type": "String"}}},
+  "progressTitle": "Students' progress",
+  "progressNoStudents": "No students in the group yet",
+  "progressNow": "Now: {lesson}",
+  "@progressNow": {"placeholders": {"lesson": {"type": "String"}}},
+  "progressFinal": "Final test: {percent}%",
+  "@progressFinal": {"placeholders": {"percent": {"type": "int"}}},
+  "progressNotStarted": "The course is not started yet",
+  "progressLast": "Last activity: {date}",
+  "@progressLast": {"placeholders": {"date": {"type": "String"}}}
 }

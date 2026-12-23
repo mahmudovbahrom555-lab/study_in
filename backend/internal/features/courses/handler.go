@@ -38,6 +38,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 			r.Post("/lessons/{lessonID}/files", h.attachFile)
 			r.Delete("/lessons/{lessonID}/files/{fileID}", h.detachFile)
 			r.Post("/certificate", h.issueCertificate)
+			r.Get("/progress", h.progressAll)
 		})
 	})
 }
@@ -323,4 +324,15 @@ func (h *Handler) issueCertificate(w http.ResponseWriter, r *http.Request) {
 	}
 	page := verifyURL(r, c.Number)
 	response.OK(w, map[string]any{"number": c.Number, "issued_at": c.IssuedAt, "url": page, "pdf_url": page + "/pdf"})
+}
+
+// GET .../courses/{courseID}/progress — ученики группы по курсу (репетитору).
+func (h *Handler) progressAll(w http.ResponseWriter, r *http.Request) {
+	id, ok := params(r, "groupID", "courseID")
+	if !ok {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	out, err := h.svc.Progress(r.Context(), id[0], id[1], user(r))
+	reply(w, out, err)
 }

@@ -10,6 +10,7 @@ import '../courses_providers.dart';
 import '../final_section.dart';
 import '../text_dialog.dart';
 import 'checkpoints_page.dart';
+import 'course_progress_page.dart';
 import 'lesson_page.dart';
 
 /// Оглавление курса (как «Mundarija»): модули по порядку, уроки с отметкой
@@ -83,6 +84,18 @@ class CoursePage extends ConsumerWidget {
           if (isOwner && course != null)
             PopupMenuButton<String>(
               onSelected: (v) async {
+                if (v == 'progress') {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CourseProgressPage(
+                        groupId: groupId,
+                        courseId: courseId,
+                        title: course.title,
+                      ),
+                    ),
+                  );
+                  return;
+                }
                 if (v == 'delete') {
                   if (!await confirmDelete(context, course.title)) return;
                   await api.delete(groupId, courseId);
@@ -97,6 +110,10 @@ class CoursePage extends ConsumerWidget {
                 );
               },
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'progress',
+                  child: Text(l10n.progressTitle),
+                ),
                 PopupMenuItem(
                   value: 'publish',
                   child: Text(

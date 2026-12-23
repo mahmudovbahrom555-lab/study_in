@@ -639,5 +639,14 @@
   "certificateGet": "Sertifikatni olish",
   "certificateOpen": "Sertifikatni ochish",
   "certificateNumber": "Sertifikat № {number}",
-  "@certificateNumber": {"placeholders": {"number": {"type": "String"}}}
+  "@certificateNumber": {"placeholders": {"number": {"type": "String"}}},
+  "progressTitle": "O‘quvchilar natijalari",
+  "progressNoStudents": "Guruhda hozircha o‘quvchilar yo‘q",
+  "progressNow": "Hozir: {lesson}",
+  "@progressNow": {"placeholders": {"lesson": {"type": "String"}}},
+  "progressFinal": "Yakuniy test: {percent}%",
+  "@progressFinal": {"placeholders": {"percent": {"type": "int"}}},
+  "progressNotStarted": "Kurs hali boshlanmagan",
+  "progressLast": "Oxirgi mashg‘ulot: {date}",
+  "@progressLast": {"placeholders": {"date": {"type": "String"}}}
 }

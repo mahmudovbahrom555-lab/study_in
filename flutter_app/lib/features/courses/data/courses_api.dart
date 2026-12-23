@@ -188,6 +188,20 @@ class CoursesApi {
     data: {'final_quiz_id': quizId, 'pass_percent': passPercent},
   );
 
+  /// Ученики группы по курсу (только репетитору).
+  Future<List<StudentProgress>> studentsProgress(
+    String groupId,
+    String courseId,
+  ) async {
+    final resp = await _dio.get<Map<String, dynamic>>(
+      '${_courses(groupId)}/$courseId/progress',
+    );
+    return [
+      for (final j in resp.data!['data'] as List<dynamic>)
+        StudentProgress.fromJson(j as Map<String, dynamic>),
+    ];
+  }
+
   /// Сертификат прошедшему курс (повторно — тот же); номер.
   Future<String> issueCertificate(String groupId, String courseId) async {
     final resp = await _dio.post<Map<String, dynamic>>(

@@ -230,6 +230,16 @@ func (m *memRepo) GetCertificateByNumber(_ context.Context, n string) (*domain.C
 	}
 	return nil, nil
 }
+func (m *memRepo) ListCourseProgress(context.Context, uuid.UUID) ([]*domain.LessonProgress, error) {
+	var out []*domain.LessonProgress
+	for _, p := range m.progress {
+		out = append(out, p)
+	}
+	return out, nil
+}
+func (m *memRepo) ListCertificates(context.Context, uuid.UUID) ([]*domain.Certificate, error) {
+	return m.certs, nil
+}
 func (m *memRepo) CreateCertificate(_ context.Context, c *domain.Certificate) error {
 	m.certs = append(m.certs, c)
 	return nil
@@ -245,7 +255,18 @@ func (f fakeQuizzes) GetQuizByID(_ context.Context, id uuid.UUID) (*domain.Quiz,
 	return f.quizzes[id], nil
 }
 func (f fakeQuizzes) ListAttempts(_ context.Context, _ uuid.UUID, st *uuid.UUID) ([]*domain.QuizAttempt, error) {
-	return f.attempts[*st], nil
+	var all []*domain.QuizAttempt
+	for who, as := range f.attempts {
+		if st != nil && who != *st {
+			continue
+		}
+		for _, a := range as {
+			cp := *a
+			cp.StudentID = who // как в базе: у попытки есть ученик
+			all = append(all, &cp)
+		}
+	}
+	return all, nil
 }
 
 type fakeUsers map[uuid.UUID]string
@@ -269,6 +290,15 @@ func (f fakeFiles) SignedURL(_ context.Context, x *domain.File) (string, error) 
 type groups struct {
 	group   *domain.Group
 	members map[uuid.UUID]bool
+	names   map[uuid.UUID]string
+}
+
+func (g groups) ListMembers(context.Context, uuid.UUID) ([]*domain.GroupMemberDetail, error) {
+	var out []*domain.GroupMemberDetail
+	for id := range g.members {
+		out = append(out, &domain.GroupMemberDetail{GroupMember: domain.GroupMember{StudentID: id}, Name: g.names[id]})
+	}
+	return out, nil
 }
 
 func (g groups) GetGroupByID(context.Context, uuid.UUID) (*domain.Group, error) { return g.group, nil }
@@ -584,5 +614,45 @@ func TestFinalTestAndCertificate(t *testing.T) {
 	pdf, err := CertificatePDF(cert, "https://api.mamu.education/api/v1/certificates/"+cert.Number)
 	if err != nil || !bytes.HasPrefix(pdf, []byte("%PDF-")) || len(pdf) < 10_000 {
 		t.Fatalf("a real PDF with the font: %v, %d bytes", err, len(pdf))
+	}
+}
+
+func TestProgressForTheCentre(t *testing.T) {
+	ctx := context.Background()
+	teacher, ali, bek := uuid.New(), uuid.New(), uuid.New()
+	g := groups{group: &domain.Group{ID: uuid.New(), TeacherID: teacher, Name: "G"},
+		members: map[uuid.UUID]bool{ali: true, bek: true}, names: map[uuid.UUID]string{ali: "Ali", bek: "Bek"}}
+	final := &domain.Quiz{ID: uuid.New(), GroupID: g.group.ID, Title: "F"}
+	qz := fakeQuizzes{quizzes: map[uuid.UUID]*domain.Quiz{final.ID: final}, attempts: map[uuid.UUID][]*domain.QuizAttempt{}}
+	svc := NewService(newMem(), g).WithResults(qz, fakeUsers{teacher: "T", ali: "Ali", bek: "Bek"})
+	clock := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
+	svc.now = func() time.Time { return clock }
+	gid := g.group.ID
+	c, _ := svc.CreateCourse(ctx, gid, teacher, "C", "")
+	m, _ := svc.AddModule(ctx, gid, c.ID, teacher, "M")
+	l1, _ := svc.AddLesson(ctx, gid, c.ID, m.ID, teacher, "Kirish", "aaaaaaaaaaa")
+	_, _ = svc.AddLesson(ctx, gid, c.ID, m.ID, teacher, "Kabina", "bbbbbbbbbbb")
+	pub, fid := true, final.ID.String()
+	_ = svc.UpdateCourse(ctx, gid, c.ID, teacher, CourseUpdate{Published: &pub, FinalQuizID: &fid})
+
+	_, _ = svc.ReportProgress(ctx, gid, c.ID, l1.ID, ali, Progress{PositionSec: 1, DurationSec: 10})
+	clock = clock.Add(20 * time.Second)
+	_, _ = svc.ReportProgress(ctx, gid, c.ID, l1.ID, ali, Progress{PositionSec: 10})
+	qz.attempts[ali] = []*domain.QuizAttempt{{Score: score(6), MaxScore: 10}}
+
+	if _, err := svc.Progress(ctx, gid, c.ID, ali); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("students don't see the others: %v", err)
+	}
+	got, err := svc.Progress(ctx, gid, c.ID, teacher)
+	if err != nil || len(got) != 2 {
+		t.Fatal(err, got)
+	}
+	a, b := got[0], got[1]
+	if a.Name != "Ali" || a.Done != 1 || a.Total != 2 || a.Current != "Kabina" || a.LastActivity == nil ||
+		a.FinalPercent == nil || *a.FinalPercent != 60 || a.FinalPassed || a.Completed {
+		t.Fatalf("Ali: one lesson, now on Kabina, 60%% < 70%%: %+v", a)
+	}
+	if b.Name != "Bek" || b.Done != 0 || b.Current != "Kirish" || b.LastActivity != nil || b.FinalPercent != nil {
+		t.Fatalf("Bek hasn't started: %+v", b)
 	}
 }

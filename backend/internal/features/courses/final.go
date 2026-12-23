@@ -91,18 +91,12 @@ func (s *Service) final(ctx context.Context, c *domain.Course, owner bool, userI
 		return f, nil
 	}
 	f.Locked = !lessonsDone
-	attempts, err := s.quizzes.ListAttempts(ctx, q.ID, &userID)
+	best, err := s.finalScores(ctx, c, &userID)
 	if err != nil {
 		return nil, err
 	}
-	for _, a := range attempts {
-		if a.Score == nil || a.MaxScore <= 0 {
-			continue // не закончена
-		}
-		p := int(*a.Score) * 100 / int(a.MaxScore)
-		if f.BestPercent == nil || p > *f.BestPercent {
-			f.BestPercent = &p
-		}
+	if p, ok := best[userID]; ok {
+		f.BestPercent = &p
 	}
 	f.Passed = f.BestPercent != nil && *f.BestPercent >= c.PassPercent
 	return f, nil

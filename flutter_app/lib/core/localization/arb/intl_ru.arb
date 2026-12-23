@@ -662,5 +662,14 @@
   "certificateGet": "Получить сертификат",
   "certificateOpen": "Открыть сертификат",
   "certificateNumber": "Сертификат № {number}",
-  "@certificateNumber": {"placeholders": {"number": {"type": "String"}}}
+  "@certificateNumber": {"placeholders": {"number": {"type": "String"}}},
+  "progressTitle": "Прогресс учеников",
+  "progressNoStudents": "В группе пока нет учеников",
+  "progressNow": "Сейчас: {lesson}",
+  "@progressNow": {"placeholders": {"lesson": {"type": "String"}}},
+  "progressFinal": "Итоговый тест: {percent}%",
+  "@progressFinal": {"placeholders": {"percent": {"type": "int"}}},
+  "progressNotStarted": "Курс ещё не начат",
+  "progressLast": "Последнее занятие: {date}",
+  "@progressLast": {"placeholders": {"date": {"type": "String"}}}
 }
