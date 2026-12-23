@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jmoiron/sqlx"
 
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
@@ -20,8 +21,8 @@ func NewCourseRepository(db *sqlx.DB) *CourseRepository { return &CourseReposito
 
 func (r *CourseRepository) CreateCourse(ctx context.Context, c *domain.Course) error {
 	if _, err := r.db.NamedExecContext(ctx, `
-		INSERT INTO courses (id, group_id, title, description, published_at, created_at)
-		VALUES (:id, :group_id, :title, :description, :published_at, :created_at)`, c); err != nil {
+		INSERT INTO courses (id, group_id, title, description, published_at, created_at, final_quiz_id, pass_percent)
+		VALUES (:id, :group_id, :title, :description, :published_at, :created_at, :final_quiz_id, :pass_percent)`, c); err != nil {
 		return fmt.Errorf("CourseRepository.CreateCourse: %w", err)
 	}
 	return nil
@@ -50,7 +51,8 @@ func (r *CourseRepository) ListCourses(ctx context.Context, groupID uuid.UUID) (
 
 func (r *CourseRepository) UpdateCourse(ctx context.Context, c *domain.Course) error {
 	if _, err := r.db.NamedExecContext(ctx, `
-		UPDATE courses SET title = :title, description = :description, published_at = :published_at
+		UPDATE courses SET title = :title, description = :description, published_at = :published_at,
+			final_quiz_id = :final_quiz_id, pass_percent = :pass_percent
 		WHERE id = :id`, c); err != nil {
 		return fmt.Errorf("CourseRepository.UpdateCourse: %w", err)
 	}
@@ -292,4 +294,38 @@ func (r *CourseRepository) ListLessonFiles(ctx context.Context, courseID uuid.UU
 		return nil, fmt.Errorf("CourseRepository.ListLessonFiles: %w", err)
 	}
 	return out, nil
+}
+
+func (r *CourseRepository) getCertificate(ctx context.Context, where string, args ...any) (*domain.Certificate, error) {
+	var c domain.Certificate
+	err := r.db.GetContext(ctx, &c, `SELECT * FROM certificates WHERE `+where, args...)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("CourseRepository.getCertificate: %w", err)
+	}
+	return &c, nil
+}
+
+func (r *CourseRepository) GetCertificate(ctx context.Context, courseID, studentID uuid.UUID) (*domain.Certificate, error) {
+	return r.getCertificate(ctx, `course_id = $1 AND student_id = $2`, courseID, studentID)
+}
+
+func (r *CourseRepository) GetCertificateByNumber(ctx context.Context, number string) (*domain.Certificate, error) {
+	return r.getCertificate(ctx, `number = $1`, number)
+}
+
+func (r *CourseRepository) CreateCertificate(ctx context.Context, c *domain.Certificate) error {
+	_, err := r.db.NamedExecContext(ctx, `
+		INSERT INTO certificates (id, number, course_id, student_id, student_name, course_title, group_name, teacher_name, issued_at)
+		VALUES (:id, :number, :course_id, :student_id, :student_name, :course_title, :group_name, :teacher_name, :issued_at)`, c)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "certificates_number_key" {
+		return courses.ErrNumberTaken
+	}
+	if err != nil {
+		return fmt.Errorf("CourseRepository.CreateCertificate: %w", err)
+	}
+	return nil
 }
