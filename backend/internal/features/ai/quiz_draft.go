@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -57,6 +58,9 @@ type DraftRequest struct {
 	Source string `json:"source"`
 	Count  int    `json:"count"`
 	Lang   string `json:"lang"`
+	// UILang — язык приложения репетитора: на нём служебные слова черновика
+	// («Ответ:»). Старые версии его не шлют — тогда язык теста.
+	UILang string `json:"ui_lang"`
 }
 
 // DraftResponse — черновик и сколько генераций осталось в этом месяце.
@@ -144,7 +148,7 @@ func (d *QuizDrafter) Draft(ctx context.Context, teacherID uuid.UUID, role domai
 	if err != nil {
 		return nil, err
 	}
-	return &DraftResponse{Text: quizzes.FormatQuizText(parsed), Used: used, Limit: limit}, nil
+	return &DraftResponse{Text: quizzes.FormatQuizText(parsed, cmp.Or(req.UILang, req.Lang)), Used: used, Limit: limit}, nil
 }
 
 // recordSession — ответ модели рядом с тестом; итог репетитора допишет

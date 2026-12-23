@@ -62,6 +62,7 @@ class _AiQuizDraftDialogState extends ConsumerState<AiQuizDraftDialog> {
   }
 
   Future<void> _generate(String lang) async {
+    final uiLang = Localizations.localeOf(context).languageCode;
     setState(() {
       _busy = true;
       _error = null;
@@ -74,6 +75,7 @@ class _AiQuizDraftDialogState extends ConsumerState<AiQuizDraftDialog> {
             source: _source.text.trim(),
             count: _count,
             lang: lang,
+            uiLang: uiLang,
           );
       if (mounted) Navigator.of(context).pop(draft);
     } catch (e) {

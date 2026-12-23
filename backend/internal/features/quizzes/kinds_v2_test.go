@@ -49,7 +49,7 @@ func TestParse_Wave1Kinds(t *testing.T) {
 	if qs[3].Body != "2 + 2 = 4?" {
 		t.Errorf("q4 body %q", qs[3].Body)
 	}
-	again := ParseQuizText(FormatQuizText(qs))
+	again := ParseQuizText(FormatQuizText(qs, "ru"))
 	for i := range qs {
 		if again[i].Kind != qs[i].Kind || again[i].Body != qs[i].Body || len(again[i].Options) != len(qs[i].Options) {
 			t.Errorf("round trip q%d: %+v vs %+v", i+1, again[i], qs[i])

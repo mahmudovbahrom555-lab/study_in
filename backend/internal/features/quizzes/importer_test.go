@@ -112,9 +112,9 @@ func TestFormatQuizText_RoundTrip(t *testing.T) {
 		{Body: "Столица Узбекистана?", Options: []ParsedOption{{Body: "Ташкент", IsCorrect: true}, {Body: "Самарканд"}}},
 		{Body: "O‘zbekiston poytaxti?", Options: []ParsedOption{{Body: "Buxoro"}, {Body: "* Toshkent", IsCorrect: true}}},
 	}
-	got := ParseQuizText(FormatQuizText(in))
+	got := ParseQuizText(FormatQuizText(in, "ru"))
 	if len(got) != len(in) {
-		t.Fatalf("got %d questions, want %d:\n%s", len(got), len(in), FormatQuizText(in))
+		t.Fatalf("got %d questions, want %d:\n%s", len(got), len(in), FormatQuizText(in, "ru"))
 	}
 	want := []ParsedQuestion{
 		{Body: "She ___ to school every day.", Options: []ParsedOption{{Body: "go"}, {Body: "goes", IsCorrect: true}, {Body: "going"}}},
