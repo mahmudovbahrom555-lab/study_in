@@ -8,7 +8,7 @@ import '../../../../core/network/error_message.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/widgets/user_avatar.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
-import '../../../parents/presentation/parent_invite.dart';
+import '../../../parents/presentation/parent_code_card.dart';
 import '../../../parents/presentation/providers/parents_provider.dart';
 import '../../domain/entities/join_request.dart';
 import '../providers/groups_provider.dart';
@@ -54,12 +54,15 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
                 joinRequestSentText(context, sent),
                 textAlign: TextAlign.center,
               ),
-              // Ребёнку без привязанного родителя — сразу позвать его.
+              // Ребёнку без привязанного родителя — код для родителя прямо
+              // здесь (и ссылка), а не путь через настройки.
               if (sent.waitsForParent && !sent.hasParent) ...[
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  onPressed: () => copyParentInvite(context, ref),
-                  child: Text(context.l10n.sendParentInvite),
+                const SizedBox(height: 16),
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: ParentCodeCard(autoGenerate: true),
+                  ),
                 ),
               ],
             ] else

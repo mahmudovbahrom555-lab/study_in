@@ -364,7 +364,7 @@
   "consentAllow": "Ruxsat berish",
   "consentDecline": "Rad etish",
   "joinWaitsParent": "Ariza yuborildi. Ota-onaga bildirishnoma boradi — ota-ona ruxsat bergach, repetitor arizani ko‘radi.",
-  "joinNeedsParent": "Ariza saqlandi, lekin unga ota-ona ruxsat berishi kerak. Ota-onangizdan MaMu ga kirib, siz bilan bog‘lanishni so‘rang: Akkaunt → Ota-ona uchun kod.",
+  "joinNeedsParent": "Ariza saqlandi — unga ota-ona ruxsat berishi kerak. Ota-onangizga quyidagi kodni bering yoki havola yuboring.",
   "waitsParentShort": "Ota-ona roziligini kutmoqda",
   "approvedByParent": "Ota-ona roziligi: {name}",
   "enrollChild": "Yozdirish: {name}",

@@ -425,7 +425,7 @@
   "consentAllow": "Allow",
   "consentDecline": "Decline",
   "joinWaitsParent": "Request sent. Your parent will get a notification — the tutor sees the request after they allow it.",
-  "joinNeedsParent": "Request saved, but a parent must allow it. Ask a parent to sign in to MaMu and link to you: Account → Code for parent.",
+  "joinNeedsParent": "Request saved — a parent must allow it. Give your parent the code below or send them a link.",
   "waitsParentShort": "Waiting for a parent's consent",
   "approvedByParent": "Parent consent: {name}",
   "@approvedByParent": {"placeholders": {"name": {"type": "String"}}},
