@@ -153,12 +153,31 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
         children: [
           Text(l10n.quizImportTitle, style: theme.textTheme.titleLarge),
           const SizedBox(height: 4),
-          Text(l10n.quizImportHint, style: theme.textTheme.bodySmall),
-          if (ref.watch(remoteConfigProvider).isEnabled(Feature.quizKinds))
-            Text(l10n.quizImportHintKinds, style: theme.textTheme.bodySmall),
-          if (ref.watch(remoteConfigProvider).isEnabled(Feature.quizKindsV2))
-            Text(l10n.quizImportHintKindsV2, style: theme.textTheme.bodySmall),
-          const SizedBox(height: 12),
+          // Одна строка: ответы отмечаются нажатием после «Проверить». Правила
+          // формата — для тех, кто вставляет с готовыми отметками, — свёрнуты.
+          Text(l10n.quizImportLead, style: theme.textTheme.bodyMedium),
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: 8),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            title: Text(l10n.quizImportMore, style: theme.textTheme.bodySmall),
+            children: [
+              Text(l10n.quizImportHint, style: theme.textTheme.bodySmall),
+              if (ref.watch(remoteConfigProvider).isEnabled(Feature.quizKinds))
+                Text(
+                  l10n.quizImportHintKinds,
+                  style: theme.textTheme.bodySmall,
+                ),
+              if (ref
+                  .watch(remoteConfigProvider)
+                  .isEnabled(Feature.quizKindsV2))
+                Text(
+                  l10n.quizImportHintKindsV2,
+                  style: theme.textTheme.bodySmall,
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
           if (ref.watch(remoteConfigProvider).isEnabled(Feature.aiQuizzes)) ...[
             OutlinedButton.icon(
               onPressed: _busy ? null : _draftWithAi,

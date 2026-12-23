@@ -769,5 +769,7 @@
   "questionAdded": "Question added — the video will stop at this minute",
   "finalDraft": "The test is not published — students won’t see it. Open and publish it.",
   "finalCreate": "Create a final test",
-  "courseDraftShort": "draft"
+  "courseDraftShort": "draft",
+  "quizImportLead": "Copy a test from Word, Telegram or a website — you can mark the right answers afterwards by tapping.",
+  "quizImportMore": "Marking answers and other question kinds"
 }
