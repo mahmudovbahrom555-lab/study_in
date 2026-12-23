@@ -177,6 +177,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
       context: context,
       isScrollControlled: true,
       builder: (_) => CreateQuizSheet(
+        aiEnabled: ref.read(remoteConfigProvider).isEnabled(Feature.aiQuizzes),
         onSubmit:
             ({
               required String title,
@@ -185,6 +186,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
               int? timeLimit,
               bool instantFeedback = false,
               bool shuffle = false,
+              bool withAi = false,
             }) async {
               final quiz = await ref
                   .read(quizzesProvider(groupId).notifier)
@@ -197,7 +199,9 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
                     shuffle: shuffle,
                   );
               if (quiz != null) {
-                unawaited(router.push(Routes.quiz(groupId, quiz.id)));
+                unawaited(
+                  router.push(Routes.quiz(groupId, quiz.id, ai: withAi)),
+                );
               }
             },
       ),

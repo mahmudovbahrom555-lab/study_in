@@ -144,6 +144,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => QuizDetailPage(
           groupId: state.pathParameters['groupId']!,
           quizId: state.pathParameters['quizId']!,
+          openAi: state.uri.queryParameters['ai'] == '1',
         ),
       ),
       GoRoute(

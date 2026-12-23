@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../../../core/localization/l10n.dart';
 
 class CreateQuizSheet extends StatefulWidget {
-  const CreateQuizSheet({super.key, required this.onSubmit});
+  const CreateQuizSheet({
+    super.key,
+    required this.onSubmit,
+    this.aiEnabled = false,
+  });
+
+  /// Показать «Создать с ИИ» (флаг ai_quizzes).
+  final bool aiEnabled;
 
   final void Function({
     required String title,
@@ -11,6 +20,7 @@ class CreateQuizSheet extends StatefulWidget {
     int? timeLimit,
     bool instantFeedback,
     bool shuffle,
+    bool withAi,
   })
   onSubmit;
 
@@ -41,7 +51,7 @@ class _CreateQuizSheetState extends State<CreateQuizSheet> {
     super.dispose();
   }
 
-  void _submit() {
+  void _submit({bool withAi = false}) {
     if (!_formKey.currentState!.validate()) return;
     final timeLimit = _timeLimitCtrl.text.trim().isEmpty
         ? null
@@ -54,6 +64,7 @@ class _CreateQuizSheetState extends State<CreateQuizSheet> {
       timeLimit: timeLimit,
       instantFeedback: _instant,
       shuffle: _shuffle,
+      withAi: withAi,
     );
     Navigator.of(context).pop();
   }
@@ -63,102 +74,118 @@ class _CreateQuizSheetState extends State<CreateQuizSheet> {
     final insets = MediaQuery.viewInsetsOf(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + insets.bottom),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              context.l10n.newQuiz,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            Semantics(
-              container: true,
-              identifier: 'quiz.title',
-              child: TextFormField(
-                controller: _titleCtrl,
-                decoration: InputDecoration(
-                  labelText: context.l10n.titleRequired,
+      // Прокрутка: с клавиатурой на маленьком экране окно не помещается.
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                context.l10n.newQuiz,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              Semantics(
+                container: true,
+                identifier: 'quiz.title',
+                child: TextFormField(
+                  controller: _titleCtrl,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.titleRequired,
+                  ),
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? context.l10n.requiredField
+                      : null,
+                  textInputAction: TextInputAction.next,
                 ),
-                validator: (v) => v == null || v.trim().isEmpty
-                    ? context.l10n.requiredField
-                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _descCtrl,
+                decoration: InputDecoration(
+                  labelText: context.l10n.descriptionOptional,
+                ),
+                maxLines: 2,
                 textInputAction: TextInputAction.next,
               ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _descCtrl,
-              decoration: InputDecoration(
-                labelText: context.l10n.descriptionOptional,
-              ),
-              maxLines: 2,
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _attemptsCtrl,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.attempts,
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _attemptsCtrl,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.attempts,
+                      ),
+                      keyboardType: TextInputType.number,
+                      validator: (v) {
+                        final n = int.tryParse(v ?? '');
+                        if (n == null || n < 1) return '≥ 1';
+                        return null;
+                      },
                     ),
-                    keyboardType: TextInputType.number,
-                    validator: (v) {
-                      final n = int.tryParse(v ?? '');
-                      if (n == null || n < 1) return '≥ 1';
-                      return null;
-                    },
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _timeLimitCtrl,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.limitMinutes,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _timeLimitCtrl,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.limitMinutes,
+                      ),
+                      keyboardType: TextInputType.number,
+                      // Пусто — без лимита; иначе минуты, как проверяет сервер.
+                      validator: (v) {
+                        final t = v?.trim() ?? '';
+                        if (t.isEmpty) return null;
+                        final n = int.tryParse(t);
+                        return n == null || n < 1 || n > 300
+                            ? context.l10n.limitRange
+                            : null;
+                      },
                     ),
-                    keyboardType: TextInputType.number,
-                    // Пусто — без лимита; иначе минуты, как проверяет сервер.
-                    validator: (v) {
-                      final t = v?.trim() ?? '';
-                      if (t.isEmpty) return null;
-                      final n = int.tryParse(t);
-                      return n == null || n < 1 || n > 300
-                          ? context.l10n.limitRange
-                          : null;
-                    },
+                  ),
+                ],
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.l10n.quizInstantFeedback),
+                subtitle: Text(context.l10n.quizInstantFeedbackHint),
+                value: _instant,
+                onChanged: (v) => setState(() => _instant = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.l10n.quizShuffle),
+                subtitle: Text(context.l10n.quizShuffleHint),
+                value: _shuffle,
+                onChanged: (v) => setState(() => _shuffle = v),
+              ),
+              const SizedBox(height: 20),
+              Semantics(
+                container: true,
+                identifier: 'quiz.create',
+                child: FilledButton(
+                  onPressed: _submit,
+                  child: Text(context.l10n.create),
+                ),
+              ),
+              if (widget.aiEnabled) ...[
+                const SizedBox(height: 8),
+                // ИИ здесь, а не только внутри теста: иначе его не находят.
+                Semantics(
+                  container: true,
+                  identifier: 'quiz.createAi',
+                  child: OutlinedButton.icon(
+                    onPressed: () => _submit(withAi: true),
+                    icon: const Icon(LucideIcons.sparkles, size: 18),
+                    label: Text(context.l10n.aiQuizOpen),
                   ),
                 ),
               ],
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(context.l10n.quizInstantFeedback),
-              subtitle: Text(context.l10n.quizInstantFeedbackHint),
-              value: _instant,
-              onChanged: (v) => setState(() => _instant = v),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(context.l10n.quizShuffle),
-              subtitle: Text(context.l10n.quizShuffleHint),
-              value: _shuffle,
-              onChanged: (v) => setState(() => _shuffle = v),
-            ),
-            const SizedBox(height: 20),
-            Semantics(
-              container: true,
-              identifier: 'quiz.create',
-              child: FilledButton(
-                onPressed: _submit,
-                child: Text(context.l10n.create),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

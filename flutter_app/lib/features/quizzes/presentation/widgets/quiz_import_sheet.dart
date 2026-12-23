@@ -20,10 +20,14 @@ class QuizImportSheet extends ConsumerStatefulWidget {
     super.key,
     required this.groupId,
     required this.quizId,
+    this.aiTopic,
   });
 
   final String groupId;
   final String quizId;
+
+  /// Задана — окно ИИ открывается сразу, с этой темой (название теста).
+  final String? aiTopic;
 
   @override
   ConsumerState<QuizImportSheet> createState() => _QuizImportSheetState();
@@ -55,6 +59,16 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
     _tapLine = '\n${context.l10n.quizImportKeyWord}: ${pairs.join(', ')}';
     _text.text = text.trimRight() + _tapLine!;
     unawaited(_run(dryRun: true));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.aiTopic case final topic?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_draftWithAi(topic: topic));
+      });
+    }
   }
 
   @override
@@ -95,12 +109,15 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
 
   /// Черновик от ИИ заменяет текст в поле и сразу проверяется — дальше
   /// репетитор правит и сохраняет его так же, как вставленный вручную.
-  Future<void> _draftWithAi() async {
+  Future<void> _draftWithAi({String? topic}) async {
     final draft = await showDialog<AiQuizDraft>(
       context: context,
       barrierDismissible: false,
-      builder: (_) =>
-          AiQuizDraftDialog(groupId: widget.groupId, quizId: widget.quizId),
+      builder: (_) => AiQuizDraftDialog(
+        groupId: widget.groupId,
+        quizId: widget.quizId,
+        initialSource: topic,
+      ),
     );
     if (draft == null || !mounted) return;
     _text.text = draft.text;

@@ -14,10 +14,14 @@ class AiQuizDraftDialog extends ConsumerStatefulWidget {
     super.key,
     required this.groupId,
     required this.quizId,
+    this.initialSource,
   });
 
   final String groupId;
   final String quizId;
+
+  /// Тема, подставленная в поле заранее (название нового теста).
+  final String? initialSource;
 
   @override
   ConsumerState<AiQuizDraftDialog> createState() => _AiQuizDraftDialogState();
@@ -27,7 +31,7 @@ class _AiQuizDraftDialogState extends ConsumerState<AiQuizDraftDialog> {
   static const _counts = [5, 10, 15, 20];
   static const _langs = ['ru', 'uz', 'en'];
 
-  final _source = TextEditingController();
+  late final _source = TextEditingController(text: widget.initialSource);
   int _count = 10;
   String? _lang;
   AiQuota? _quota;

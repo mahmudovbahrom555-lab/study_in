@@ -12,8 +12,10 @@ abstract class Routes {
   static String joinGroup(String code) => '/join-group/$code';
   static const groupSearch = '/group-search';
   static String groupFeed(String id) => '/groups/$id/feed';
-  static String quiz(String groupId, String quizId) =>
-      '/groups/$groupId/quizzes/$quizId';
+
+  /// [ai] — сразу открыть «Создать с ИИ» (тест только что создан для этого).
+  static String quiz(String groupId, String quizId, {bool ai = false}) =>
+      '/groups/$groupId/quizzes/$quizId${ai ? '?ai=1' : ''}';
   static String quizStats(String groupId, String quizId) =>
       '/groups/$groupId/quizzes/$quizId/stats';
   static String quizAttempt(String groupId, String quizId) =>
