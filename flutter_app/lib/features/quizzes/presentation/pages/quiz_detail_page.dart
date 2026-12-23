@@ -21,18 +21,50 @@ import '../../../../core/network/error_message.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/localization/l10n.dart';
 
-class QuizDetailPage extends ConsumerWidget {
+class QuizDetailPage extends ConsumerStatefulWidget {
   const QuizDetailPage({
     super.key,
     required this.groupId,
     required this.quizId,
+    this.openAi = false,
   });
 
   final String groupId;
   final String quizId;
 
+  /// Тест создан кнопкой «Создать с ИИ»: окно ИИ открывается само.
+  final bool openAi;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QuizDetailPage> createState() => _QuizDetailPageState();
+}
+
+class _QuizDetailPageState extends ConsumerState<QuizDetailPage> {
+  late bool _aiPending = widget.openAi;
+
+  String get groupId => widget.groupId;
+  String get quizId => widget.quizId;
+
+  /// Один раз, когда тест загружен: вставка вопросов, а в ней — ИИ с
+  /// названием теста как темой.
+  void _openAi(Quiz quiz) {
+    _aiPending = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => QuizImportSheet(
+          groupId: groupId,
+          quizId: quiz.id,
+          aiTopic: quiz.title,
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(
       quizDetailProvider((groupId: groupId, quizId: quizId)),
     );
@@ -47,11 +79,11 @@ class QuizDetailPage extends ConsumerWidget {
             quizDetailProvider((groupId: groupId, quizId: quizId)),
           ),
         ),
-        data: (quiz) => _QuizBody(
-          quiz: quiz,
-          groupId: groupId,
-          isOwner: ref.watch(authProvider).user?.id == quiz.teacherId,
-        ),
+        data: (quiz) {
+          final isOwner = ref.watch(authProvider).user?.id == quiz.teacherId;
+          if (_aiPending && isOwner && !quiz.isPublished) _openAi(quiz);
+          return _QuizBody(quiz: quiz, groupId: groupId, isOwner: isOwner);
+        },
       ),
     );
   }
