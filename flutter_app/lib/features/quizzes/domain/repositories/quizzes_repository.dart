@@ -33,12 +33,15 @@ abstract class QuizzesRepository {
   /// Тест, вставленный текстом: [dryRun] — только разбор для проверки.
   Future<QuizImport> importText(String quizId, String text, {bool dryRun});
 
-  /// Черновик теста от ИИ по теме или тексту [source]; [lang] — ru | uz | en.
+  /// Черновик теста от ИИ по теме или тексту [source]; [lang] — ru | uz | en,
+  /// язык вопросов; [uiLang] — язык приложения, на нём служебные слова
+  /// черновика («Ответ:»).
   Future<AiQuizDraft> draftWithAi(
     String quizId, {
     required String source,
     required int count,
     required String lang,
+    required String uiLang,
   });
 
   /// Лимит тестов от ИИ на этот месяц.

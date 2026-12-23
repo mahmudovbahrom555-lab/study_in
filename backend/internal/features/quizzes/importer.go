@@ -409,6 +409,13 @@ func appendOnce(list []string, v string) []string {
 	return append(list, v)
 }
 
+// formatLabels — служебные слова FormatQuizText; все есть в reAnswer/reOrder.
+var formatLabels = map[string]struct{ answer, order string }{
+	"ru": {"Ответ", "Порядок"},
+	"uz": {"Javob", "Tartib"},
+	"en": {"Answer", "Order"},
+}
+
 // optionLetters — буквы, которые понимает ParseQuizText (a–f).
 const optionLetters = "abcdef"
 
@@ -416,7 +423,13 @@ const optionLetters = "abcdef"
 // в каком репетитор вставляет тест. Так тест от ИИ открывается в обычном окне
 // вставки, и репетитор правит и проверяет его тем же способом. Переносы строк
 // внутри текста заменяются пробелами, лишние варианты (больше шести) отброшены.
-func FormatQuizText(qs []ParsedQuestion) string {
+// lang (ru | uz | en) — язык служебных слов «Ответ:» и «Порядок:»; разбор
+// понимает все три.
+func FormatQuizText(qs []ParsedQuestion, lang string) string {
+	label, ok := formatLabels[lang]
+	if !ok {
+		label = formatLabels["ru"]
+	}
 	var b strings.Builder
 	for i, q := range qs {
 		if i > 0 {
@@ -432,7 +445,7 @@ func FormatQuizText(qs []ParsedQuestion) string {
 			for _, o := range q.Options {
 				parts = append(parts, oneLine(o.Body))
 			}
-			fmt.Fprintf(&b, "%d. %s\nПорядок: %s\n", i+1, oneLine(q.Body), strings.Join(parts, " / "))
+			fmt.Fprintf(&b, "%d. %s\n%s: %s\n", i+1, oneLine(q.Body), label.order, strings.Join(parts, " / "))
 			continue
 		case domain.QuestionMatch:
 			fmt.Fprintf(&b, "%d. %s\n", i+1, oneLine(q.Body))
@@ -447,7 +460,7 @@ func FormatQuizText(qs []ParsedQuestion) string {
 			for _, o := range q.Options {
 				answers = append(answers, oneLine(o.Body))
 			}
-			fmt.Fprintf(&b, "Ответ: %s\n", strings.Join(answers, "; "))
+			fmt.Fprintf(&b, "%s: %s\n", label.answer, strings.Join(answers, "; "))
 			continue
 		}
 		for j, o := range q.Options {

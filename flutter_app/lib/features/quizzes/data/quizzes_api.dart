@@ -68,10 +68,11 @@ class QuizzesApi {
     required String source,
     required int count,
     required String lang,
+    required String uiLang,
   }) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/ai/quizzes/$quizId/draft',
-      data: {'source': source, 'count': count, 'lang': lang},
+      data: {'source': source, 'count': count, 'lang': lang, 'ui_lang': uiLang},
       options: Options(receiveTimeout: const Duration(seconds: 90)),
     );
     return resp.data!['data'] as Map<String, dynamic>;

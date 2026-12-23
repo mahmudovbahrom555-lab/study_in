@@ -302,3 +302,27 @@ func TestDraft_OnlyFirstWaveKinds(t *testing.T) {
 		t.Fatalf("want single, multiple, text:\n%s", res.Text)
 	}
 }
+
+func TestDraft_LabelsInTheAppLanguage(t *testing.T) {
+	for _, c := range []struct{ ui, lang, answer, order string }{
+		{"uz", "en", "Javob: Tashkent", "Tartib: I / go / to school"},
+		{"en", "ru", "Answer: Tashkent", "Order: I / go / to school"},
+		{"", "uz", "Javob: Tashkent", "Tartib: I / go / to school"}, // старое приложение — язык теста
+	} {
+		e := newDraftEnv([]string{"ai_quizzes"}, 20)
+		e.d.WithKinds(true, true)
+		e.llm.reply = kindsReply
+		res, err := e.draft(domain.RoleTeacher, DraftRequest{Source: "Mixed", Count: 6, Lang: c.lang, UILang: c.ui})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(res.Text, c.answer) || !strings.Contains(res.Text, c.order) {
+			t.Errorf("ui %q: want %q and %q:\n%s", c.ui, c.answer, c.order, res.Text)
+		}
+		for i, q := range quizzes.ParseQuizText(res.Text) {
+			if len(q.Problems) > 0 {
+				t.Errorf("ui %q q%d: %v", c.ui, i+1, q.Problems)
+			}
+		}
+	}
+}

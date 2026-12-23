@@ -44,7 +44,7 @@ b) 4
 		t.Error("answer key after a text question still applies")
 	}
 	// Туда и обратно через текст — то же самое.
-	again := ParseQuizText(FormatQuizText(qs))
+	again := ParseQuizText(FormatQuizText(qs, "ru"))
 	for i := range qs {
 		if again[i].Kind != qs[i].Kind || len(again[i].Options) != len(qs[i].Options) {
 			t.Errorf("round trip q%d: %+v vs %+v", i+1, again[i], qs[i])

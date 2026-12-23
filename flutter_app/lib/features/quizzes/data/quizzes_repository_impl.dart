@@ -68,8 +68,15 @@ class QuizzesRepositoryImpl implements QuizzesRepository {
     required String source,
     required int count,
     required String lang,
+    required String uiLang,
   }) async => AiQuizDraft.fromJson(
-    await _api.draftWithAi(quizId, source: source, count: count, lang: lang),
+    await _api.draftWithAi(
+      quizId,
+      source: source,
+      count: count,
+      lang: lang,
+      uiLang: uiLang,
+    ),
   );
 
   @override
