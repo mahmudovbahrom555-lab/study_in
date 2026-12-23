@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/launch_screen.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/widgets/brand_mark.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../providers/auth_provider.dart';
 
@@ -67,7 +70,23 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     return Scaffold(
       body: !auth.isLoading && auth.error != null
           ? ErrorView(message: auth.error, onRetry: _init)
-          : const Center(child: CircularProgressIndicator()),
+          // Тот же значок, что на системном экране запуска, на том же месте.
+          : AnnotatedRegion(
+              value: _launchBars(context),
+              child: Center(
+                child: Transform.translate(
+                  offset: toLaunchIconCenter(context),
+                  child: const LaunchLogo(),
+                ),
+              ),
+            ),
     );
   }
 }
+
+/// Прозрачная строка состояния, как на системном экране запуска: без
+/// серой подложки, которая иначе мелькает при старте.
+SystemUiOverlayStyle _launchBars(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent)
+    : SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent);

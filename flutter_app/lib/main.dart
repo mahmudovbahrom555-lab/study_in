@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'app.dart';
 import 'core/app_restart.dart';
+import 'core/launch_screen.dart';
 import 'core/localization/locale_provider.dart';
 import 'core/monitoring/crash_reporting.dart';
 import 'core/remote_config/remote_config_provider.dart';
@@ -16,6 +17,7 @@ Future<void> main() async {
   await Hive.initFlutter();
   await Hive.openBox<dynamic>(settingsBoxName);
   final appInfo = await PackageInfo.fromPlatform();
+  await readLaunchScreen();
 
   // На последующих этапах здесь будет:
   // - Инициализация Firebase (push)

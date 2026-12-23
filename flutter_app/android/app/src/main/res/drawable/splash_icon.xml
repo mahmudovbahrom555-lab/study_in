@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: система увеличивает этот значок примерно в 1,8 раза
+     (замерено на эмуляторе Android 14: 96dp стали ~170dp и потеряли углы под
+     круглой маской). 53.33dp × 1,8 = 96dp — как на старых Android и в
+     SplashPage. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="288dp"
+        android:height="288dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+    <item
+        android:width="53.33dp"
+        android:height="53.33dp"
+        android:drawable="@drawable/splash_logo"
+        android:gravity="center" />
+</layer-list>

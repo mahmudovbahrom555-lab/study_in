@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Экран запуска до Android 12: значок 96dp по центру. Тот же значок и там же
+     рисует SplashPage — без него экран несколько секунд просто белый. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
-
-    <!-- Логотип, пока запускается движок: без него экран несколько секунд
-         просто белый, и кажется, что приложение зависло. -->
-    <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/ic_launcher" />
-    </item>
+    <item android:drawable="@color/splash_background" />
+    <item
+        android:width="96dp"
+        android:height="96dp"
+        android:drawable="@drawable/splash_logo"
+        android:gravity="center" />
 </layer-list>
