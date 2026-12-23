@@ -263,6 +263,7 @@ class FinalTest {
     required this.quizId,
     required this.title,
     required this.passPercent,
+    this.published = true,
     this.bestPercent,
     this.passed = false,
     this.locked = false,
@@ -272,6 +273,7 @@ class FinalTest {
     quizId: j['quiz_id'] as String,
     title: j['title'] as String? ?? '',
     passPercent: j['pass_percent'] as int? ?? 70,
+    published: j['published'] as bool? ?? true,
     bestPercent: j['best_percent'] as int?,
     passed: j['passed'] as bool? ?? false,
     locked: j['locked'] as bool? ?? false,
@@ -280,6 +282,7 @@ class FinalTest {
   final String quizId;
   final String title;
   final int passPercent;
+  final bool published; // нет — ученики тест не увидят
   final int? bestPercent; // лучшая законченная попытка ученика
   final bool passed;
   final bool locked; // уроки ещё не пройдены

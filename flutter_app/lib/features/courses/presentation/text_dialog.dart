@@ -3,28 +3,48 @@ import 'package:flutter/material.dart';
 import '../../../core/localization/l10n.dart';
 
 /// Диалог с полями ввода; значения полей по порядку или null (отмена).
-/// Пустое поле не даёт нажать «Сохранить».
+/// Пустое поле не даёт нажать «Сохранить». [initial] — начальные значения,
+/// [helpers] — подсказка под полем (null — без неё).
 Future<List<String>?> askText(
   BuildContext context, {
   required String title,
   required List<String> fields,
+  List<String?> initial = const [],
+  List<String?> helpers = const [],
 }) => showDialog<List<String>>(
   context: context,
-  builder: (_) => _TextDialog(title: title, fields: fields),
+  builder: (_) => _TextDialog(
+    title: title,
+    fields: fields,
+    initial: initial,
+    helpers: helpers,
+  ),
 );
 
 class _TextDialog extends StatefulWidget {
-  const _TextDialog({required this.title, required this.fields});
+  const _TextDialog({
+    required this.title,
+    required this.fields,
+    required this.initial,
+    required this.helpers,
+  });
 
   final String title;
   final List<String> fields;
+  final List<String?> initial;
+  final List<String?> helpers;
 
   @override
   State<_TextDialog> createState() => _TextDialogState();
 }
 
 class _TextDialogState extends State<_TextDialog> {
-  late final _ctrls = [for (final _ in widget.fields) TextEditingController()];
+  late final _ctrls = [
+    for (final (i, _) in widget.fields.indexed)
+      TextEditingController(
+        text: i < widget.initial.length ? widget.initial[i] : null,
+      ),
+  ];
 
   @override
   void dispose() {
@@ -53,7 +73,13 @@ class _TextDialogState extends State<_TextDialog> {
                 child: TextField(
                   controller: _ctrls[i],
                   autofocus: i == 0,
-                  decoration: InputDecoration(labelText: label),
+                  decoration: InputDecoration(
+                    labelText: label,
+                    helperText: i < widget.helpers.length
+                        ? widget.helpers[i]
+                        : null,
+                    helperMaxLines: 3,
+                  ),
                   onChanged: (_) => setState(() {}),
                 ),
               ),

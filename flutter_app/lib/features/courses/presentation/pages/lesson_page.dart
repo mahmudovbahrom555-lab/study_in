@@ -11,6 +11,8 @@ import '../../domain/course.dart';
 import '../../domain/watch_guard.dart';
 import '../courses_providers.dart';
 import '../materials_section.dart';
+import '../question_sheet.dart';
+import 'course_page.dart';
 
 /// Видео-урок. Кнопки плеера — YouTube (полный экран, субтитры), но вперёд
 /// дальше досмотренного не пускает [WatchGuard]; сервер засчитывает так же.
@@ -174,6 +176,36 @@ class _LessonPageState extends ConsumerState<LessonPage> {
     unawaited(_player.playVideo());
   }
 
+  /// Репетитор: видео на паузу, минута — текущая; после сохранения —
+  /// свежие вопросы урока с сервера.
+  Future<void> _addQuestion() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    await _player.pauseVideo();
+    final at = (await _player.currentTime).floor();
+    if (!mounted) return;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => QuestionSheet(
+        groupId: widget.groupId,
+        courseId: widget.courseId,
+        lessonId: widget.lesson.id,
+        atSec: at,
+      ),
+    );
+    if (saved != true) return;
+    final course = await ref
+        .read(coursesApiProvider)
+        .get(widget.groupId, widget.courseId);
+    final fresh = [
+      for (final m in course.modules) ...m.lessons,
+    ].where((l) => l.id == widget.lesson.id).firstOrNull;
+    if (!mounted || fresh == null) return;
+    setState(() => _lesson = fresh);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.questionAdded)));
+  }
+
   DateTime _lastHint = DateTime(2000);
 
   void _hint() {
@@ -273,6 +305,24 @@ class _LessonPageState extends ConsumerState<LessonPage> {
                     }),
                     onCheck: _check,
                     onRewatch: _rewatch,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (widget.isOwner) ...[
+                  for (final cp in _lesson.checkpoints)
+                    Text('${formatClock(cp.atSec)}  ${cp.body}'),
+                  const SizedBox(height: 8),
+                  Semantics(
+                    container: true,
+                    identifier: 'lesson.addQuestion',
+                    child: OutlinedButton.icon(
+                      icon: const Icon(
+                        LucideIcons.messageCircleQuestion,
+                        size: 18,
+                      ),
+                      label: Text(l10n.questionHere),
+                      onPressed: _addQuestion,
+                    ),
                   ),
                   const SizedBox(height: 12),
                 ],

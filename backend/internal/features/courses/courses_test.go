@@ -568,7 +568,7 @@ func TestFinalTestAndCertificate(t *testing.T) {
 	}
 
 	v, _ := svc.GetCourse(ctx, gid, c.ID, ali)
-	if v.Final == nil || !v.Final.Locked || v.Final.PassPercent != 80 || v.Completed {
+	if v.Final == nil || !v.Final.Locked || v.Final.PassPercent != 80 || !v.Final.Published || v.Completed {
 		t.Fatalf("the final test waits for the lessons: %+v", v.Final)
 	}
 	if _, err := svc.IssueCertificate(ctx, gid, c.ID, ali); !errors.Is(err, errNotCompleted) {
