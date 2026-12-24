@@ -128,56 +128,64 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final index = _tab.clamp(0, tabs.length - 1);
     final unread = ref.watch(unreadCountProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const BrandTitle(),
-        actions: [
-          if (user?.role == 'student') const StreakChip(),
-          IconButton(
-            tooltip: unread > 0
-                ? context.l10n.notificationsUnread(unread)
-                : context.l10n.notifications,
-            icon: Badge(
-              isLabelVisible: unread > 0,
-              label: Text('$unread'),
-              child: const Icon(LucideIcons.bell),
+    // «Назад» на второй вкладке возвращает на первую, а не закрывает
+    // приложение — как в других приложениях Android.
+    return PopScope(
+      canPop: index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _tab = 0);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const BrandTitle(),
+          actions: [
+            if (user?.role == 'student') const StreakChip(),
+            IconButton(
+              tooltip: unread > 0
+                  ? context.l10n.notificationsUnread(unread)
+                  : context.l10n.notifications,
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text('$unread'),
+                child: const Icon(LucideIcons.bell),
+              ),
+              onPressed: () => context.push(Routes.notifications),
             ),
-            onPressed: () => context.push(Routes.notifications),
-          ),
-          IconButton(
-            tooltip: context.l10n.account,
-            // Свой аватар виден на каждом экране; без аватара — значок.
-            icon: hasAvatar
-                ? UserAvatar(
-                    name: user?.name ?? '',
-                    avatarUrl: user?.avatarUrl,
-                    avatarPreset: user?.avatarPreset,
-                    radius: 14,
-                  )
-                : const Icon(LucideIcons.circleUser),
-            onPressed: () => context.push(Routes.account),
-          ),
-          const SizedBox(width: 4),
-        ],
+            IconButton(
+              tooltip: context.l10n.account,
+              // Свой аватар виден на каждом экране; без аватара — значок.
+              icon: hasAvatar
+                  ? UserAvatar(
+                      name: user?.name ?? '',
+                      avatarUrl: user?.avatarUrl,
+                      avatarPreset: user?.avatarPreset,
+                      radius: 14,
+                    )
+                  : const Icon(LucideIcons.circleUser),
+              onPressed: () => context.push(Routes.account),
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
+        body: IndexedStack(
+          index: index,
+          children: [for (final t in tabs) t.page],
+        ),
+        // Одна вкладка — нижняя панель не нужна.
+        bottomNavigationBar: tabs.length > 1
+            ? NavigationBar(
+                selectedIndex: index,
+                onDestinationSelected: (i) => setState(() => _tab = i),
+                destinations: [
+                  for (final t in tabs)
+                    NavigationDestination(
+                      icon: Icon(t.icon),
+                      label: t.label(context.l10n),
+                    ),
+                ],
+              )
+            : null,
       ),
-      body: IndexedStack(
-        index: index,
-        children: [for (final t in tabs) t.page],
-      ),
-      // Одна вкладка — нижняя панель не нужна.
-      bottomNavigationBar: tabs.length > 1
-          ? NavigationBar(
-              selectedIndex: index,
-              onDestinationSelected: (i) => setState(() => _tab = i),
-              destinations: [
-                for (final t in tabs)
-                  NavigationDestination(
-                    icon: Icon(t.icon),
-                    label: t.label(context.l10n),
-                  ),
-              ],
-            )
-          : null,
     );
   }
 }
