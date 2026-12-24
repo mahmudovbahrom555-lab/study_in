@@ -797,5 +797,9 @@
   "dictionaryReportEmpty": "Students haven’t added words yet.",
   "dictionaryReportRow": "Words: {words} · +{added} this week · checked: {checked}",
   "@dictionaryReportRow": {"placeholders": {"words": {"type": "int"}, "added": {"type": "int"}, "checked": {"type": "int"}}},
-  "dictionaryByWeek": "By week: added and learned"
+  "dictionaryByWeek": "By week: added and learned",
+  "privacyUpdateTitle": "We updated the privacy policy",
+  "privacyUpdateWhat": "New: in “My dictionary” the English word a student adds is sent to AI (OpenAI) for translation — without the name or any other data.",
+  "privacyUpdateRead": "Read in full",
+  "privacyUpdateAccept": "I accept"
 }

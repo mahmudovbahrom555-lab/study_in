@@ -202,6 +202,15 @@ func TestSendCode_RateLimited(t *testing.T) {
 
 type memConsents struct{ events []*domain.ConsentEvent }
 
+func (m *memConsents) LatestConsent(_ context.Context, userID uuid.UUID, t string) (*domain.ConsentEvent, error) {
+	for i := len(m.events) - 1; i >= 0; i-- {
+		if e := m.events[i]; e.UserID == userID && e.ConsentType == t {
+			return e, nil
+		}
+	}
+	return nil, nil
+}
+
 func (m *memConsents) RecordConsent(_ context.Context, e *domain.ConsentEvent) error {
 	m.events = append(m.events, e)
 	return nil
@@ -733,4 +742,46 @@ func TestChildSignIn_ParentCreatesChildAndIssuesOneTimeCode(t *testing.T) {
 
 	_, err = svc.ChildSignIn(ctx, &auth.ChildSignInRequest{Code: code.Code})
 	assert.ErrorIs(t, err, domain.ErrValidation, "код одноразовый")
+}
+
+func TestAcceptPrivacy_MeShowsTheAcceptedVersion(t *testing.T) {
+	repo, smsMock := newMockRepo(), &mockSMS{}
+	consents := &memConsents{}
+	svc := buildService(repo, smsMock, allowLimiter{}).WithConsentRecorder(consents)
+	phone := "+998901234568"
+	_, _ = svc.SendCode(context.Background(), &auth.SendCodeRequest{Phone: phone})
+	v, err := svc.Verify(context.Background(), &auth.VerifyRequest{
+		Phone: phone, Code: repo.codes[phone].Code, PrivacyVersion: "2026-12-10",
+	})
+	require.NoError(t, err)
+	id := v.User.ID
+
+	me, err := svc.GetMe(context.Background(), id)
+	require.NoError(t, err)
+	assert.Equal(t, "2026-12-10", me.PrivacyVersion)
+
+	require.NoError(t, svc.AcceptPrivacy(context.Background(), id, "2026-12-24", "203.0.113.7", "MaMuLearn/1.0.8"))
+	me, err = svc.GetMe(context.Background(), id)
+	require.NoError(t, err)
+	assert.Equal(t, "2026-12-24", me.PrivacyVersion)
+
+	assert.Error(t, svc.AcceptPrivacy(context.Background(), id, "", "", ""))
+}
+
+func TestVerify_ExistingUserAcceptsANewPolicyVersionAtLogin(t *testing.T) {
+	repo, smsMock := newMockRepo(), &mockSMS{}
+	consents := &memConsents{}
+	svc := buildService(repo, smsMock, allowLimiter{}).WithConsentRecorder(consents)
+	phone := "+998901234569"
+	login := func(version string) {
+		_, _ = svc.SendCode(context.Background(), &auth.SendCodeRequest{Phone: phone})
+		_, err := svc.Verify(context.Background(), &auth.VerifyRequest{
+			Phone: phone, Code: repo.codes[phone].Code, PrivacyVersion: version,
+		})
+		require.NoError(t, err)
+	}
+	login("2026-12-10")
+	login("2026-12-24")
+	require.Len(t, consents.events, 2)
+	assert.Equal(t, "2026-12-24", consents.events[1].ConsentVersion)
 }
