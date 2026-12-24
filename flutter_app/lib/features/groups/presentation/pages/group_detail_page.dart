@@ -10,6 +10,7 @@ import '../../../../core/remote_config/remote_config.dart';
 import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/routes.dart';
 import '../../../courses/presentation/pages/courses_page.dart';
+import '../../../dictionary/presentation/pages/dictionary_report_page.dart';
 import '../../../flashcards/presentation/pages/decks_page.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/group.dart';
@@ -326,6 +327,17 @@ class _QuickActions extends ConsumerWidget {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => DecksPage(groupId: groupId),
+            ),
+          ),
+        ),
+      if (isOwner && config.isEnabled(Feature.dictionary))
+        _ActionTile(
+          icon: LucideIcons.bookA,
+          id: 'group.dictionary',
+          label: context.l10n.dictionaryReportTitle,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DictionaryReportPage(groupId: groupId),
             ),
           ),
         ),

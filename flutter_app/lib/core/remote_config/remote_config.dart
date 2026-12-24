@@ -32,6 +32,9 @@ abstract final class Feature {
 
   /// Курсы с видео для учебных центров (docs/design/COURSES.md).
   static const courses = 'courses';
+
+  /// «Мой словарь» ученика и отчёт репетитору (docs/design/DICTIONARY.md).
+  static const dictionary = 'dictionary';
 }
 
 /// Настройки с сервера (`GET /app-config`): минимальная версия и флаги фич.
