@@ -6,7 +6,7 @@ appId: uz.mamulearn.app
     file: common/login.yaml
     env:
       PHONE: ${STUDENT_PHONE}
-- tapOn: "Словарь"
+- tapOn: "Словарь.*"
 - tapOn:
     id: dictionary.word
 - inputText: "apple"
