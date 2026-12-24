@@ -141,6 +141,8 @@ type AIConfig struct {
 	ChunkOverlap    int   // words overlapping between chunks
 	// QuizMonthlyLimit — тестов от ИИ по теме/тексту в месяц на репетитора (0 — без лимита).
 	QuizMonthlyLimit int
+	// WordMonthlyLimit — подборов перевода в «Мой словарь» в месяц на ученика.
+	WordMonthlyLimit int
 }
 
 // Load читает .env (если есть) и переменные окружения, возвращает Config.
@@ -177,6 +179,7 @@ func Load() (*Config, error) {
 	v.SetDefault("AI_CHUNK_SIZE", 400)              // words
 	v.SetDefault("AI_CHUNK_OVERLAP", 50)            // words
 	v.SetDefault("AI_QUIZ_MONTHLY_LIMIT", 20)       // бесплатно: 20 тестов от ИИ в месяц
+	v.SetDefault("AI_WORD_MONTHLY_LIMIT", 300)      // переводов слов в месяц на ученика
 	v.SetDefault("APP_MIN_VERSION", "0.0.0")
 
 	// .env не обязателен — переменные окружения тоже работают
@@ -248,6 +251,7 @@ func Load() (*Config, error) {
 			ChunkSize:        v.GetInt("AI_CHUNK_SIZE"),
 			ChunkOverlap:     v.GetInt("AI_CHUNK_OVERLAP"),
 			QuizMonthlyLimit: v.GetInt("AI_QUIZ_MONTHLY_LIMIT"),
+			WordMonthlyLimit: v.GetInt("AI_WORD_MONTHLY_LIMIT"),
 		},
 		App: AppConfig{
 			MinVersion:   v.GetString("APP_MIN_VERSION"),

@@ -31,6 +31,7 @@ import (
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/chat"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/complaints"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/courses"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/dictionary"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/feed"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/files"
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/features/flashcards"
@@ -303,7 +304,10 @@ func (s *Server) setupRouter() {
 	// Шлюз ИИ: функция работает, только если включена флагом APP_FEATURES и
 	// задан ключ OpenAI; лимиты — в месяц на пользователя.
 	aiGate := aifeature.NewGate(s.cfg.App.Features,
-		map[string]int{aifeature.FeatureQuizDraft: s.cfg.AI.QuizMonthlyLimit},
+		map[string]int{
+			aifeature.FeatureQuizDraft:  s.cfg.AI.QuizMonthlyLimit,
+			aifeature.FeatureWordLookup: s.cfg.AI.WordMonthlyLimit,
+		},
 		aiTokenRepo, openaiClient.IsConfigured)
 
 	s.aiSvc = aifeature.NewService(
@@ -334,6 +338,12 @@ func (s *Server) setupRouter() {
 	aiHandler := aifeature.NewHandler(s.aiSvc, aiUploader, &aiQueueEnqueuerAdapter{q: queueClient}, s.cfg.AI.MaxDocSizeBytes).
 		WithDrafter(aifeature.NewQuizDrafter(aiGate, openaiClient, quizRepo, aiTokenRepo, aiGenSessRepo).
 			WithKinds(slices.Contains(s.cfg.App.Features, "quiz_kinds"), slices.Contains(s.cfg.App.Features, "quiz_kinds_v2")))
+
+	// Мой словарь (docs/design/DICTIONARY.md) — под флагом dictionary.
+	dictionaryOn := slices.Contains(s.cfg.App.Features, "dictionary")
+	dictionaryHandler := dictionary.NewHandler(dictionary.NewService(postgres.NewDictionaryRepository(s.db), groupRepo).
+		WithTranslator(aifeature.NewWordLookup(aiGate, openaiClient, aiTokenRepo)).
+		WithXP(s.aiSvc))
 
 	// Курсы с видео (docs/design/COURSES.md) — до проверки с центром только под флагом.
 	coursesOn := slices.Contains(s.cfg.App.Features, "courses")
@@ -380,6 +390,9 @@ func (s *Server) setupRouter() {
 			}
 			if coursesOn {
 				coursesHandler.RegisterRoutes(r)
+			}
+			if dictionaryOn {
+				dictionaryHandler.RegisterRoutes(r)
 			}
 			quizHandler.RegisterRoutes(r)
 			gradeHandler.RegisterRoutes(r)
