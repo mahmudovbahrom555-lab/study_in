@@ -112,7 +112,23 @@ class _CheckpointsPageState extends ConsumerState<CheckpointsPage> {
               children: [
                 Text(widget.lesson.title, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 4),
-                Text(l10n.checkpointsHint, style: theme.textTheme.bodySmall),
+                // Формат — для тех, кто пишет вопросы текстом; проще — кнопкой
+                // «Вопрос на этой минуте» под видео. Свёрнут, как в окне вставки.
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: 8),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  title: Text(
+                    l10n.checkpointsFormat,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  children: [
+                    Text(
+                      l10n.checkpointsHint,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 Semantics(
                   container: true,
