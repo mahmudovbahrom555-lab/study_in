@@ -7,6 +7,7 @@ import '../../../core/localization/locale_provider.dart';
 abstract interface class BirthYearStore {
   int? read();
   Future<void> write(int year);
+  Future<void> clear();
 }
 
 class HiveBirthYearStore implements BirthYearStore {
@@ -20,6 +21,9 @@ class HiveBirthYearStore implements BirthYearStore {
 
   @override
   Future<void> write(int year) => _box.put(_key, year);
+
+  @override
+  Future<void> clear() => _box.delete(_key);
 }
 
 /// Год рождения с нейтрального возрастного экрана (политика Google Play для
@@ -32,6 +36,13 @@ class BirthYearController extends StateNotifier<int?> {
   Future<void> select(int year) async {
     state = year;
     await _store.write(year);
+  }
+
+  /// Спросить год заново: телефоном пользуется другой человек (ребёнок
+  /// входил на телефоне родителя — взрослому скрыт вход через Google).
+  Future<void> reset() async {
+    state = null;
+    await _store.clear();
   }
 }
 

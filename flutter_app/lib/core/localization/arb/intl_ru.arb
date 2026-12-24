@@ -728,5 +728,6 @@
   "dictionaryUsually": "Обычно переводят:",
   "dictionaryKeepMine": "Оставить моё: «{mine}»",
   "@dictionaryKeepMine": {"placeholders": {"mine": {"type": "String"}}},
-  "dictionaryAdded": "Слово добавлено"
+  "dictionaryAdded": "Слово добавлено",
+  "otherBirthYear": "Указать другой год рождения"
 }
