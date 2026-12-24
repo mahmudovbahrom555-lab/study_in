@@ -440,6 +440,8 @@
   "quizImportFound": "{count, plural, one{Найден {count} вопрос} few{Найдено {count} вопроса} many{Найдено {count} вопросов} other{Найдено {count} вопроса}}",
   "quizImportFixFirst": "Исправьте отмеченные вопросы в тексте и проверьте ещё раз.",
   "quizImportSaved": "{count, plural, one{Добавлен {count} вопрос} few{Добавлено {count} вопроса} many{Добавлено {count} вопросов} other{Добавлено {count} вопроса}}",
+  "quizSavePublish": "Сохранить и опубликовать",
+  "quizPublishedNow": "Тест опубликован — ученики его видят.",
   "quizProblemNoCorrect": "Не отмечен правильный ответ",
   "quizProblemManyCorrect": "Отмечено несколько правильных ответов",
   "quizProblemFewOptions": "Меньше двух вариантов ответа",
@@ -735,7 +737,5 @@
   "sendToStudents": "Отправить ученикам",
   "onlineLessonSent": "{count, plural, one{Ссылка отправлена {count} ученику} other{Ссылка отправлена {count} ученикам}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "В группе пока нет учеников — отправлять некому.",
-  "quizSavePublish": "Сохранить и опубликовать",
-  "quizPublishedNow": "Тест опубликован — ученики его видят."
+  "onlineNoStudents": "В группе пока нет учеников — отправлять некому."
 }

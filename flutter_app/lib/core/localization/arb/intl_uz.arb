@@ -426,6 +426,8 @@
   "quizImportFound": "{count, plural, other{{count} ta savol topildi}}",
   "quizImportFixFirst": "Belgilangan savollarni matnda tuzating va qayta tekshiring.",
   "quizImportSaved": "{count, plural, other{{count} ta savol qo‘shildi}}",
+  "quizSavePublish": "Saqlash va eʼlon qilish",
+  "quizPublishedNow": "Test eʼlon qilindi — o‘quvchilar uni ko‘radi.",
   "quizProblemNoCorrect": "To‘g‘ri javob belgilanmagan",
   "quizProblemManyCorrect": "Bir nechta to‘g‘ri javob belgilangan",
   "quizProblemFewOptions": "Javob variantlari ikkitadan kam",
@@ -712,7 +714,5 @@
   "sendToStudents": "O‘quvchilarga yuborish",
   "onlineLessonSent": "Havola {count} ta o‘quvchiga yuborildi",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q.",
-  "quizSavePublish": "Saqlash va eʼlon qilish",
-  "quizPublishedNow": "Test eʼlon qilindi — o‘quvchilar uni ko‘radi."
+  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q."
 }
