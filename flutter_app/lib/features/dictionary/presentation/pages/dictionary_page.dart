@@ -210,9 +210,60 @@ class _WordList extends StatelessWidget {
             title: Text(w.word),
             subtitle: Text(w.translation),
             trailing: _Percent(word: w),
-            onLongPress: () => onDelete(w),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              builder: (sheet) => _WordSheet(
+                word: w,
+                onDelete: () {
+                  Navigator.pop(sheet);
+                  onDelete(w);
+                },
+              ),
+            ),
           ),
       ],
+    );
+  }
+}
+
+/// Слово целиком: перевод, процент и удаление.
+class _WordSheet extends StatelessWidget {
+  const _WordSheet({required this.word, required this.onDelete});
+
+  final DictWord word;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(word.word, style: theme.textTheme.headlineSmall),
+            const SizedBox(height: 4),
+            Text(word.translation, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(word.learned ? l10n.dictionaryLearned : '${word.percent}%'),
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: theme.colorScheme.error,
+                ),
+                icon: const Icon(LucideIcons.trash2, size: 18),
+                label: Text(l10n.delete),
+                onPressed: onDelete,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
