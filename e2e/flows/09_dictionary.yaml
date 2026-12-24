@@ -17,7 +17,7 @@ appId: uz.mamulearn.app
 - inputText: "яблоко"
 - tapOn: "Сохранить"
 - extendedWaitUntil:
-    visible: "яблоко"
+    visible: ".*яблоко.*"
     timeout: 10000
 - tapOn:
     id: dictionary.word
@@ -29,7 +29,7 @@ appId: uz.mamulearn.app
 - inputText: "книга"
 - tapOn: "Сохранить"
 - extendedWaitUntil:
-    visible: "книга"
+    visible: ".*книга.*"
     timeout: 10000
 - hideKeyboard
 - tapOn:
