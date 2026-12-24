@@ -84,6 +84,14 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
     }
   }
 
+  Future<void> _edit(DictWord w) async {
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _EditDialog(word: w),
+    );
+    if (changed ?? false) ref.invalidate(myWordsProvider);
+  }
+
   Future<void> _check() async {
     await Navigator.of(
       context,
@@ -154,7 +162,12 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
                         ),
                       ),
                     )
-                  : _WordList(words: ws, onCheck: _check, onDelete: _delete),
+                  : _WordList(
+                      words: ws,
+                      onCheck: _check,
+                      onEdit: _edit,
+                      onDelete: _delete,
+                    ),
             ),
           ),
         ],
@@ -167,11 +180,13 @@ class _WordList extends StatelessWidget {
   const _WordList({
     required this.words,
     required this.onCheck,
+    required this.onEdit,
     required this.onDelete,
   });
 
   final List<DictWord> words;
   final VoidCallback onCheck;
+  final ValueChanged<DictWord> onEdit;
   final ValueChanged<DictWord> onDelete;
 
   @override
@@ -214,6 +229,10 @@ class _WordList extends StatelessWidget {
               context: context,
               builder: (sheet) => _WordSheet(
                 word: w,
+                onEdit: () {
+                  Navigator.pop(sheet);
+                  onEdit(w);
+                },
                 onDelete: () {
                   Navigator.pop(sheet);
                   onDelete(w);
@@ -228,9 +247,14 @@ class _WordList extends StatelessWidget {
 
 /// Слово целиком: перевод, процент и удаление.
 class _WordSheet extends StatelessWidget {
-  const _WordSheet({required this.word, required this.onDelete});
+  const _WordSheet({
+    required this.word,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final DictWord word;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -250,16 +274,26 @@ class _WordSheet extends StatelessWidget {
             const SizedBox(height: 8),
             Text(word.learned ? l10n.dictionaryLearned : '${word.percent}%'),
             const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
+            Row(
+              children: [
+                Semantics(
+                  container: true,
+                  identifier: 'dictionary.edit',
+                  child: TextButton.icon(
+                    icon: const Icon(LucideIcons.pencil, size: 18),
+                    label: Text(l10n.edit),
+                    onPressed: onEdit,
+                  ),
                 ),
-                icon: const Icon(LucideIcons.trash2, size: 18),
-                label: Text(l10n.delete),
-                onPressed: onDelete,
-              ),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                  ),
+                  icon: const Icon(LucideIcons.trash2, size: 18),
+                  label: Text(l10n.delete),
+                  onPressed: onDelete,
+                ),
+              ],
             ),
           ],
         ),
@@ -404,6 +438,98 @@ class _TranslationSheetState extends ConsumerState<_TranslationSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Исправить своё слово или перевод (общая база не меняется).
+class _EditDialog extends ConsumerStatefulWidget {
+  const _EditDialog({required this.word});
+
+  final DictWord word;
+
+  @override
+  ConsumerState<_EditDialog> createState() => _EditDialogState();
+}
+
+class _EditDialogState extends ConsumerState<_EditDialog> {
+  late final _word = TextEditingController(text: widget.word.word);
+  late final _translation = TextEditingController(
+    text: widget.word.translation,
+  );
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _word.dispose();
+    _translation.dispose();
+    super.dispose();
+  }
+
+  bool get _ready =>
+      _word.text.trim().isNotEmpty && _translation.text.trim().isNotEmpty;
+
+  Future<void> _save() async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(dictionaryApiProvider)
+          .edit(widget.word.id, _word.text.trim(), _translation.text.trim());
+      navigator.pop(true);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.edit),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _word,
+              decoration: InputDecoration(labelText: l10n.dictionaryWordLabel),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            Semantics(
+              container: true,
+              identifier: 'dictionary.editTranslation',
+              child: TextField(
+                controller: _translation,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: l10n.dictionaryTranslationLabel,
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.dictionaryEditResets,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: _busy || !_ready ? null : _save,
+          child: Text(l10n.save),
+        ),
+      ],
     );
   }
 }

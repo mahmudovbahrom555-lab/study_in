@@ -21,6 +21,8 @@ type Repository interface {
 	List(ctx context.Context, studentID uuid.UUID) ([]*domain.StudentWord, error)
 	Count(ctx context.Context, studentID uuid.UUID) (int, error)
 	Delete(ctx context.Context, id, studentID uuid.UUID) (bool, error)
+	// Update — новое слово/перевод и прогресс; ErrWordExists — слово уже есть.
+	Update(ctx context.Context, w *domain.StudentWord) error
 	SaveProgress(ctx context.Context, w *domain.StudentWord) error
 	// Summaries — итоги по ученикам группы; since — начало «за 7 дней».
 	Summaries(ctx context.Context, studentIDs []uuid.UUID, since time.Time) (map[uuid.UUID]Summary, error)
@@ -208,6 +210,41 @@ func (s *Service) List(ctx context.Context, studentID uuid.UUID) ([]WordView, er
 		return nil, err
 	}
 	return views(ws), nil
+}
+
+// Edit — ученик исправил слово или перевод. Пара стала другой — прогресс с
+// нуля, иначе процент был бы нечестным. Новое слово — «похожие» от старого не
+// годятся, проверка возьмёт переводы других слов.
+func (s *Service) Edit(ctx context.Context, studentID, id uuid.UUID, word, translation string) (*WordView, error) {
+	word = strings.Join(strings.Fields(word), " ")
+	translation = strings.Join(strings.Fields(translation), " ")
+	if word == "" || translation == "" || len([]rune(word)) > 100 || len([]rune(translation)) > 200 {
+		return nil, errWord
+	}
+	ws, err := s.repo.List(ctx, studentID)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(ws, func(w *domain.StudentWord) bool { return w.ID == id })
+	if i < 0 {
+		return nil, domain.ErrNotFound
+	}
+	w := ws[i]
+	if w.Word == word && w.Translation == translation {
+		v := view(w)
+		return &v, nil
+	}
+	if !strings.EqualFold(w.Word, word) {
+		w.Decoys = ""
+	}
+	w.Word, w.Translation = word, translation
+	w.Decoys = clean(strings.Split(w.Decoys, "\n"), translation)
+	w.Streak, w.LastCorrectOn, w.LearnedAt = 0, nil, nil
+	if err := s.repo.Update(ctx, w); err != nil {
+		return nil, err
+	}
+	v := view(w)
+	return &v, nil
 }
 
 func (s *Service) Delete(ctx context.Context, studentID, id uuid.UUID) error {

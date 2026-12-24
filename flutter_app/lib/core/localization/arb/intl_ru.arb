@@ -717,5 +717,8 @@
   "privacyUpdateTitle": "Мы обновили политику конфиденциальности",
   "privacyUpdateWhat": "Новое: в «Моём словаре» английское слово, которое добавляет ученик, отправляется ИИ (OpenAI) для перевода — без имени и других данных.",
   "privacyUpdateRead": "Читать полностью",
-  "privacyUpdateAccept": "Принимаю"
+  "privacyUpdateAccept": "Принимаю",
+  "dictionaryWordLabel": "Слово",
+  "dictionaryTranslationLabel": "Перевод",
+  "dictionaryEditResets": "Если изменить слово или перевод, процент начнётся с нуля."
 }

@@ -25,6 +25,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Post("/lookup", h.lookup)
 		r.Get("/round", h.round)
 		r.Post("/answers", h.answers)
+		r.Patch("/{wordID}", h.edit)
 		r.Delete("/{wordID}", h.delete)
 	})
 	r.Get("/groups/{groupID}/dictionary", h.report)
@@ -162,6 +163,27 @@ func (h *Handler) answers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.OK(w, wordsOut(vs))
+}
+
+type editRequest struct {
+	Word        string `json:"word"`
+	Translation string `json:"translation"`
+}
+
+// PATCH /me/dictionary/{wordID} — исправить слово или перевод.
+func (h *Handler) edit(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "wordID"))
+	var req editRequest
+	if err != nil || json.NewDecoder(r.Body).Decode(&req) != nil {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	v, err := h.svc.Edit(r.Context(), apimw.UserIDFromCtx(r.Context()), id, req.Word, req.Translation)
+	if err != nil {
+		response.Error(w, err)
+		return
+	}
+	response.OK(w, wordOut(*v))
 }
 
 // DELETE /me/dictionary/{wordID}
