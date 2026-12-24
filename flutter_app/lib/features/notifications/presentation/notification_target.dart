@@ -6,7 +6,12 @@ const _assignmentKinds = {
   'homework_graded',
   'homework_submitted',
 };
-const _groupKinds = {'join_request', 'package_low', 'lesson_soon'};
+const _groupKinds = {
+  'join_request',
+  'package_low',
+  'lesson_soon',
+  'lesson_started',
+};
 const _attendanceKinds = {'student_late', 'student_absent'};
 const _parentKinds = {'child_absent', 'package_low', 'weekly_digest'};
 

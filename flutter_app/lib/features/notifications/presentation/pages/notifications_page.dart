@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/notification.dart';
@@ -75,6 +76,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             onTap: () {
               if (!n.isRead) {
                 ref.read(notificationsProvider.notifier).markRead(n.id);
+              }
+              // Онлайн-урок начался — сразу в Zoom/Meet, без захода в группу.
+              final url = n.data['url'];
+              if (n.type == 'lesson_started' && url is String) {
+                launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                return;
               }
               final target = notificationTarget(
                 n,
@@ -151,6 +158,7 @@ class _NotificationTile extends StatelessWidget {
     'student_late' => LucideIcons.clock,
     'package_low' => LucideIcons.ticket,
     'lesson_soon' => LucideIcons.alarmClock,
+    'lesson_started' => LucideIcons.video,
     'parent_consent' => LucideIcons.shieldCheck,
     'weekly_digest' => LucideIcons.calendarRange,
     _ => LucideIcons.bell,

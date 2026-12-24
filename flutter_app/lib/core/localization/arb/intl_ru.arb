@@ -729,5 +729,9 @@
   "dictionaryKeepMine": "Оставить моё: «{mine}»",
   "@dictionaryKeepMine": {"placeholders": {"mine": {"type": "String"}}},
   "dictionaryAdded": "Слово добавлено",
-  "otherBirthYear": "Указать другой год рождения"
+  "otherBirthYear": "Указать другой год рождения",
+  "startOnlineLesson": "Начать онлайн-урок",
+  "startOnlineLessonHint": "Ссылка Zoom, Google Meet или Telegram — ученики сразу получат её в MaMu и в Telegram.",
+  "sendToStudents": "Отправить ученикам",
+  "onlineLessonSent": "Ученики получили ссылку"
 }

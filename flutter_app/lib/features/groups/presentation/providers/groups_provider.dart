@@ -123,6 +123,19 @@ class GroupsNotifier extends StateNotifier<GroupsState> {
     }
   }
 
+  /// Онлайн-урок начался; ошибка — текст для показа, null — успех.
+  Future<String?> startOnlineLesson(String id, String url) async {
+    try {
+      final updated = await _repo.startOnlineLesson(id, url);
+      state = state.copyWith(
+        groups: state.groups.map((g) => g.id == id ? updated : g).toList(),
+      );
+      return null;
+    } catch (e) {
+      return userErrorMessage(e);
+    }
+  }
+
   Future<void> archiveGroup(String id) async {
     try {
       final updated = await _repo.archiveGroup(id);

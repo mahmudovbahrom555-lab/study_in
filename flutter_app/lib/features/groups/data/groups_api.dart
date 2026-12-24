@@ -96,6 +96,15 @@ class GroupsApi {
 
   Future<void> deleteGroup(String id) => _dio.delete<void>('/groups/$id');
 
+  /// Начать онлайн-урок: ссылка уходит всем ученикам группы.
+  Future<GroupDto> startOnlineLesson(String id, String url) async {
+    final resp = await _dio.post<Map<String, dynamic>>(
+      '/groups/$id/online-lesson',
+      data: {'url': url},
+    );
+    return GroupDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
+  }
+
   Future<GroupDto> archiveGroup(String id) async {
     final resp = await _dio.post<Map<String, dynamic>>('/groups/$id/archive');
     return GroupDto.fromJson(resp.data!['data'] as Map<String, dynamic>);

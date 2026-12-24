@@ -101,10 +101,10 @@ func (s *Service) Notify(ctx context.Context, userID uuid.UUID, kind string, par
 		return fmt.Errorf("notifications: unknown kind %q", kind)
 	}
 	// Ссылки (group_id, assignment_id…) — в data: по ним приложение открывает,
-	// о чём уведомление. В текст они не попадают.
+	// о чём уведомление. url — адрес онлайн-урока: приложение открывает его.
 	data := map[string]string{"type": kind}
 	for k, v := range params {
-		if strings.HasSuffix(k, "_id") {
+		if strings.HasSuffix(k, "_id") || k == "url" {
 			data[k] = v
 		}
 	}
