@@ -254,7 +254,7 @@ func (s *Service) NextRound(ctx context.Context, studentID uuid.UUID) (*Round, e
 	rand.Shuffle(len(fresh), func(i, j int) { fresh[i], fresh[j] = fresh[j], fresh[i] })
 	slices.SortStableFunc(fresh, func(a, b *domain.StudentWord) int { return a.Streak - b.Streak })
 	rand.Shuffle(len(review), func(i, j int) { review[i], review[j] = review[j], review[i] })
-	pick := append(fresh, review...)
+	pick := slices.Concat(fresh, review)
 	if len(pick) > roundSize {
 		pick = pick[:roundSize]
 	}
@@ -272,9 +272,7 @@ func (s *Service) NextRound(ctx context.Context, studentID uuid.UUID) (*Round, e
 	// Лишние: «похожие» этих слов, а без них — переводы других слов ученика.
 	var extra []string
 	for _, w := range pick {
-		for _, d := range strings.Split(w.Decoys, "\n") {
-			extra = append(extra, d)
-		}
+		extra = append(extra, strings.Split(w.Decoys, "\n")...)
 	}
 	rand.Shuffle(len(extra), func(i, j int) { extra[i], extra[j] = extra[j], extra[i] })
 	for _, w := range ws {

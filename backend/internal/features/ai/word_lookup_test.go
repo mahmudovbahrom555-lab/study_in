@@ -37,7 +37,7 @@ func TestWordLookup_StudentGetsTranslationsAndDecoys(t *testing.T) {
 }
 
 func TestWordLookup_GateAndEmptyAnswer(t *testing.T) {
-	l, llm, _ := newLookup(nil, `{}`)
+	l, _, _ := newLookup(nil, `{}`)
 	if _, err := l.Lookup(context.Background(), uuid.New(), domain.RoleStudent, "go", "ru"); !errors.Is(err, ErrAIDisabled) {
 		t.Errorf("flag off: %v", err)
 	}
