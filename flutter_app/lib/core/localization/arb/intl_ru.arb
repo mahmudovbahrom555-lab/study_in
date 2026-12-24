@@ -392,8 +392,8 @@
   "telegramOpenBotHint": "Только в первый раз: откройте бота MaMu Learn в Telegram и нажмите «Отправить номер». Код сразу придёт туда.",
   "telegramOpenBot": "Открыть Telegram",
   "errGradeMaxTooLarge": "Максимальная оценка должна быть меньше 1000",
-  "inviteCopyCode": "Код",
-  "inviteCopyLink": "Ссылка",
+  "inviteCopyCode": "Скопировать код",
+  "inviteCopyLink": "Скопировать ссылку",
   "groupVisibleInSearch": "Видна в поиске — ученики отправляют заявку",
   "groupHiddenFromSearch": "Закрытая — только по ссылке, коду или QR",
   "findTutorEmpty": "У {tutor} нет открытых групп или такого репетитора нет. Попросите у репетитора ссылку или код.",
@@ -735,5 +735,8 @@
   "sendToStudents": "Отправить ученикам",
   "onlineLessonSent": "{count, plural, one{Ссылка отправлена {count} ученику} other{Ссылка отправлена {count} ученикам}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "В группе пока нет учеников — отправлять некому."
+  "onlineNoStudents": "В группе пока нет учеников — отправлять некому.",
+  "inviteSendTelegram": "Отправить в Telegram",
+  "inviteShareText": "Вступайте в группу «{group}» в MaMu Learn",
+  "@inviteShareText": {"placeholders": {"group": {"type": "String"}}}
 }

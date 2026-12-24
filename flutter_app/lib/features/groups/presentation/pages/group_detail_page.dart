@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../live/presentation/live_banner.dart';
 import '../../../../core/config/app_config.dart';
@@ -507,22 +508,25 @@ class _GroupInfoCard extends ConsumerWidget {
               context.l10n.inviteStudents,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            StatefulBuilder(
-              builder: (context, setLocal) => SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(context.l10n.groupPublic),
-                subtitle: Text(
-                  isPublic
-                      ? context.l10n.groupVisibleInSearch
-                      : context.l10n.groupHiddenFromSearch,
+            const SizedBox(height: 12),
+            // Главное — переслать ссылку в Telegram-группу учеников: одна
+            // кнопка открывает выбор чата (t.me/share), без копирования.
+            Semantics(
+              container: true,
+              identifier: 'invite.telegram',
+              child: FilledButton.icon(
+                icon: const Icon(LucideIcons.send, size: 18),
+                label: Text(context.l10n.inviteSendTelegram),
+                onPressed: () => launchUrl(
+                  Uri.https('t.me', '/share/url', {
+                    'url': AppConfig.joinLink(group.inviteCode),
+                    'text': context.l10n.inviteShareText(group.name),
+                  }),
+                  mode: LaunchMode.externalApplication,
                 ),
-                value: isPublic,
-                onChanged: (v) {
-                  setLocal(() => isPublic = v);
-                  _setPublic(ref, v);
-                },
               ),
             ),
+            const SizedBox(height: 8),
             // Wrap, а не Row: на узком экране кнопка ссылки уходит на 2-ю строку.
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -560,6 +564,24 @@ class _GroupInfoCard extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
+            // Настройка, а не действие — внизу, после «отправить».
+            const Divider(height: 24),
+            StatefulBuilder(
+              builder: (context, setLocal) => SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.l10n.groupPublic),
+                subtitle: Text(
+                  isPublic
+                      ? context.l10n.groupVisibleInSearch
+                      : context.l10n.groupHiddenFromSearch,
+                ),
+                value: isPublic,
+                onChanged: (v) {
+                  setLocal(() => isPublic = v);
+                  _setPublic(ref, v);
+                },
+              ),
             ),
           ],
         ),

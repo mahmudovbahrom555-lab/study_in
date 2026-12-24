@@ -444,8 +444,8 @@
   "telegramOpenBotHint": "First time only: open the MaMu Learn bot in Telegram and tap «Send number». The code will come there right away.",
   "telegramOpenBot": "Open Telegram",
   "errGradeMaxTooLarge": "The maximum grade must be below 1000",
-  "inviteCopyCode": "Code",
-  "inviteCopyLink": "Link",
+  "inviteCopyCode": "Copy code",
+  "inviteCopyLink": "Copy link",
   "groupVisibleInSearch": "Visible in search — students send a join request",
   "groupHiddenFromSearch": "Closed — only by link, code or QR",
   "findTutorEmpty": "{tutor} has no open groups, or there is no such tutor. Ask the tutor for a link or a code.",
@@ -819,5 +819,8 @@
   "sendToStudents": "Send to students",
   "onlineLessonSent": "{count, plural, one{Link sent to {count} student} other{Link sent to {count} students}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "The group has no students yet — there is no one to send it to."
+  "onlineNoStudents": "The group has no students yet — there is no one to send it to.",
+  "inviteSendTelegram": "Send to Telegram",
+  "inviteShareText": "Join “{group}” on MaMu Learn",
+  "@inviteShareText": {"placeholders": {"group": {"type": "String"}}}
 }
