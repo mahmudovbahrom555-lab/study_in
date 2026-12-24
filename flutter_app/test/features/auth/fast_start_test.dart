@@ -69,21 +69,24 @@ void main() {
     expect(n.state.user?.name, 'Ali V.');
   });
 
-  test('server rejects the cached session: logged out, cache cleared', () async {
-    await cache.save(_ali);
-    final repo = _Repo();
-    final storage = _Storage();
-    final n = AuthNotifier(repo, storage, cache);
+  test(
+    'server rejects the cached session: logged out, cache cleared',
+    () async {
+      await cache.save(_ali);
+      final repo = _Repo();
+      final storage = _Storage();
+      final n = AuthNotifier(repo, storage, cache);
 
-    await n.checkAuth();
-    repo.me.completeError(_unauthorized());
-    // Выход стирает кэш асинхронно — дождаться, пока закончит.
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+      await n.checkAuth();
+      repo.me.completeError(_unauthorized());
+      // Выход стирает кэш асинхронно — дождаться, пока закончит.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
 
-    expect(n.state.isAuthenticated, isFalse);
-    expect(storage.cleared, isTrue);
-    expect(cache.read(), isNull);
-  });
+      expect(n.state.isAuthenticated, isFalse);
+      expect(storage.cleared, isTrue);
+      expect(cache.read(), isNull);
+    },
+  );
 
   test('no network after fast start: stays in with the cache', () async {
     await cache.save(_ali);
