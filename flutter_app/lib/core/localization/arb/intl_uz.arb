@@ -660,7 +660,7 @@
   "@questionOption": {"placeholders": {"n": {"type": "int"}}},
   "questionAddOption": "Yana variant",
   "questionAdded": "Savol qo‘shildi — shu daqiqada video to‘xtaydi",
-  "finalDraft": "Test eʼlon qilinmagan — o‘quvchilar uni ko‘rmaydi. Oching va eʼlon qiling.",
+  "finalDraft": "Test eʼlon qilinmagan — o‘quvchilar uni ko‘rmaydi.",
   "finalCreate": "Yakuniy test yaratish",
   "courseDraftShort": "qoralama",
   "quizImportLead": "Testni Word, Telegram yoki saytdan nusxalang — to‘g‘ri javoblarni keyin bosib belgilash mumkin.",
@@ -712,5 +712,6 @@
   "sendToStudents": "O‘quvchilarga yuborish",
   "onlineLessonSent": "Havola {count} ta o‘quvchiga yuborildi",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q."
+  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q.",
+  "checkpointsFormat": "Savollar formati"
 }

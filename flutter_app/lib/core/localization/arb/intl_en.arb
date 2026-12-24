@@ -767,7 +767,7 @@
   "@questionOption": {"placeholders": {"n": {"type": "int"}}},
   "questionAddOption": "Add option",
   "questionAdded": "Question added — the video will stop at this minute",
-  "finalDraft": "The test is not published — students won’t see it. Open and publish it.",
+  "finalDraft": "The test is not published — students won’t see it.",
   "finalCreate": "Create a final test",
   "courseDraftShort": "draft",
   "quizImportLead": "Copy a test from Word, Telegram or a website — you can mark the right answers afterwards by tapping.",
@@ -819,5 +819,6 @@
   "sendToStudents": "Send to students",
   "onlineLessonSent": "{count, plural, one{Link sent to {count} student} other{Link sent to {count} students}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "The group has no students yet — there is no one to send it to."
+  "onlineNoStudents": "The group has no students yet — there is no one to send it to.",
+  "checkpointsFormat": "Question format"
 }

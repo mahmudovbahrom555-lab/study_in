@@ -74,6 +74,20 @@ class _FinalSectionState extends ConsumerState<FinalSection> {
     );
   }
 
+  Future<void> _publish(FinalTest f) async {
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(quizzesRepositoryProvider(widget.groupId))
+          .publishQuiz(f.quizId);
+      widget.onChanged();
+    } catch (e) {
+      if (mounted) _show(userErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _pickFinal() async {
     final changed = await showDialog<bool>(
       context: context,
@@ -96,12 +110,27 @@ class _FinalSectionState extends ConsumerState<FinalSection> {
           // Неопубликованный тест ученики не увидят — сказать прямо и вести к нему.
           subtitle: f == null
               ? null
-              : Text(
-                  draft ? l10n.finalDraft : l10n.finalPassMark(f.passPercent),
-                  style: draft
-                      ? TextStyle(color: Theme.of(context).colorScheme.error)
-                      : null,
-                ),
+              : draft
+              // Черновик — кнопка «Опубликовать» прямо здесь, а не «откройте
+              // и опубликуйте».
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.finalDraft,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                      icon: const Icon(LucideIcons.send, size: 16),
+                      label: Text(l10n.quizPublish),
+                      onPressed: _busy ? null : () => _publish(f),
+                    ),
+                  ],
+                )
+              : Text(l10n.finalPassMark(f.passPercent)),
           onTap: f == null
               ? _pickFinal
               : () async {
