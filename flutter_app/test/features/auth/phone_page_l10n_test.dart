@@ -32,6 +32,9 @@ class _MemoryBirthYearStore implements BirthYearStore {
 
   @override
   Future<void> write(int year) async => value = year;
+
+  @override
+  Future<void> clear() async => value = null;
 }
 
 /// Мини-приложение: язык MaterialApp берётся из localeProvider, как в App.
@@ -153,6 +156,17 @@ void main() {
     // Переполнение («BOTTOM OVERFLOWED») Flutter сообщает как исключение.
     expect(tester.takeException(), isNull);
     expect(find.text('Получить код'), findsOneWidget);
+  });
+
+  testWidgets('«другой год рождения» — снова экран выбора года', (
+    tester,
+  ) async {
+    await _pump(tester, 'ru', birthYear: DateTime.now().year - 9);
+
+    await tester.ensureVisible(find.text('Указать другой год рождения'));
+    await tester.tap(find.text('Указать другой год рождения'));
+    await tester.pumpAndSettle();
+    expect(find.text('Год рождения'), findsOneWidget);
   });
 
   test('младше 13 — по году рождения, с запасом в год', () {

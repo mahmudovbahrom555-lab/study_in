@@ -290,6 +290,20 @@ class _PhonePageState extends ConsumerState<PhonePage> {
               ],
               const SizedBox(height: 16),
               const _ConsentNote(),
+              // Нейтрально и для всех: правила Play для семей запрещают
+              // подталкивать ребёнка назваться взрослым.
+              Center(
+                child: Semantics(
+                  container: true,
+                  identifier: 'auth.otherYear',
+                  child: TextButton(
+                    onPressed: isLoading
+                        ? null
+                        : () => ref.read(birthYearProvider.notifier).reset(),
+                    child: Text(context.l10n.otherBirthYear),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

@@ -812,5 +812,6 @@
   "dictionaryUsually": "Usually translated as:",
   "dictionaryKeepMine": "Keep mine: “{mine}”",
   "@dictionaryKeepMine": {"placeholders": {"mine": {"type": "String"}}},
-  "dictionaryAdded": "Word added"
+  "dictionaryAdded": "Word added",
+  "otherBirthYear": "Set a different year of birth"
 }

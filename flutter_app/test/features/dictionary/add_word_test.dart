@@ -76,6 +76,9 @@ void main() {
     await _write(tester, 'Достигать');
     expect(api.saved, ['achieve=Достигать|получать']);
     expect(find.text('Верно! Ещё значения: добиваться'), findsOneWidget);
+    // Фокус не вернулся в поле слова — клавиатура не выскакивает сама
+    // (без _dropFocus тест падает, проверено).
+    expect(tester.testTextInput.isVisible, isFalse);
   });
 
   testWidgets('a typo offers the right word; keep mine still possible', (

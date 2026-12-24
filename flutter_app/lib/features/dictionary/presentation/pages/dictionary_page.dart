@@ -36,6 +36,7 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
   Future<void> _add() async {
     final word = _word.text.trim();
     if (word.isEmpty) return;
+    _dropFocus();
     final message = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -46,6 +47,10 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
     ref.invalidate(myWordsProvider);
     if (mounted) _show(message);
   }
+
+  /// Окно закрылось — Flutter возвращает фокус полю, где он был при открытии:
+  /// снимаем заранее, чтобы клавиатура не выскакивала сама.
+  void _dropFocus() => FocusManager.instance.primaryFocus?.unfocus();
 
   Future<void> _delete(DictWord w) async {
     final l10n = context.l10n;
@@ -75,10 +80,12 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
   }
 
   Future<void> _edit(DictWord w) async {
+    _dropFocus();
     final changed = await showDialog<bool>(
       context: context,
       builder: (_) => _EditDialog(word: w),
     );
+
     if (changed ?? false) ref.invalidate(myWordsProvider);
   }
 
@@ -209,20 +216,24 @@ class _WordList extends StatelessWidget {
             title: Text(w.word),
             subtitle: Text(w.translation),
             trailing: _Percent(word: w),
-            onTap: () => showModalBottomSheet<void>(
-              context: context,
-              builder: (sheet) => _WordSheet(
-                word: w,
-                onEdit: () {
-                  Navigator.pop(sheet);
-                  onEdit(w);
-                },
-                onDelete: () {
-                  Navigator.pop(sheet);
-                  onDelete(w);
-                },
-              ),
-            ),
+            onTap: () {
+              // Иначе после карточки фокус вернётся в поле слова.
+              FocusManager.instance.primaryFocus?.unfocus();
+              showModalBottomSheet<void>(
+                context: context,
+                builder: (sheet) => _WordSheet(
+                  word: w,
+                  onEdit: () {
+                    Navigator.pop(sheet);
+                    onEdit(w);
+                  },
+                  onDelete: () {
+                    Navigator.pop(sheet);
+                    onDelete(w);
+                  },
+                ),
+              );
+            },
           ),
       ],
     );
