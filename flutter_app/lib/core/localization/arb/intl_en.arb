@@ -801,5 +801,8 @@
   "privacyUpdateTitle": "We updated the privacy policy",
   "privacyUpdateWhat": "New: in “My dictionary” the English word a student adds is sent to AI (OpenAI) for translation — without the name or any other data.",
   "privacyUpdateRead": "Read in full",
-  "privacyUpdateAccept": "I accept"
+  "privacyUpdateAccept": "I accept",
+  "dictionaryWordLabel": "Word",
+  "dictionaryTranslationLabel": "Translation",
+  "dictionaryEditResets": "Changing the word or translation starts its progress again."
 }

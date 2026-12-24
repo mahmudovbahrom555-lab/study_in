@@ -66,6 +66,22 @@ func (r *DictionaryRepository) Delete(ctx context.Context, id, studentID uuid.UU
 	return n > 0, err
 }
 
+func (r *DictionaryRepository) Update(ctx context.Context, w *domain.StudentWord) error {
+	_, err := r.db.NamedExecContext(ctx, `
+		UPDATE student_words
+		SET word = :word, translation = :translation, decoys = :decoys, streak = :streak,
+		    last_correct_on = :last_correct_on, learned_at = :learned_at
+		WHERE id = :id AND student_id = :student_id`, w)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "idx_student_words_word" {
+		return dictionary.ErrWordExists
+	}
+	if err != nil {
+		return fmt.Errorf("DictionaryRepository.Update: %w", err)
+	}
+	return nil
+}
+
 func (r *DictionaryRepository) SaveProgress(ctx context.Context, w *domain.StudentWord) error {
 	if _, err := r.db.NamedExecContext(ctx, `
 		UPDATE student_words

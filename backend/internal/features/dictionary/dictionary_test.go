@@ -62,6 +62,14 @@ func (f *fakeRepo) Delete(_ context.Context, id, studentID uuid.UUID) (bool, err
 	return false, nil
 }
 func (f *fakeRepo) SaveProgress(context.Context, *domain.StudentWord) error { return nil }
+func (f *fakeRepo) Update(_ context.Context, w *domain.StudentWord) error {
+	for _, o := range f.words {
+		if o != w && o.StudentID == w.StudentID && strings.EqualFold(o.Word, w.Word) {
+			return ErrWordExists
+		}
+	}
+	return nil
+}
 func (f *fakeRepo) Summaries(_ context.Context, ids []uuid.UUID, since time.Time) (map[uuid.UUID]Summary, error) {
 	out := map[uuid.UUID]Summary{}
 	for _, w := range f.words {
@@ -293,5 +301,34 @@ func TestLookup_SharedBaseAsksAIOncePerWord(t *testing.T) {
 	_, _ = e.svc.Lookup(ctx, e.student, domain.RoleStudent, "run", "ru")
 	if _, ok := e.repo.cache["run|ru"]; ok {
 		t.Error("a failed lookup was cached")
+	}
+}
+
+func TestEdit_NewPairStartsFromZero(t *testing.T) {
+	e := newEnv()
+	ctx := context.Background()
+	w := e.add(t, "bat", "летучая мышь", "кошка", "птица")
+	e.add(t, "ball", "мяч")
+	e.answer(t, w.ID, true)
+
+	v, err := e.svc.Edit(ctx, e.student, w.ID, "bat", "бита")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Translation != "бита" || v.Percent != 0 || v.Decoys != "кошка\nптица" {
+		t.Errorf("edited: %+v %d%%", v.StudentWord, v.Percent)
+	}
+	// Другое слово — «похожие» от старого не годятся.
+	if v, _ = e.svc.Edit(ctx, e.student, w.ID, "bait", "наживка"); v.Decoys != "" {
+		t.Errorf("decoys kept for a new word: %q", v.Decoys)
+	}
+	if _, err := e.svc.Edit(ctx, e.student, w.ID, "Ball", "мяч"); !errors.Is(err, ErrWordExists) {
+		t.Errorf("duplicate: %v", err)
+	}
+	if _, err := e.svc.Edit(ctx, uuid.New(), w.ID, "bat", "бита"); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("another student's word: %v", err)
+	}
+	if _, err := e.svc.Edit(ctx, e.student, w.ID, "bat", " "); err == nil {
+		t.Error("empty translation accepted")
 	}
 }

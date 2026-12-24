@@ -40,8 +40,20 @@ appId: uz.mamulearn.app
 - extendedWaitUntil:
     visible: "С первого раза: 2 из 2"
     timeout: 10000
-# «Назад» со вкладки «Словарь» — на «Группы», а не из приложения.
 - tapOn: "Закрыть"
+# Исправить перевод своего слова.
+- tapOn: ".*apple.*"
+- tapOn:
+    id: dictionary.edit
+- tapOn:
+    id: dictionary.editTranslation
+- eraseText
+- inputText: "яблочко"
+- tapOn: "Сохранить"
+- extendedWaitUntil:
+    visible: ".*яблочко.*"
+    timeout: 10000
+# «Назад» со вкладки «Словарь» — на «Группы», а не из приложения.
 - back
 - extendedWaitUntil:
     visible: ".*${GROUP}.*"

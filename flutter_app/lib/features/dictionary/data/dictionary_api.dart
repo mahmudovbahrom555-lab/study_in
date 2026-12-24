@@ -40,6 +40,15 @@ class DictionaryApi {
 
   Future<void> delete(String id) => _dio.delete<void>('$_me/$id');
 
+  /// Исправить слово или перевод; прогресс слова начнётся с нуля.
+  Future<DictWord> edit(String id, String word, String translation) async {
+    final resp = await _dio.patch<Map<String, dynamic>>(
+      '$_me/$id',
+      data: {'word': word, 'translation': translation},
+    );
+    return DictWord.fromJson(resp.data!['data'] as Map<String, dynamic>);
+  }
+
   Future<PairsRound> round() async {
     final resp = await _dio.get<Map<String, dynamic>>('$_me/round');
     return PairsRound.fromJson(resp.data!['data'] as Map<String, dynamic>);
