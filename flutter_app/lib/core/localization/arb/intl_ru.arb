@@ -733,5 +733,7 @@
   "startOnlineLesson": "Начать онлайн-урок",
   "startOnlineLessonHint": "Ссылка Zoom, Google Meet или Telegram — ученики сразу получат её в MaMu и в Telegram.",
   "sendToStudents": "Отправить ученикам",
-  "onlineLessonSent": "Ученики получили ссылку"
+  "onlineLessonSent": "{count, plural, one{Ссылка отправлена {count} ученику} other{Ссылка отправлена {count} ученикам}}",
+  "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
+  "onlineNoStudents": "В группе пока нет учеников — отправлять некому."
 }

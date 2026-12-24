@@ -156,8 +156,13 @@ class GroupsRepositoryImpl implements GroupsRepository {
       _api.lessonNotice(groupId, kind);
 
   @override
-  Future<Group> startOnlineLesson(String groupId, String url) async =>
-      (await _api.startOnlineLesson(groupId, url)).toDomain();
+  Future<({Group group, int sent})> startOnlineLesson(
+    String groupId,
+    String url,
+  ) async {
+    final r = await _api.startOnlineLesson(groupId, url);
+    return (group: r.group.toDomain(), sent: r.sent);
+  }
 
   @override
   Future<void> setPackage(String groupId, String studentId, int lessons) =>

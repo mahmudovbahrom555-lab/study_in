@@ -68,6 +68,7 @@ String? _byCode(AppLocalizations l10n, String? code) => switch (code) {
   'QUIZ_EMPTY' => l10n.errQuizEmpty,
   'DECK_EMPTY' => l10n.errDeckEmpty,
   'WORD_EXISTS' => l10n.dictionaryExists,
+  'NO_STUDENTS' => l10n.onlineNoStudents,
   'TIME_UP' => l10n.quizTimeUp,
   'AI_EMPTY_DRAFT' => l10n.errAiEmptyDraft,
   'AI_DISABLED' => l10n.errAiDisabled,

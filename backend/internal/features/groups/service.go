@@ -225,7 +225,15 @@ func (s *Service) UpdateGroup(ctx context.Context, id, teacherID uuid.UUID, req 
 // Telegram) становится ссылкой группы, и каждый ученик сразу получает её —
 // в приложении и в Telegram. Ссылка Zoom меняется от встречи к встрече —
 // поэтому не только настройка группы, но и отправка.
-func (s *Service) StartOnlineLesson(ctx context.Context, groupID, teacherID uuid.UUID, rawURL string) (*GroupResponse, error) {
+var errNoStudents = domain.NewError("NO_STUDENTS", "the group has no students yet", domain.ErrValidation)
+
+// OnlineLessonStarted — группа после старта и скольким ученикам ушла ссылка.
+type OnlineLessonStarted struct {
+	GroupResponse
+	Sent int `json:"sent"`
+}
+
+func (s *Service) StartOnlineLesson(ctx context.Context, groupID, teacherID uuid.UUID, rawURL string) (*OnlineLessonStarted, error) {
 	g, err := s.repo.GetGroupByID(ctx, groupID)
 	if err != nil {
 		return nil, fmt.Errorf("groups.StartOnlineLesson fetch: %w", err)
@@ -243,22 +251,25 @@ func (s *Service) StartOnlineLesson(ctx context.Context, groupID, teacherID uuid
 	if url == nil {
 		return nil, errBadOnlineURL
 	}
+	members, err := s.repo.ListMembers(ctx, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("groups.StartOnlineLesson members: %w", err)
+	}
+	// Отправлять некому — не делать вид, что отправили.
+	if len(members) == 0 {
+		return nil, errNoStudents
+	}
 	g.OnlineURL = url
 	g.UpdatedAt = time.Now()
 	if err := s.repo.UpdateGroup(ctx, g); err != nil {
 		return nil, fmt.Errorf("groups.StartOnlineLesson save: %w", err)
-	}
-	members, err := s.repo.ListMembers(ctx, groupID)
-	if err != nil {
-		return nil, fmt.Errorf("groups.StartOnlineLesson members: %w", err)
 	}
 	for _, m := range members {
 		s.notify(ctx, m.StudentID, "lesson_started", map[string]string{
 			"group": g.Name, "url": *url, "group_id": g.ID.String(),
 		})
 	}
-	resp := groupToResponse(g)
-	return &resp, nil
+	return &OnlineLessonStarted{GroupResponse: groupToResponse(g), Sent: len(members)}, nil
 }
 
 // ArchiveGroup toggles the archived flag (teacher only).

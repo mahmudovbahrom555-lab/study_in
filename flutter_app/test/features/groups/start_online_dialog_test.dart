@@ -12,9 +12,12 @@ class _FakeRepo implements GroupsRepository {
   final sent = <String>[];
 
   @override
-  Future<Group> startOnlineLesson(String groupId, String url) async {
+  Future<({Group group, int sent})> startOnlineLesson(
+    String groupId,
+    String url,
+  ) async {
     sent.add(url);
-    return Group(
+    final group = Group(
       id: groupId,
       teacherId: 't1',
       name: 'IELTS',
@@ -23,6 +26,7 @@ class _FakeRepo implements GroupsRepository {
       createdAt: DateTime(2026),
       onlineUrl: url,
     );
+    return (group: group, sent: 3);
   }
 
   @override
@@ -78,6 +82,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.sent, [zoom]);
     expect(find.byType(StartOnlineDialog), findsNothing);
-    expect(find.text('Ученики получили ссылку'), findsOneWidget);
+    expect(find.text('Ссылка отправлена 3 ученикам'), findsOneWidget);
+  });
+
+  test('Russian endings: 1 and 21 ученику, 2 and 5 ученикам', () async {
+    final ru = await AppLocalizations.delegate.load(const Locale('ru'));
+    expect(ru.onlineLessonSent(1), 'Ссылка отправлена 1 ученику');
+    expect(ru.onlineLessonSent(21), 'Ссылка отправлена 21 ученику');
+    expect(ru.onlineLessonSent(2), 'Ссылка отправлена 2 ученикам');
+    expect(ru.onlineLessonSent(5), 'Ссылка отправлена 5 ученикам');
   });
 }

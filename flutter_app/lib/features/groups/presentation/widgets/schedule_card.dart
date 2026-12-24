@@ -332,18 +332,20 @@ class _StartOnlineDialogState extends ConsumerState<StartOnlineDialog> {
   Future<void> _send() async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final sent = context.l10n.onlineLessonSent;
+    final l10n = context.l10n;
     setState(() => _busy = true);
-    final err = await ref
+    final r = await ref
         .read(groupsProvider.notifier)
         .startOnlineLesson(widget.group.id, _url.text.trim());
-    if (err != null) {
+    if (r.error case final err?) {
       messenger.showSnackBar(SnackBar(content: Text(err)));
       if (mounted) setState(() => _busy = false);
       return;
     }
     navigator.pop();
-    messenger.showSnackBar(SnackBar(content: Text(sent)));
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.onlineLessonSent(r.sent))),
+    );
   }
 
   @override

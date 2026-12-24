@@ -710,5 +710,7 @@
   "startOnlineLesson": "Onlayn darsni boshlash",
   "startOnlineLessonHint": "Zoom, Google Meet yoki Telegram havolasi — o‘quvchilar uni darhol MaMu va Telegramda oladi.",
   "sendToStudents": "O‘quvchilarga yuborish",
-  "onlineLessonSent": "O‘quvchilar havolani oldi"
+  "onlineLessonSent": "Havola {count} ta o‘quvchiga yuborildi",
+  "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
+  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q."
 }
