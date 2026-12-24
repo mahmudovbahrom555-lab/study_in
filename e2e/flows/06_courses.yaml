@@ -6,7 +6,8 @@ env:
   PHONE: ${STUDENT_PHONE}
 ---
 - runFlow: common/login.yaml
-- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.card
 - scrollUntilVisible:
     element:
       id: group.courses

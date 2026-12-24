@@ -7,7 +7,8 @@ appId: uz.mamulearn.app
     file: common/login.yaml
     env:
       PHONE: ${TEACHER_PHONE}
-- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.card
 - tapOn:
     id: group.assignments
 - tapOn: ".*Host E2E.*"

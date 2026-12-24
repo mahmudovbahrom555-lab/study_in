@@ -11,7 +11,8 @@ appId: uz.mamulearn.app
     file: common/login.yaml
     env:
       PHONE: ${STUDENT_PHONE}
-- tapOn: ".*${GROUP}.*"
+- tapOn:
+    id: group.card
 - tapOn:
     id: live.join
 - extendedWaitUntil:
