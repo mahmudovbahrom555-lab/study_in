@@ -65,6 +65,9 @@
   "ageGateTitle": "Year of birth",
   "ageGateHint": "We use it to show the right ways to sign in",
   "ageGateYear": "Choose a year",
+  "ageGateDecade": "{decade}s",
+  "@ageGateDecade": {"placeholders": {"decade": {"type": "int"}}},
+  "ageGateEarlier": "Earlier",
   "phoneNumber": "Phone number",
   "enterCodeTitle": "Enter the code",
   "smsSentTo": "We sent an SMS to {phone}",
@@ -819,8 +822,5 @@
   "sendToStudents": "Send to students",
   "onlineLessonSent": "{count, plural, one{Link sent to {count} student} other{Link sent to {count} students}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "The group has no students yet — there is no one to send it to.",
-  "ageGateDecade": "{decade}s",
-  "@ageGateDecade": {"placeholders": {"decade": {"type": "int"}}},
-  "ageGateEarlier": "Earlier"
+  "onlineNoStudents": "The group has no students yet — there is no one to send it to."
 }

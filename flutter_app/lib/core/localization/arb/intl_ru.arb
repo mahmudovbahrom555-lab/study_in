@@ -65,6 +65,9 @@
   "ageGateTitle": "Год рождения",
   "ageGateHint": "Нужен, чтобы показать подходящие способы входа",
   "ageGateYear": "Выберите год",
+  "ageGateDecade": "{decade}-е",
+  "@ageGateDecade": {"placeholders": {"decade": {"type": "int"}}},
+  "ageGateEarlier": "Раньше",
   "phoneNumber": "Номер телефона",
   "enterCodeTitle": "Введите код",
   "smsSentTo": "Отправили SMS на {phone}",
@@ -735,8 +738,5 @@
   "sendToStudents": "Отправить ученикам",
   "onlineLessonSent": "{count, plural, one{Ссылка отправлена {count} ученику} other{Ссылка отправлена {count} ученикам}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "В группе пока нет учеников — отправлять некому.",
-  "ageGateDecade": "{decade}-е",
-  "@ageGateDecade": {"placeholders": {"decade": {"type": "int"}}},
-  "ageGateEarlier": "Раньше"
+  "onlineNoStudents": "В группе пока нет учеников — отправлять некому."
 }

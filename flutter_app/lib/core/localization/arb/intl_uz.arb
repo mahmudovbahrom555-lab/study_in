@@ -62,6 +62,9 @@
   "ageGateTitle": "Tug‘ilgan yil",
   "ageGateHint": "Kirishning mos usullarini ko‘rsatish uchun kerak",
   "ageGateYear": "Yilni tanlang",
+  "ageGateDecade": "{decade}-yillar",
+  "@ageGateDecade": {"placeholders": {"decade": {"type": "int"}}},
+  "ageGateEarlier": "Oldinroq",
   "phoneNumber": "Telefon raqami",
   "enterCodeTitle": "Kodni kiriting",
   "smsSentTo": "{phone} raqamiga SMS yubordik",
@@ -712,8 +715,5 @@
   "sendToStudents": "O‘quvchilarga yuborish",
   "onlineLessonSent": "Havola {count} ta o‘quvchiga yuborildi",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q.",
-  "ageGateDecade": "{decade}-yillar",
-  "@ageGateDecade": {"placeholders": {"decade": {"type": "int"}}},
-  "ageGateEarlier": "Oldinroq"
+  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q."
 }
