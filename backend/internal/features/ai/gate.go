@@ -17,6 +17,7 @@ const (
 	FeatureMentor      = "mentor"      // ИИ-наставник (чат) — ученик
 	FeatureWriting     = "writing"     // проверка сочинений — ученик
 	FeatureRecExplain  = "rec_explain" // пояснение рекомендации — репетитор
+	FeatureWordLookup  = "word_lookup" // перевод слова в «Мой словарь» — ученик
 )
 
 // gateRule — кто может пользоваться функцией и каким флагом APP_FEATURES она
@@ -29,12 +30,15 @@ type gateRule struct {
 // Функции, где ИИ отвечает ученику (а учениками бывают дети), включаются
 // только вместе с проверкой согласия родителя и правилами сервиса для
 // несовершеннолетних — флаги ai_mentor и ai_writing до этого не включать.
+// Исключение — перевод слова (word_lookup): модель получает только слово,
+// без данных ученика; так решил владелец 2026-12-24 (docs/design/DICTIONARY.md).
 var gateRules = map[string]gateRule{
 	FeatureQuizDraft:   {flag: "ai_quizzes", roles: []domain.Role{domain.RoleTeacher}},
 	FeatureQuizFromDoc: {flag: "ai_quiz_docs", roles: []domain.Role{domain.RoleTeacher}},
 	FeatureMentor:      {flag: "ai_mentor", roles: []domain.Role{domain.RoleStudent}},
 	FeatureWriting:     {flag: "ai_writing", roles: []domain.Role{domain.RoleStudent}},
 	FeatureRecExplain:  {flag: "ai_insights", roles: []domain.Role{domain.RoleTeacher}},
+	FeatureWordLookup:  {flag: "dictionary", roles: []domain.Role{domain.RoleStudent}},
 }
 
 var (

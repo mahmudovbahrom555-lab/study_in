@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../ai/presentation/widgets/gamification_card.dart';
+import '../../../dictionary/presentation/pages/dictionary_page.dart';
+import '../../../../core/remote_config/remote_config.dart';
+import '../../../../core/remote_config/remote_config_provider.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/widgets/brand_mark.dart';
 import '../../../../core/widgets/user_avatar.dart';
@@ -25,6 +28,7 @@ class _HomeTab {
     required this.label,
     required this.page,
     this.roles,
+    this.flag,
   });
 
   final IconData icon;
@@ -34,7 +38,12 @@ class _HomeTab {
   /// null — вкладка видна всем ролям.
   final Set<String>? roles;
 
-  bool visible(String role) => roles == null || roles!.contains(role);
+  /// Флаг фичи (Feature), без которого вкладки нет; null — всегда.
+  final String? flag;
+
+  bool visible(String role, RemoteConfig config) =>
+      (roles == null || roles!.contains(role)) &&
+      (flag == null || config.isEnabled(flag!));
 }
 
 final _tabs = [
@@ -50,6 +59,13 @@ final _tabs = [
     label: (l10n) => l10n.navChildren,
     page: const ParentsPage(),
     roles: {'parent'},
+  ),
+  _HomeTab(
+    icon: LucideIcons.bookA,
+    label: (l10n) => l10n.navDictionary,
+    page: const DictionaryPage(),
+    roles: {'student'},
+    flag: Feature.dictionary,
   ),
 ];
 
@@ -104,9 +120,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final user = ref.watch(authProvider).user;
     final role = user?.role ?? 'student';
     final hasAvatar = user?.avatarUrl != null || user?.avatarPreset != null;
+    final config = ref.watch(remoteConfigProvider);
     final tabs = [
       for (final t in _tabs)
-        if (t.visible(role)) t,
+        if (t.visible(role, config)) t,
     ];
     final index = _tab.clamp(0, tabs.length - 1);
     final unread = ref.watch(unreadCountProvider);
