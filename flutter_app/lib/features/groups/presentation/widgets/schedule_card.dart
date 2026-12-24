@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -78,7 +79,22 @@ class ScheduleCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
           ],
-          if (url != null)
+          // Репетитор: ссылка этого урока (Zoom меняет её каждый раз) — сразу
+          // всем ученикам, в MaMu и в Telegram.
+          if (isOwner)
+            Semantics(
+              container: true,
+              identifier: 'group.startOnline',
+              child: FilledButton.icon(
+                icon: const Icon(LucideIcons.video),
+                label: Text(l10n.startOnlineLesson),
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => StartOnlineDialog(group: group),
+                ),
+              ),
+            )
+          else if (url != null)
             FilledButton.icon(
               icon: const Icon(LucideIcons.video),
               label: Text(l10n.joinOnlineLesson),
@@ -277,6 +293,98 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Ссылка онлайн-урока: последняя ссылка группы или свежая из буфера обмена
+/// (репетитор скопировал её в Zoom/Meet) — остаётся нажать «Отправить».
+class StartOnlineDialog extends ConsumerStatefulWidget {
+  const StartOnlineDialog({super.key, required this.group});
+
+  final Group group;
+
+  @override
+  ConsumerState<StartOnlineDialog> createState() => _StartOnlineDialogState();
+}
+
+class _StartOnlineDialogState extends ConsumerState<StartOnlineDialog> {
+  late final _url = TextEditingController(text: widget.group.onlineUrl);
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Clipboard.getData(Clipboard.kTextPlain).then((data) {
+      final text = data?.text?.trim() ?? '';
+      if (mounted && text.startsWith('https://') && !text.contains(' ')) {
+        setState(() => _url.text = text);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _url.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final sent = context.l10n.onlineLessonSent;
+    setState(() => _busy = true);
+    final err = await ref
+        .read(groupsProvider.notifier)
+        .startOnlineLesson(widget.group.id, _url.text.trim());
+    if (err != null) {
+      messenger.showSnackBar(SnackBar(content: Text(err)));
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
+    navigator.pop();
+    messenger.showSnackBar(SnackBar(content: Text(sent)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.startOnlineLesson),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.startOnlineLessonHint,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          Semantics(
+            container: true,
+            identifier: 'group.onlineUrl',
+            child: TextField(
+              controller: _url,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                hintText: 'https://',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: _busy || _url.text.trim().isEmpty ? null : _send,
+          child: Text(l10n.sendToStudents),
+        ),
+      ],
     );
   }
 }

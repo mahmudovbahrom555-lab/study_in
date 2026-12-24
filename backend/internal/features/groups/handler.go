@@ -45,6 +45,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 			r.Patch("/", h.updateGroup)
 			r.Delete("/", h.deleteGroup)
 			r.Post("/archive", h.archiveGroup)
+			r.Post("/online-lesson", h.startOnlineLesson)
 
 			r.Get("/members", h.listMembers)
 			r.Delete("/members/{studentID}", h.removeMember)
@@ -362,6 +363,28 @@ func (h *Handler) deleteGroup(w http.ResponseWriter, r *http.Request) {
 }
 
 // POST /groups/{groupID}/archive
+// POST /groups/{groupID}/online-lesson {url} — начать онлайн-урок: ссылка
+// уходит всем ученикам группы.
+func (h *Handler) startOnlineLesson(w http.ResponseWriter, r *http.Request) {
+	groupID, ok := parseUUID(w, chi.URLParam(r, "groupID"))
+	if !ok {
+		return
+	}
+	var req struct {
+		URL string `json:"url"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "VALIDATION", "invalid body")
+		return
+	}
+	resp, err := h.svc.StartOnlineLesson(r.Context(), groupID, apimw.UserIDFromCtx(r.Context()), req.URL)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
 func (h *Handler) archiveGroup(w http.ResponseWriter, r *http.Request) {
 	groupID, ok := parseUUID(w, chi.URLParam(r, "groupID"))
 	if !ok {

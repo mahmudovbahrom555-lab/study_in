@@ -271,3 +271,26 @@ func TestList_TextInTheCurrentLanguage(t *testing.T) {
 		t.Fatalf("legacy text kept: %q", ns[2].Title)
 	}
 }
+
+// Ссылка онлайн-урока: в тексте — нажать в Telegram; в data — открыть из MaMu.
+func TestNotify_LessonStartedLinkInTextAndData(t *testing.T) {
+	repo := newMockRepo()
+	svc := notifications.NewService(repo, &mockEnqueuer{})
+	userID := uuid.New()
+	url := "https://us05web.zoom.us/j/8812345?pwd=abc"
+	if err := svc.Notify(context.Background(), userID, "lesson_started", map[string]string{
+		"group": "IELTS", "url": url, "group_id": uuid.New().String(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	n := repo.notifications[0]
+	if !strings.Contains(n.Body, url) {
+		t.Errorf("link not in text: %q", n.Body)
+	}
+	listed, _ := svc.List(context.Background(), userID)
+	var got map[string]any
+	_ = json.Unmarshal([]byte(listed[0].Data), &got)
+	if got["url"] != url {
+		t.Errorf("data = %v", got)
+	}
+}

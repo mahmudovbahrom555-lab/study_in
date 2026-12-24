@@ -813,5 +813,9 @@
   "dictionaryKeepMine": "Keep mine: “{mine}”",
   "@dictionaryKeepMine": {"placeholders": {"mine": {"type": "String"}}},
   "dictionaryAdded": "Word added",
-  "otherBirthYear": "Set a different year of birth"
+  "otherBirthYear": "Set a different year of birth",
+  "startOnlineLesson": "Start online lesson",
+  "startOnlineLessonHint": "Zoom, Google Meet or Telegram link — students get it right away, in MaMu and in Telegram.",
+  "sendToStudents": "Send to students",
+  "onlineLessonSent": "Students got the link"
 }

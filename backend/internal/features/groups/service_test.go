@@ -840,3 +840,44 @@ func TestOnlineURL_HTTPSOnly(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, upd.OnlineURL)
 }
+
+type recEvents struct{ sent []map[string]string }
+
+func (r *recEvents) Notify(_ context.Context, userID uuid.UUID, kind string, params map[string]string) error {
+	p := map[string]string{"to": userID.String(), "kind": kind}
+	for k, v := range params {
+		p[k] = v
+	}
+	r.sent = append(r.sent, p)
+	return nil
+}
+
+func TestStartOnlineLesson_LinkGoesToEveryStudent(t *testing.T) {
+	ev := &recEvents{}
+	svc := buildSvc().WithEvents(ev)
+	ctx := context.Background()
+	g, _ := svc.CreateGroup(ctx, teacherID, groups.CreateGroupRequest{Name: "IELTS"})
+	join(t, svc, g, studentID)
+
+	resp, err := svc.StartOnlineLesson(ctx, g.ID, teacherID, " https://us05web.zoom.us/j/8812345?pwd=abc ")
+	require.NoError(t, err)
+	assert.Equal(t, "https://us05web.zoom.us/j/8812345?pwd=abc", *resp.OnlineURL)
+
+	var started []map[string]string
+	for _, p := range ev.sent {
+		if p["kind"] == "lesson_started" {
+			started = append(started, p)
+		}
+	}
+	require.Len(t, started, 1)
+	assert.Equal(t, studentID.String(), started[0]["to"])
+	assert.Equal(t, "https://us05web.zoom.us/j/8812345?pwd=abc", started[0]["url"])
+	assert.Equal(t, g.ID.String(), started[0]["group_id"])
+
+	_, err = svc.StartOnlineLesson(ctx, g.ID, uuid.New(), "https://meet.google.com/abc")
+	assert.ErrorIs(t, err, domain.ErrForbidden, "чужой репетитор")
+	_, err = svc.StartOnlineLesson(ctx, g.ID, teacherID, "")
+	assert.ErrorIs(t, err, domain.ErrValidation, "без ссылки")
+	_, err = svc.StartOnlineLesson(ctx, g.ID, teacherID, "http://zoom.us/j/1")
+	assert.ErrorIs(t, err, domain.ErrValidation, "только https")
+}

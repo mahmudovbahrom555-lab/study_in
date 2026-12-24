@@ -706,5 +706,9 @@
   "dictionaryKeepMine": "Menikini qoldirish: «{mine}»",
   "@dictionaryKeepMine": {"placeholders": {"mine": {"type": "String"}}},
   "dictionaryAdded": "So‘z qo‘shildi",
-  "otherBirthYear": "Boshqa tug‘ilgan yilni ko‘rsatish"
+  "otherBirthYear": "Boshqa tug‘ilgan yilni ko‘rsatish",
+  "startOnlineLesson": "Onlayn darsni boshlash",
+  "startOnlineLessonHint": "Zoom, Google Meet yoki Telegram havolasi — o‘quvchilar uni darhol MaMu va Telegramda oladi.",
+  "sendToStudents": "O‘quvchilarga yuborish",
+  "onlineLessonSent": "O‘quvchilar havolani oldi"
 }

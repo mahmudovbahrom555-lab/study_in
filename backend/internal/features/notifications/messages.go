@@ -15,6 +15,7 @@ const (
 	KindChildAbsent       Kind = "child_absent"       // родителю: пропуск/опоздание
 	KindPackageLow        Kind = "package_low"        // ученику и родителю: абонемент заканчивается
 	KindLessonSoon        Kind = "lesson_soon"        // ученику: урок через час
+	KindLessonStarted     Kind = "lesson_started"     // ученику: онлайн-урок начался, ссылка
 	KindStudentLate       Kind = "student_late"       // репетитору: ученик опаздывает
 	KindStudentAbsent     Kind = "student_absent"     // репетитору: ученик не придёт
 	KindWeeklyDigest      Kind = "weekly_digest"      // родителю: итог недели ребёнка
@@ -47,6 +48,12 @@ var messages = map[Kind]map[string]text{
 		"ru": {"Урок через час", "«{group}» в {time}. Если опаздываете или не сможете прийти — сообщите репетитору в MaMu."},
 		"uz": {"Dars bir soatdan keyin", "«{group}» soat {time}da. Kechiksangiz yoki kela olmasangiz — MaMu orqali repetitorga xabar bering."},
 		"en": {"Lesson in an hour", "“{group}” at {time}. Running late or can’t come? Let the tutor know in MaMu."},
+	},
+	// Ссылка — в тексте: в Telegram её нажимают сразу, без захода в MaMu.
+	KindLessonStarted: {
+		"ru": {"Урок начался", "«{group}» — войти на онлайн-урок: {url}"},
+		"uz": {"Dars boshlandi", "«{group}» — onlayn darsga kirish: {url}"},
+		"en": {"The lesson has started", "“{group}” — join the online lesson: {url}"},
 	},
 	KindStudentLate: {
 		"ru": {"{student} опаздывает", "Группа «{group}», {date}."},
