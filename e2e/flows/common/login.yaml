@@ -8,13 +8,11 @@ appId: uz.mamulearn.app
     visible:
       id: auth.year
     timeout: 30000
-# Год рождения: любой 19xx — взрослый. Список открывается с текущего года.
+# Год рождения: десятилетие, потом год (1990 — взрослый). Метки не зависят
+# от языка экрана.
 - tapOn:
-    id: auth.year
-- scrollUntilVisible:
-    element: "19[0-9][0-9]"
-    direction: DOWN
-- tapOn: "19[0-9][0-9]"
+    id: auth.decade.1990
+- tapOn: "1990"
 - tapOn:
     id: auth.yearContinue
 - tapOn:

@@ -56,16 +56,19 @@ class _Storage extends Fake implements SecureStorage {
 }
 
 void main() {
-  test('роль уже сохранена — не ошибка: роль с сервера, токен обновлён', () async {
-    final repo = _Repo(_apiError(409, 'ROLE_ALREADY_SET'));
-    final notifier = AuthNotifier(repo, _Storage());
+  test(
+    'роль уже сохранена — не ошибка: роль с сервера, токен обновлён',
+    () async {
+      final repo = _Repo(_apiError(409, 'ROLE_ALREADY_SET'));
+      final notifier = AuthNotifier(repo, _Storage());
 
-    final user = await notifier.setRole('teacher');
+      final user = await notifier.setRole('teacher');
 
-    expect(user?.role, 'teacher');
-    expect(notifier.lastError, isNull);
-    expect(repo.refreshed, 1);
-  });
+      expect(user?.role, 'teacher');
+      expect(notifier.lastError, isNull);
+      expect(repo.refreshed, 1);
+    },
+  );
 
   test('другая ошибка — показывается, пользователь не возвращается', () async {
     final repo = _Repo(_apiError(500, 'INTERNAL'));

@@ -131,9 +131,11 @@ void main() {
     expect(find.text('Год рождения'), findsOneWidget);
     expect(find.text('Получить код'), findsNothing);
 
-    await tester.tap(find.text('Выберите год'));
+    // Десятилетие, затем год — два касания.
+    final year = DateTime.now().year - 3;
+    await tester.tap(find.text('${year - year % 10}-е'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('${DateTime.now().year - 3}').last);
+    await tester.tap(find.text('$year'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Продолжить'));
     await tester.pumpAndSettle();
@@ -167,6 +169,21 @@ void main() {
     await tester.tap(find.text('Указать другой год рождения'));
     await tester.pumpAndSettle();
     expect(find.text('Год рождения'), findsOneWidget);
+  });
+
+  testWidgets('год: десятилетие показывает свои годы, «Раньше» — до 100 лет', (
+    tester,
+  ) async {
+    await _pump(tester, 'ru', birthYear: null);
+    await tester.tap(find.text('1990-е'));
+    await tester.pumpAndSettle();
+    expect(find.text('1990'), findsOneWidget);
+    expect(find.text('1999'), findsOneWidget);
+    expect(find.text('2000'), findsNothing);
+    await tester.tap(find.text('Раньше'));
+    await tester.pumpAndSettle();
+    expect(find.text('1959'), findsOneWidget);
+    expect(find.text('1990'), findsNothing);
   });
 
   test('младше 13 — по году рождения, с запасом в год', () {

@@ -735,5 +735,8 @@
   "sendToStudents": "Отправить ученикам",
   "onlineLessonSent": "{count, plural, one{Ссылка отправлена {count} ученику} other{Ссылка отправлена {count} ученикам}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "В группе пока нет учеников — отправлять некому."
+  "onlineNoStudents": "В группе пока нет учеников — отправлять некому.",
+  "ageGateDecade": "{decade}-е",
+  "@ageGateDecade": {"placeholders": {"decade": {"type": "int"}}},
+  "ageGateEarlier": "Раньше"
 }
