@@ -11,6 +11,7 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/widgets/brand_mark.dart';
 import '../../../../core/widgets/user_avatar.dart';
 import '../../../auth/data/birth_year.dart';
+import '../../../auth/presentation/privacy_update.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../groups/presentation/pages/groups_page.dart';
 import '../../../groups/presentation/pending_join.dart';
@@ -83,6 +84,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   void initState() {
     super.initState();
     Future.microtask(() => ref.read(notificationsProvider.notifier).load());
+    Future.microtask(() {
+      if (mounted) askPrivacyUpdate(context, ref);
+    });
     final birthYear = ref.read(birthYearProvider);
     if (birthYear != null && isChildBirthYear(birthYear)) {
       Future.microtask(() => ref.read(authProvider.notifier).markChild());

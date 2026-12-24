@@ -73,6 +73,7 @@ func (s *Service) WithGoogleVerifier(v GoogleVerifier) *Service {
 // ConsentRecorder пишет журнал согласий (consent_events).
 type ConsentRecorder interface {
 	RecordConsent(ctx context.Context, e *domain.ConsentEvent) error
+	LatestConsent(ctx context.Context, userID uuid.UUID, consentType string) (*domain.ConsentEvent, error)
 }
 
 // ConsentPrivacyPolicy — согласие с политикой конфиденциальности при регистрации.
@@ -201,8 +202,8 @@ func (s *Service) Verify(ctx context.Context, req *VerifyRequest) (*Response, er
 		if err := s.repo.CreateUser(ctx, user); err != nil {
 			return nil, fmt.Errorf("create user: %w", err)
 		}
-		s.recordPrivacyConsent(ctx, user.ID, req.PrivacyVersion, req.IP, req.UserAgent)
 	}
+	s.recordPrivacyConsent(ctx, user.ID, req.PrivacyVersion, req.IP, req.UserAgent)
 
 	return s.signIn(ctx, user, req.DeviceInfo, isNewUser)
 }
@@ -242,8 +243,8 @@ func (s *Service) GoogleSignIn(ctx context.Context, req *GoogleSignInRequest) (*
 		if err := s.repo.CreateUser(ctx, user); err != nil {
 			return nil, fmt.Errorf("create user: %w", err)
 		}
-		s.recordPrivacyConsent(ctx, user.ID, req.PrivacyVersion, req.IP, req.UserAgent)
 	}
+	s.recordPrivacyConsent(ctx, user.ID, req.PrivacyVersion, req.IP, req.UserAgent)
 	return s.signIn(ctx, user, req.DeviceInfo, isNewUser)
 }
 
@@ -266,9 +267,15 @@ func (s *Service) signIn(ctx context.Context, user *domain.User, deviceInfo stri
 }
 
 // recordPrivacyConsent сохраняет, с какой версией политики человек согласился
-// при регистрации. Сбой записи не мешает входу — пишем в лог.
+// при входе. Сбой записи не мешает входу — пишем в лог.
 func (s *Service) recordPrivacyConsent(ctx context.Context, userID uuid.UUID, version, ip, userAgent string) {
 	if s.consents == nil || version == "" {
+		return
+	}
+	// Вход — согласие с показанной на экране версией; записываем, только если
+	// человек её ещё не принимал (новый или политика с тех пор поменялась).
+	if last, err := s.consents.LatestConsent(ctx, userID, ConsentPrivacyPolicy); err == nil && last != nil &&
+		last.Granted && last.ConsentVersion == version {
 		return
 	}
 	e := &domain.ConsentEvent{
@@ -375,7 +382,40 @@ func (s *Service) GetMe(ctx context.Context, userID uuid.UUID) (*UserResponse, e
 		return nil, domain.ErrNotFound
 	}
 	resp := s.userResponse(ctx, user)
+	// Какую версию политики человек принял: приложение спросит заново, если
+	// политика с тех пор поменялась.
+	if s.consents != nil {
+		e, err := s.consents.LatestConsent(ctx, userID, ConsentPrivacyPolicy)
+		if err != nil {
+			return nil, err
+		}
+		if e != nil && e.Granted {
+			resp.PrivacyVersion = e.ConsentVersion
+		}
+	}
 	return &resp, nil
+}
+
+// AcceptPrivacy — согласие с новой версией политики (после её изменения).
+func (s *Service) AcceptPrivacy(ctx context.Context, userID uuid.UUID, version, ip, userAgent string) error {
+	if version == "" || len(version) > 20 {
+		return domain.ErrValidation
+	}
+	if s.consents == nil {
+		return nil
+	}
+	e := &domain.ConsentEvent{
+		ID: uuid.New(), UserID: userID, ConsentType: ConsentPrivacyPolicy,
+		ConsentVersion: version, Granted: true, CreatedAt: time.Now(),
+	}
+	if parsed := net.ParseIP(ip); parsed != nil {
+		v := parsed.String()
+		e.IPAddress = &v
+	}
+	if userAgent != "" {
+		e.UserAgent = &userAgent
+	}
+	return s.consents.RecordConsent(ctx, e)
 }
 
 // UpdateMe обновляет имя и/или язык профиля.

@@ -95,6 +95,8 @@ type UserResponse struct {
 	AvatarPreset *string      `json:"avatar_preset"`
 	Language     string       `json:"language"`
 	IsActive     bool         `json:"is_active"`
+	// PrivacyVersion — принятая версия политики (только в GET /me).
+	PrivacyVersion string `json:"privacy_version,omitempty"`
 }
 
 func userToResponse(u *domain.User) UserResponse {

@@ -51,6 +51,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 
 		r.Get("/me", h.getMe)
 		r.Patch("/me", h.updateMe)
+		r.Post("/me/privacy", h.acceptPrivacy)
 		r.Post("/me/avatar", h.uploadAvatar)
 		r.Put("/me/avatar/preset", h.setAvatarPreset)
 		r.Delete("/me/avatar", h.deleteAvatar)
@@ -179,6 +180,24 @@ func (h *Handler) getMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.OK(w, user)
+}
+
+type acceptPrivacyRequest struct {
+	Version string `json:"version"`
+}
+
+// POST /me/privacy — «Принимаю» новую версию политики конфиденциальности.
+func (h *Handler) acceptPrivacy(w http.ResponseWriter, r *http.Request) {
+	var req acceptPrivacyRequest
+	if err := decode(r, &req); err != nil {
+		response.Error(w, domain.ErrValidation)
+		return
+	}
+	if err := h.service.AcceptPrivacy(r.Context(), apimw.UserIDFromCtx(r.Context()), req.Version, clientIP(r), r.UserAgent()); err != nil {
+		response.Error(w, err)
+		return
+	}
+	response.NoContent(w)
 }
 
 func (h *Handler) updateMe(w http.ResponseWriter, r *http.Request) {
