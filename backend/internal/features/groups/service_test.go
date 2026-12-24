@@ -859,9 +859,14 @@ func TestStartOnlineLesson_LinkGoesToEveryStudent(t *testing.T) {
 	g, _ := svc.CreateGroup(ctx, teacherID, groups.CreateGroupRequest{Name: "IELTS"})
 	join(t, svc, g, studentID)
 
+	empty, _ := svc.CreateGroup(ctx, teacherID, groups.CreateGroupRequest{Name: "Empty"})
+	_, err := svc.StartOnlineLesson(ctx, empty.ID, teacherID, "https://meet.google.com/abc")
+	assert.ErrorIs(t, err, domain.ErrValidation, "в группе нет учеников — не «отправлено»")
+
 	resp, err := svc.StartOnlineLesson(ctx, g.ID, teacherID, " https://us05web.zoom.us/j/8812345?pwd=abc ")
 	require.NoError(t, err)
 	assert.Equal(t, "https://us05web.zoom.us/j/8812345?pwd=abc", *resp.OnlineURL)
+	assert.Equal(t, 1, resp.Sent)
 
 	var started []map[string]string
 	for _, p := range ev.sent {

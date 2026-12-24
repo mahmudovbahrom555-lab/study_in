@@ -56,8 +56,12 @@ abstract class GroupsRepository {
   /// Ученик сообщает репетитору о сегодняшнем уроке: [kind] — late / absent.
   Future<void> lessonNotice(String groupId, String kind);
 
-  /// Онлайн-урок начался: [url] становится ссылкой группы и уходит ученикам.
-  Future<Group> startOnlineLesson(String groupId, String url);
+  /// Онлайн-урок начался: [url] становится ссылкой группы и уходит ученикам;
+  /// sent — скольким.
+  Future<({Group group, int sent})> startOnlineLesson(
+    String groupId,
+    String url,
+  );
 
   /// Абонемент: [lessons] оплаченных занятий с сегодняшнего дня; 0 — снять.
   Future<void> setPackage(String groupId, String studentId, int lessons);
