@@ -242,7 +242,7 @@ class _FinalDialogState extends ConsumerState<_FinalDialog> {
             passPercent: _pass ?? 70,
           );
       navigator.pop(true);
-      unawaited(router.push(Routes.quiz(widget.groupId, quiz.id)));
+      unawaited(router.push(Routes.quiz(widget.groupId, quiz.id, paste: true)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
       if (mounted) setState(() => _busy = false);

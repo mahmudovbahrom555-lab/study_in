@@ -735,5 +735,7 @@
   "sendToStudents": "Отправить ученикам",
   "onlineLessonSent": "{count, plural, one{Ссылка отправлена {count} ученику} other{Ссылка отправлена {count} ученикам}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "В группе пока нет учеников — отправлять некому."
+  "onlineNoStudents": "В группе пока нет учеников — отправлять некому.",
+  "quizSavePublish": "Сохранить и опубликовать",
+  "quizPublishedNow": "Тест опубликован — ученики его видят."
 }

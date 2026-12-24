@@ -27,6 +27,7 @@ class QuizDetailPage extends ConsumerStatefulWidget {
     required this.groupId,
     required this.quizId,
     this.openAi = false,
+    this.openPaste = false,
   });
 
   final String groupId;
@@ -35,20 +36,23 @@ class QuizDetailPage extends ConsumerStatefulWidget {
   /// Тест создан кнопкой «Создать с ИИ»: окно ИИ открывается само.
   final bool openAi;
 
+  /// Тест только что создан: окно вставки вопросов открывается само.
+  final bool openPaste;
+
   @override
   ConsumerState<QuizDetailPage> createState() => _QuizDetailPageState();
 }
 
 class _QuizDetailPageState extends ConsumerState<QuizDetailPage> {
-  late bool _aiPending = widget.openAi;
+  late bool _sheetPending = widget.openAi || widget.openPaste;
 
   String get groupId => widget.groupId;
   String get quizId => widget.quizId;
 
-  /// Один раз, когда тест загружен: вставка вопросов, а в ней — ИИ с
-  /// названием теста как темой.
-  void _openAi(Quiz quiz) {
-    _aiPending = false;
+  /// Один раз, когда тест загружен: вставка вопросов, а для «Создать с ИИ» —
+  /// сразу окно ИИ с названием теста как темой.
+  void _openImport(Quiz quiz) {
+    _sheetPending = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       showModalBottomSheet<void>(
@@ -57,7 +61,7 @@ class _QuizDetailPageState extends ConsumerState<QuizDetailPage> {
         builder: (_) => QuizImportSheet(
           groupId: groupId,
           quizId: quiz.id,
-          aiTopic: quiz.title,
+          aiTopic: widget.openAi ? quiz.title : null,
         ),
       );
     });
@@ -81,7 +85,9 @@ class _QuizDetailPageState extends ConsumerState<QuizDetailPage> {
         ),
         data: (quiz) {
           final isOwner = ref.watch(authProvider).user?.id == quiz.teacherId;
-          if (_aiPending && isOwner && !quiz.isPublished) _openAi(quiz);
+          if (_sheetPending && isOwner && !quiz.isPublished) {
+            _openImport(quiz);
+          }
           return _QuizBody(quiz: quiz, groupId: groupId, isOwner: isOwner);
         },
       ),

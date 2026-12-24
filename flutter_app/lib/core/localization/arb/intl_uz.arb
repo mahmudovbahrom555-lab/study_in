@@ -712,5 +712,7 @@
   "sendToStudents": "O‘quvchilarga yuborish",
   "onlineLessonSent": "Havola {count} ta o‘quvchiga yuborildi",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q."
+  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q.",
+  "quizSavePublish": "Saqlash va eʼlon qilish",
+  "quizPublishedNow": "Test eʼlon qilindi — o‘quvchilar uni ko‘radi."
 }
