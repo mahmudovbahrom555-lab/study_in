@@ -777,8 +777,6 @@
   "dictionaryNewWord": "New English word",
   "dictionaryAdd": "Add",
   "dictionaryPickTranslation": "Tap the right translation",
-  "dictionaryOwnTranslation": "Or type your own",
-  "dictionaryTypeTranslation": "Type the translation",
   "dictionaryExists": "This word is already in your dictionary",
   "dictionaryEmpty": "Write new words here — from a lesson, a book, a song. The translation appears by itself.",
   "dictionarySummary": "Words: {words} · learned: {learned}",
@@ -804,5 +802,15 @@
   "privacyUpdateAccept": "I accept",
   "dictionaryWordLabel": "Word",
   "dictionaryTranslationLabel": "Translation",
-  "dictionaryEditResets": "Changing the word or translation starts its progress again."
+  "dictionaryEditResets": "Changing the word or translation starts its progress again.",
+  "dictionaryWriteYourself": "Write the translation yourself",
+  "dictionaryShowHint": "I don’t know — show me",
+  "dictionaryRight": "Right!",
+  "dictionaryRightAlso": "Right! Other meanings: {others}",
+  "@dictionaryRightAlso": {"placeholders": {"others": {"type": "String"}}},
+  "dictionaryDidYouMean": "Did you mean:",
+  "dictionaryUsually": "Usually translated as:",
+  "dictionaryKeepMine": "Keep mine: “{mine}”",
+  "@dictionaryKeepMine": {"placeholders": {"mine": {"type": "String"}}},
+  "dictionaryAdded": "Word added"
 }

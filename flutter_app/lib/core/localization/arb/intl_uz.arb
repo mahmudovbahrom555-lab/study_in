@@ -670,8 +670,6 @@
   "dictionaryNewWord": "Yangi inglizcha so‘z",
   "dictionaryAdd": "Qo‘shish",
   "dictionaryPickTranslation": "Kerakli tarjimani bosing",
-  "dictionaryOwnTranslation": "Yoki o‘zingiz yozing",
-  "dictionaryTypeTranslation": "Tarjimasini yozing",
   "dictionaryExists": "Bu so‘z lug‘atda bor",
   "dictionaryEmpty": "Bu yerga yangi so‘zlarni yozing — darsdan, kitobdan, qo‘shiqdan. Tarjimasi o‘zi chiqadi.",
   "dictionarySummary": "So‘zlar: {words} · yodlangan: {learned}",
@@ -697,5 +695,15 @@
   "privacyUpdateAccept": "Qabul qilaman",
   "dictionaryWordLabel": "So‘z",
   "dictionaryTranslationLabel": "Tarjima",
-  "dictionaryEditResets": "So‘z yoki tarjima o‘zgarsa, foiz noldan boshlanadi."
+  "dictionaryEditResets": "So‘z yoki tarjima o‘zgarsa, foiz noldan boshlanadi.",
+  "dictionaryWriteYourself": "Tarjimasini o‘zingiz yozing",
+  "dictionaryShowHint": "Bilmayman — ko‘rsating",
+  "dictionaryRight": "To‘g‘ri!",
+  "dictionaryRightAlso": "To‘g‘ri! Boshqa ma’nolari: {others}",
+  "@dictionaryRightAlso": {"placeholders": {"others": {"type": "String"}}},
+  "dictionaryDidYouMean": "Balki shuni nazarda tutgandirsiz:",
+  "dictionaryUsually": "Odatda shunday tarjima qilinadi:",
+  "dictionaryKeepMine": "Menikini qoldirish: «{mine}»",
+  "@dictionaryKeepMine": {"placeholders": {"mine": {"type": "String"}}},
+  "dictionaryAdded": "So‘z qo‘shildi"
 }

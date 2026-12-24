@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/error_message.dart';
 import '../../../../core/widgets/error_view.dart';
+import '../../domain/translation_check.dart';
 import '../../domain/word.dart';
 import '../dictionary_providers.dart';
 import 'pairs_page.dart';
@@ -20,7 +21,6 @@ class DictionaryPage extends ConsumerStatefulWidget {
 
 class _DictionaryPageState extends ConsumerState<DictionaryPage> {
   final _word = TextEditingController();
-  bool _busy = false;
 
   @override
   void dispose() {
@@ -31,30 +31,20 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
   void _show(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
-  /// Слово → переводы от ИИ → одно нажатие сохраняет. ИИ недоступен —
-  /// ученик пишет перевод сам.
+  /// Слово → ученик сам пишет перевод; сверка с общей базой (или ИИ) —
+  /// при сохранении; «Не знаю — подсказать» показывает варианты сразу.
   Future<void> _add() async {
     final word = _word.text.trim();
-    if (word.isEmpty || _busy) return;
-    final lang = Localizations.localeOf(context).languageCode;
-    setState(() => _busy = true);
-    WordLookup? hint;
-    try {
-      hint = await ref.read(dictionaryApiProvider).lookup(word, lang);
-    } catch (_) {
-      hint = null;
-    }
-    if (!mounted) return;
-    setState(() => _busy = false);
-    final saved = await showModalBottomSheet<bool>(
+    if (word.isEmpty) return;
+    final message = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _TranslationSheet(word: word, hint: hint),
+      builder: (_) => _TranslationSheet(word: word),
     );
-    if (saved ?? false) {
-      _word.clear();
-      ref.invalidate(myWordsProvider);
-    }
+    if (message == null) return;
+    _word.clear();
+    ref.invalidate(myWordsProvider);
+    if (mounted) _show(message);
   }
 
   Future<void> _delete(DictWord w) async {
@@ -117,7 +107,6 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
                     identifier: 'dictionary.word',
                     child: TextField(
                       controller: _word,
-                      enabled: !_busy,
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => _add(),
                       decoration: InputDecoration(
@@ -133,13 +122,8 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
                   identifier: 'dictionary.add',
                   child: IconButton.filled(
                     tooltip: l10n.dictionaryAdd,
-                    onPressed: _busy ? null : _add,
-                    icon: _busy
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(LucideIcons.plus),
+                    onPressed: _add,
+                    icon: const Icon(LucideIcons.plus),
                   ),
                 ),
               ],
@@ -337,12 +321,13 @@ class _Percent extends StatelessWidget {
   }
 }
 
-/// Выбор перевода: варианты ИИ — одно нажатие сохраняет; или свой.
+/// Перевод нового слова: ученик пишет сам (так лучше запоминается), при
+/// сохранении перевод сверяется с общей базой — опечатку и другой смысл видно
+/// сразу. «Не знаю — подсказать» — варианты без попытки.
 class _TranslationSheet extends ConsumerStatefulWidget {
-  const _TranslationSheet({required this.word, required this.hint});
+  const _TranslationSheet({required this.word});
 
   final String word;
-  final WordLookup? hint;
 
   @override
   ConsumerState<_TranslationSheet> createState() => _TranslationSheetState();
@@ -352,23 +337,99 @@ class _TranslationSheetState extends ConsumerState<_TranslationSheet> {
   final _own = TextEditingController();
   bool _busy = false;
 
+  /// Переводы из базы/ИИ; null — ещё не спрашивали или недоступны.
+  WordLookup? _known;
+  bool _asked = false;
+
+  /// Что показать под полем: подсказка, «возможно…» или «обычно…».
+  ({String title, List<String> options, String? mine})? _offer;
+
   @override
   void dispose() {
     _own.dispose();
     super.dispose();
   }
 
-  Future<void> _save(String translation) async {
-    final t = translation.trim();
-    if (t.isEmpty || _busy) return;
+  Future<WordLookup?> _lookup() async {
+    if (_asked) return _known;
+    final lang = Localizations.localeOf(context).languageCode;
+    try {
+      _known = await ref.read(dictionaryApiProvider).lookup(widget.word, lang);
+    } catch (_) {
+      _known = null; // ИИ выключен, лимит, нет сети — сохраняем как есть
+    }
+    _asked = true;
+    return _known;
+  }
+
+  Future<void> _hint() async {
+    setState(() => _busy = true);
+    final known = await _lookup();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (known != null) {
+        _offer = (
+          title: context.l10n.dictionaryPickTranslation,
+          options: known.translations,
+          mine: null,
+        );
+      }
+    });
+  }
+
+  /// «Сохранить»: верно — сразу; опечатка или другой перевод — предложить.
+  Future<void> _check() async {
+    final mine = _own.text.trim();
+    if (mine.isEmpty || _busy) return;
+    final l10n = context.l10n;
+    setState(() => _busy = true);
+    final known = await _lookup();
+    if (!mounted) return;
+    // Сверить не с чем (ИИ недоступен) — «Верно!» было бы неправдой.
+    if (known == null || known.translations.isEmpty) {
+      await _save(mine, l10n.dictionaryAdded);
+      return;
+    }
+    final c = checkTranslation(mine, known.translations);
+    if (c.match == TranslationMatch.exact) {
+      final others = [
+        for (final t in known.translations)
+          if (t != c.closest) t,
+      ];
+      await _save(
+        mine,
+        others.isEmpty
+            ? l10n.dictionaryRight
+            : l10n.dictionaryRightAlso(others.join(', ')),
+      );
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _offer = c.match == TranslationMatch.typo
+          ? (
+              title: l10n.dictionaryDidYouMean,
+              options: [c.closest!],
+              mine: mine,
+            )
+          : (
+              title: l10n.dictionaryUsually,
+              options: known.translations,
+              mine: mine,
+            );
+    });
+  }
+
+  Future<void> _save(String translation, String message) async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
       await ref
           .read(dictionaryApiProvider)
-          .add(widget.word, t, widget.hint?.decoys ?? const []);
-      navigator.pop(true);
+          .add(widget.word, translation, _known?.decoys ?? const []);
+      navigator.pop(message);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
       if (mounted) setState(() => _busy = false);
@@ -379,7 +440,7 @@ class _TranslationSheetState extends ConsumerState<_TranslationSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final options = widget.hint?.translations ?? const <String>[];
+    final offer = _offer;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -394,47 +455,73 @@ class _TranslationSheetState extends ConsumerState<_TranslationSheet> {
           children: [
             Text(widget.word, style: theme.textTheme.headlineSmall),
             const SizedBox(height: 12),
-            if (options.isNotEmpty) ...[
-              Text(
-                l10n.dictionaryPickTranslation,
-                style: theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final o in options)
-                    ActionChip(
-                      label: Text(o),
-                      onPressed: _busy ? null : () => _save(o),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-            ],
             Semantics(
               container: true,
               identifier: 'dictionary.translation',
               child: TextField(
                 controller: _own,
-                autofocus: options.isEmpty,
+                autofocus: true,
                 enabled: !_busy,
                 textInputAction: TextInputAction.done,
-                onSubmitted: _save,
+                onSubmitted: (_) => _check(),
+                onChanged: (_) => setState(() => _offer = null),
                 decoration: InputDecoration(
-                  labelText: options.isEmpty
-                      ? l10n.dictionaryTypeTranslation
-                      : l10n.dictionaryOwnTranslation,
+                  labelText: l10n.dictionaryWriteYourself,
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
                     tooltip: l10n.save,
-                    icon: const Icon(LucideIcons.check),
-                    onPressed: _busy ? null : () => _save(_own.text),
+                    icon: _busy
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(LucideIcons.check),
+                    onPressed: _busy ? null : _check,
                   ),
                 ),
               ),
             ),
+            if (offer == null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Semantics(
+                  container: true,
+                  identifier: 'dictionary.hint',
+                  child: TextButton.icon(
+                    icon: const Icon(LucideIcons.lightbulb, size: 18),
+                    label: Text(l10n.dictionaryShowHint),
+                    onPressed: _busy ? null : _hint,
+                  ),
+                ),
+              )
+            else ...[
+              const SizedBox(height: 12),
+              Text(offer.title, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final o in offer.options)
+                    ActionChip(
+                      label: Text(o),
+                      onPressed: _busy
+                          ? null
+                          : () => _save(o, l10n.dictionaryAdded),
+                    ),
+                ],
+              ),
+              if (offer.mine case final mine?)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _save(mine, l10n.dictionaryAdded),
+                    child: Text(l10n.dictionaryKeepMine(mine)),
+                  ),
+                ),
+            ],
           ],
         ),
       ),
