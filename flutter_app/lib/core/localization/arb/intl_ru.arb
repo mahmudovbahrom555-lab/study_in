@@ -394,6 +394,9 @@
   "errGradeMaxTooLarge": "Максимальная оценка должна быть меньше 1000",
   "inviteCopyCode": "Скопировать код",
   "inviteCopyLink": "Скопировать ссылку",
+  "inviteSendTelegram": "Отправить в Telegram",
+  "inviteShareText": "Вступайте в группу «{group}» в MaMu Learn",
+  "@inviteShareText": {"placeholders": {"group": {"type": "String"}}},
   "groupVisibleInSearch": "Видна в поиске — ученики отправляют заявку",
   "groupHiddenFromSearch": "Закрытая — только по ссылке, коду или QR",
   "findTutorEmpty": "У {tutor} нет открытых групп или такого репетитора нет. Попросите у репетитора ссылку или код.",
@@ -735,8 +738,5 @@
   "sendToStudents": "Отправить ученикам",
   "onlineLessonSent": "{count, plural, one{Ссылка отправлена {count} ученику} other{Ссылка отправлена {count} ученикам}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "В группе пока нет учеников — отправлять некому.",
-  "inviteSendTelegram": "Отправить в Telegram",
-  "inviteShareText": "Вступайте в группу «{group}» в MaMu Learn",
-  "@inviteShareText": {"placeholders": {"group": {"type": "String"}}}
+  "onlineNoStudents": "В группе пока нет учеников — отправлять некому."
 }

@@ -380,6 +380,9 @@
   "errGradeMaxTooLarge": "Maksimal baho 1000 dan kichik bo‘lishi kerak",
   "inviteCopyCode": "Kodni nusxalash",
   "inviteCopyLink": "Havolani nusxalash",
+  "inviteSendTelegram": "Telegramga yuborish",
+  "inviteShareText": "MaMu Learn’da «{group}» guruhiga qo‘shiling",
+  "@inviteShareText": {"placeholders": {"group": {"type": "String"}}},
   "groupVisibleInSearch": "Qidiruvda ko‘rinadi — o‘quvchilar ariza yuboradi",
   "groupHiddenFromSearch": "Yopiq — faqat havola, kod yoki QR orqali",
   "findTutorEmpty": "{tutor} da ochiq guruhlar yo‘q yoki bunday repetitor yo‘q. Repetitordan havola yoki kod so‘rang.",
@@ -712,8 +715,5 @@
   "sendToStudents": "O‘quvchilarga yuborish",
   "onlineLessonSent": "Havola {count} ta o‘quvchiga yuborildi",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q.",
-  "inviteSendTelegram": "Telegramga yuborish",
-  "inviteShareText": "MaMu Learn’da «{group}» guruhiga qo‘shiling",
-  "@inviteShareText": {"placeholders": {"group": {"type": "String"}}}
+  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q."
 }
