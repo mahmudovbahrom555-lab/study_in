@@ -172,6 +172,13 @@ class _QuizBody extends ConsumerWidget {
         const Divider(height: 32),
         if (quiz.questions.isEmpty)
           Text(context.l10n.noQuestions)
+        // Ученику до «Начать тест» — только сколько вопросов: иначе их можно
+        // прочитать до таймера, а кружки вариантов выглядят как ответ.
+        else if (!isOwner)
+          Text(
+            context.l10n.questionsCount(quiz.questions.length),
+            style: theme.textTheme.titleMedium,
+          )
         else ...[
           Text(
             context.l10n.questionsHeader(quiz.questions.length),
