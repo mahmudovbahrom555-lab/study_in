@@ -77,7 +77,9 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
     super.dispose();
   }
 
-  Future<void> _run({required bool dryRun}) async {
+  /// [publish] — сразу и опубликовать: вопросы проверены в разборе, шаг
+  /// «Опубликовать» на странице теста не нужен.
+  Future<void> _run({required bool dryRun, bool publish = false}) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
     setState(() => _busy = true);
@@ -92,12 +94,21 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
       if (dryRun) {
         setState(() => _preview = res);
       } else {
+        if (publish) await repo.publishQuiz(widget.quizId);
         ref.invalidate(
           quizDetailProvider((groupId: widget.groupId, quizId: widget.quizId)),
         );
+        // Общий список заданий тоже показывает «Опубликован / Черновик».
+        if (publish) {
+          unawaited(ref.read(quizzesProvider(widget.groupId).notifier).load());
+        }
+        if (!mounted) return;
         Navigator.of(context).pop();
+        final saved = l10n.quizImportSaved(res.added);
         messenger.showSnackBar(
-          SnackBar(content: Text(l10n.quizImportSaved(res.added))),
+          SnackBar(
+            content: Text(publish ? '$saved. ${l10n.quizPublishedNow}' : saved),
+          ),
         );
       }
     } catch (e) {
@@ -124,6 +135,8 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
     setState(() => _preview = null);
     await _run(dryRun: true);
   }
+
+  bool _ready(QuizImport p) => !p.hasProblems && p.questions.isNotEmpty;
 
   String _problem(String code) {
     final l10n = context.l10n;
@@ -269,16 +282,32 @@ class _QuizImportSheetState extends ConsumerState<QuizImportSheet> {
                 l10n.quizImportFixFirst,
                 style: TextStyle(color: theme.colorScheme.error),
               ),
-            Semantics(
-              container: true,
-              identifier: 'import.save',
-              child: FilledButton(
-                onPressed:
-                    _busy || preview.hasProblems || preview.questions.isEmpty
-                    ? null
-                    : () => _run(dryRun: false),
-                child: Text(l10n.save),
-              ),
+            Row(
+              children: [
+                Semantics(
+                  container: true,
+                  identifier: 'import.save',
+                  child: OutlinedButton(
+                    onPressed: _busy || !_ready(preview)
+                        ? null
+                        : () => _run(dryRun: false),
+                    child: Text(l10n.save),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Semantics(
+                    container: true,
+                    identifier: 'import.savePublish',
+                    child: FilledButton(
+                      onPressed: _busy || !_ready(preview)
+                          ? null
+                          : () => _run(dryRun: false, publish: true),
+                      child: Text(l10n.quizSavePublish),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ],

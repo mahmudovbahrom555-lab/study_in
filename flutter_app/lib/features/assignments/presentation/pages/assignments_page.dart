@@ -200,7 +200,9 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
                   );
               if (quiz != null) {
                 unawaited(
-                  router.push(Routes.quiz(groupId, quiz.id, ai: withAi)),
+                  router.push(
+                    Routes.quiz(groupId, quiz.id, ai: withAi, paste: !withAi),
+                  ),
                 );
               }
             },

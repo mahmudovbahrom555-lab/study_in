@@ -21,8 +21,7 @@ appId: uz.mamulearn.app
 - hideKeyboard
 - tapOn:
     id: quiz.create
-- tapOn:
-    id: quiz.import
+# Окно вставки открывается само после «Создать».
 - tapOn:
     id: import.text
 - inputText: "1. 2 + 2 = ?"

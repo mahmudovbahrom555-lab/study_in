@@ -500,6 +500,8 @@
   "quizImportFound": "{count, plural, one{{count} question found} other{{count} questions found}}",
   "quizImportFixFirst": "Fix the marked questions in the text, then check again.",
   "quizImportSaved": "{count, plural, one{{count} question added} other{{count} questions added}}",
+  "quizSavePublish": "Save and publish",
+  "quizPublishedNow": "Published: students can see the test.",
   "quizProblemNoCorrect": "No correct answer is marked",
   "quizProblemManyCorrect": "More than one answer is marked as correct",
   "quizProblemFewOptions": "Fewer than two answer options",

@@ -13,9 +13,19 @@ abstract class Routes {
   static const groupSearch = '/group-search';
   static String groupFeed(String id) => '/groups/$id/feed';
 
-  /// [ai] — сразу открыть «Создать с ИИ» (тест только что создан для этого).
-  static String quiz(String groupId, String quizId, {bool ai = false}) =>
-      '/groups/$groupId/quizzes/$quizId${ai ? '?ai=1' : ''}';
+  /// Тест только что создан: [ai] — сразу «Создать с ИИ», [paste] — сразу
+  /// окно вставки вопросов (иначе тест открывается пустым).
+  static String quiz(
+    String groupId,
+    String quizId, {
+    bool ai = false,
+    bool paste = false,
+  }) =>
+      '/groups/$groupId/quizzes/$quizId${ai
+          ? '?ai=1'
+          : paste
+          ? '?paste=1'
+          : ''}';
   static String quizStats(String groupId, String quizId) =>
       '/groups/$groupId/quizzes/$quizId/stats';
   static String quizAttempt(String groupId, String quizId) =>
