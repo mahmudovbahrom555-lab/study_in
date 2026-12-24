@@ -69,7 +69,7 @@ class _ParentsPageState extends ConsumerState<ParentsPage> {
                   title: Text(context.l10n.linkByChildCode),
                   onTap: () {
                     Navigator.pop(ctx);
-                    _showLinkDialog(context);
+                    showLinkChildDialog(context, ref);
                   },
                 ),
               ],
@@ -119,77 +119,6 @@ class _ParentsPageState extends ConsumerState<ParentsPage> {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
     }
   }
-
-  void _showLinkDialog(BuildContext context) {
-    final ctrl = TextEditingController();
-    final l10n = context.l10n;
-    String? error;
-    var busy = false;
-
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          Future<void> submit() async {
-            final code = ctrl.text.trim();
-            if (code.isEmpty || busy) return;
-            setDialogState(() {
-              busy = true;
-              error = null;
-            });
-            final err = await ref
-                .read(childrenProvider.notifier)
-                .linkChildByCode(code);
-            if (!ctx.mounted) return;
-            if (err != null) {
-              setDialogState(() {
-                busy = false;
-                error = err;
-              });
-              return;
-            }
-            Navigator.pop(ctx);
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(l10n.childLinked)));
-          }
-
-          return AlertDialog(
-            title: Text(l10n.linkChild),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.childCodeHelp),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: ctrl,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(
-                    labelText: l10n.childCodeLabel,
-                    hintText: l10n.childCodeHint,
-                    errorText: error,
-                  ),
-                  onSubmitted: (_) => submit(),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: busy ? null : submit,
-                child: Text(l10n.linkAction),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
 }
 
 // ─── Child card ───────────────────────────────────────────────────────────────
@@ -212,25 +141,15 @@ class _ChildCard extends ConsumerWidget {
         title: Text(link.studentName.isEmpty ? '—' : link.studentName),
         // Главное без захода внутрь: урок, абонемент, пропуски, несданное.
         subtitle: ChildSummaryLines(studentId: link.studentId),
-        // Вход ребёнка и «отвязать» — в меню: красная кнопка рядом с
-        // остальными нажималась случайно (разбор 2026-12-10).
+        // «Отвязать» — в меню: красная кнопка рядом с остальными нажималась
+        // случайно (разбор 2026-12-10).
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             PopupMenuButton<String>(
               icon: const Icon(LucideIcons.ellipsisVertical),
-              onSelected: (v) => v == 'login'
-                  ? showChildLoginCode(context, ref, link.studentId)
-                  : _confirmUnlink(context, ref),
+              onSelected: (_) => _confirmUnlink(context, ref),
               itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'login',
-                  child: ListTile(
-                    leading: const Icon(LucideIcons.smartphone),
-                    title: Text(context.l10n.childDeviceSignIn),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                ),
                 PopupMenuItem(
                   value: 'unlink',
                   child: ListTile(
@@ -248,6 +167,19 @@ class _ChildCard extends ConsumerWidget {
           ],
         ),
         children: [
+          // Видимой кнопкой, не в «⋮»: на неё ссылается подсказка у ребёнка.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: TextButton.icon(
+                icon: const Icon(LucideIcons.smartphone, size: 18),
+                label: Text(context.l10n.childDeviceSignIn),
+                onPressed: () =>
+                    showChildLoginCode(context, ref, link.studentId),
+              ),
+            ),
+          ),
           _ChildGroupsSection(
             studentId: link.studentId,
             studentName: link.studentName,
@@ -493,4 +425,77 @@ Future<void> showChildLoginCode(
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
   }
+}
+
+/// «Привязать ребёнка» по его коду — со страницы «Дети» и со страницы записи
+/// в группу, когда детей ещё нет.
+void showLinkChildDialog(BuildContext context, WidgetRef ref) {
+  final ctrl = TextEditingController();
+  final l10n = context.l10n;
+  String? error;
+  var busy = false;
+
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialogState) {
+        Future<void> submit() async {
+          final code = ctrl.text.trim();
+          if (code.isEmpty || busy) return;
+          setDialogState(() {
+            busy = true;
+            error = null;
+          });
+          final err = await ref
+              .read(childrenProvider.notifier)
+              .linkChildByCode(code);
+          if (!ctx.mounted) return;
+          if (err != null) {
+            setDialogState(() {
+              busy = false;
+              error = err;
+            });
+            return;
+          }
+          Navigator.pop(ctx);
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.childLinked)));
+        }
+
+        return AlertDialog(
+          title: Text(l10n.linkChild),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.childCodeHelp),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  labelText: l10n.childCodeLabel,
+                  hintText: l10n.childCodeHint,
+                  errorText: error,
+                ),
+                onSubmitted: (_) => submit(),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: busy ? null : submit,
+              child: Text(l10n.linkAction),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

@@ -8,6 +8,7 @@ import '../../../../core/network/error_message.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/widgets/user_avatar.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../parents/presentation/pages/parents_page.dart';
 import '../../../parents/presentation/parent_code_card.dart';
 import '../../../parents/presentation/providers/parents_provider.dart';
 import '../../domain/entities/join_request.dart';
@@ -147,8 +148,20 @@ class _ParentEnrollState extends ConsumerState<_ParentEnroll> {
     if (state.isLoading && state.children.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
+    // Детей ещё нет — сразу привязать, а не объяснять путь по меню.
     if (state.children.isEmpty) {
-      return Text(context.l10n.enrollNoChildren, textAlign: TextAlign.center);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.l10n.enrollNoChildren, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            icon: const Icon(LucideIcons.link, size: 18),
+            label: Text(context.l10n.linkChild),
+            onPressed: () => showLinkChildDialog(context, ref),
+          ),
+        ],
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
