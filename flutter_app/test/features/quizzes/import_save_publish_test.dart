@@ -24,7 +24,7 @@ class _Repo implements QuizzesRepository {
     calls.add(dryRun ? 'check' : 'save');
     return QuizImport(
       added: dryRun ? 0 : 1,
-      questions: [
+      questions: const [
         ParsedQuestion(
           number: 1,
           body: '2 + 2 = ?',
@@ -32,7 +32,7 @@ class _Repo implements QuizzesRepository {
             (body: '3', isCorrect: false, blank: null, match: null),
             (body: '4', isCorrect: true, blank: null, match: null),
           ],
-          problems: const [],
+          problems: [],
         ),
       ],
     );
