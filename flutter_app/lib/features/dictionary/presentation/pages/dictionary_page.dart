@@ -41,6 +41,8 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
       isScrollControlled: true,
       builder: (_) => _TranslationSheet(word: word),
     );
+    // Иначе фокус вернётся в поле слова и клавиатура выскочит сама.
+    if (mounted) FocusScope.of(context).unfocus();
     if (message == null) return;
     _word.clear();
     ref.invalidate(myWordsProvider);
@@ -79,6 +81,7 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
       context: context,
       builder: (_) => _EditDialog(word: w),
     );
+    if (mounted) FocusScope.of(context).unfocus();
     if (changed ?? false) ref.invalidate(myWordsProvider);
   }
 
