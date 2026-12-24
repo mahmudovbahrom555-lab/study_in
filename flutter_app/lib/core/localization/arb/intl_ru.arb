@@ -632,6 +632,7 @@
   "backToCourse": "К курсу",
   "checkpointsTitle": "Вопросы в видео",
   "checkpointsHint": "Каждый вопрос начинается с минуты видео: «02:15 Вопрос?», ниже варианты, верный отмечен *. На этой минуте видео остановится — дальше только с верным ответом.",
+  "checkpointsFormat": "Формат вопросов",
   "checkpointsSaved": "Сохранено вопросов: {count}",
   "@checkpointsSaved": {"placeholders": {"count": {"type": "int"}}},
   "checkpointCount": "{count, plural, one{{count} вопрос} few{{count} вопроса} many{{count} вопросов} other{{count} вопроса}}",
@@ -735,6 +736,5 @@
   "sendToStudents": "Отправить ученикам",
   "onlineLessonSent": "{count, plural, one{Ссылка отправлена {count} ученику} other{Ссылка отправлена {count} ученикам}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "В группе пока нет учеников — отправлять некому.",
-  "checkpointsFormat": "Формат вопросов"
+  "onlineNoStudents": "В группе пока нет учеников — отправлять некому."
 }

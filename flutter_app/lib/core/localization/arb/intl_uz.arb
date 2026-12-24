@@ -609,6 +609,7 @@
   "backToCourse": "Kursga qaytish",
   "checkpointsTitle": "Videodagi savollar",
   "checkpointsHint": "Har bir savol video daqiqasi bilan boshlanadi: «02:15 Savol?», pastda variantlar, to‘g‘risi * bilan belgilanadi. Shu daqiqada video to‘xtaydi — davomi faqat to‘g‘ri javobdan keyin.",
+  "checkpointsFormat": "Savollar formati",
   "checkpointsSaved": "Saqlangan savollar: {count}",
   "@checkpointsSaved": {"placeholders": {"count": {"type": "int"}}},
   "checkpointCount": "{count} ta savol",
@@ -712,6 +713,5 @@
   "sendToStudents": "O‘quvchilarga yuborish",
   "onlineLessonSent": "Havola {count} ta o‘quvchiga yuborildi",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q.",
-  "checkpointsFormat": "Savollar formati"
+  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q."
 }

@@ -716,6 +716,7 @@
   "backToCourse": "Back to the course",
   "checkpointsTitle": "Questions in the video",
   "checkpointsHint": "Start each question with a minute of the video: “02:15 Question?”, options below, mark the right one with *. The video stops at that minute and goes on only after a right answer.",
+  "checkpointsFormat": "Question format",
   "checkpointsSaved": "Questions saved: {count}",
   "@checkpointsSaved": {"placeholders": {"count": {"type": "int"}}},
   "checkpointCount": "{count, plural, one{{count} question} other{{count} questions}}",
@@ -819,6 +820,5 @@
   "sendToStudents": "Send to students",
   "onlineLessonSent": "{count, plural, one{Link sent to {count} student} other{Link sent to {count} students}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "The group has no students yet — there is no one to send it to.",
-  "checkpointsFormat": "Question format"
+  "onlineNoStudents": "The group has no students yet — there is no one to send it to."
 }
