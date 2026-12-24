@@ -31,7 +31,6 @@ appId: uz.mamulearn.app
 - extendedWaitUntil:
     visible: ".*книга.*"
     timeout: 10000
-- hideKeyboard
 - tapOn:
     id: dictionary.check
 - tapOn: "apple"
