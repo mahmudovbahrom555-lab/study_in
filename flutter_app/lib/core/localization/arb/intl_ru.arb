@@ -693,8 +693,6 @@
   "dictionaryNewWord": "Новое английское слово",
   "dictionaryAdd": "Добавить",
   "dictionaryPickTranslation": "Нажмите на нужный перевод",
-  "dictionaryOwnTranslation": "Или напишите свой",
-  "dictionaryTypeTranslation": "Напишите перевод",
   "dictionaryExists": "Это слово уже есть в словаре",
   "dictionaryEmpty": "Пишите сюда новые слова — с урока, из книги, из песни. Перевод подставится сам.",
   "dictionarySummary": "Слов: {words} · выучено: {learned}",
@@ -720,5 +718,15 @@
   "privacyUpdateAccept": "Принимаю",
   "dictionaryWordLabel": "Слово",
   "dictionaryTranslationLabel": "Перевод",
-  "dictionaryEditResets": "Если изменить слово или перевод, процент начнётся с нуля."
+  "dictionaryEditResets": "Если изменить слово или перевод, процент начнётся с нуля.",
+  "dictionaryWriteYourself": "Напишите перевод сами",
+  "dictionaryShowHint": "Не знаю — подсказать",
+  "dictionaryRight": "Верно!",
+  "dictionaryRightAlso": "Верно! Ещё значения: {others}",
+  "@dictionaryRightAlso": {"placeholders": {"others": {"type": "String"}}},
+  "dictionaryDidYouMean": "Возможно, вы имели в виду:",
+  "dictionaryUsually": "Обычно переводят:",
+  "dictionaryKeepMine": "Оставить моё: «{mine}»",
+  "@dictionaryKeepMine": {"placeholders": {"mine": {"type": "String"}}},
+  "dictionaryAdded": "Слово добавлено"
 }
