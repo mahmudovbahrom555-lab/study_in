@@ -1,0 +1,43 @@
+# Мой словарь: ученик добавляет два слова (на стенде ИИ выключен — перевод
+# пишет сам), проверяет себя парами, оба с первого раза.
+appId: uz.mamulearn.app
+---
+- runFlow:
+    file: common/login.yaml
+    env:
+      PHONE: ${STUDENT_PHONE}
+- tapOn: "Словарь"
+- tapOn:
+    id: dictionary.word
+- inputText: "apple"
+- tapOn:
+    id: dictionary.add
+- tapOn:
+    id: dictionary.translation
+- inputText: "яблоко"
+- tapOn: "Сохранить"
+- extendedWaitUntil:
+    visible: "яблоко"
+    timeout: 10000
+- tapOn:
+    id: dictionary.word
+- inputText: "book"
+- tapOn:
+    id: dictionary.add
+- tapOn:
+    id: dictionary.translation
+- inputText: "книга"
+- tapOn: "Сохранить"
+- extendedWaitUntil:
+    visible: "книга"
+    timeout: 10000
+- hideKeyboard
+- tapOn:
+    id: dictionary.check
+- tapOn: "apple"
+- tapOn: "яблоко"
+- tapOn: "book"
+- tapOn: "книга"
+- extendedWaitUntil:
+    visible: "С первого раза: 2 из 2"
+    timeout: 10000
