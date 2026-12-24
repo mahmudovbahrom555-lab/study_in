@@ -2,8 +2,10 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -128,4 +130,37 @@ func (r *DictionaryRepository) Weeks(ctx context.Context, studentIDs []uuid.UUID
 		return nil, fmt.Errorf("DictionaryRepository.Weeks: %w", err)
 	}
 	return out, nil
+}
+
+func (r *DictionaryRepository) CachedLookup(ctx context.Context, word, lang string) (*dictionary.Lookup, error) {
+	var row struct {
+		Translations string `db:"translations"`
+		Decoys       string `db:"decoys"`
+	}
+	err := r.db.GetContext(ctx, &row, `
+		SELECT translations, decoys FROM word_translations WHERE word = $1 AND lang = $2`, word, lang)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("DictionaryRepository.CachedLookup: %w", err)
+	}
+	lines := func(s string) []string {
+		if s == "" {
+			return []string{}
+		}
+		return strings.Split(s, "\n")
+	}
+	return &dictionary.Lookup{Translations: lines(row.Translations), Decoys: lines(row.Decoys)}, nil
+}
+
+// SaveLookup — первый перевод слова остаётся: его могли уже проверить.
+func (r *DictionaryRepository) SaveLookup(ctx context.Context, word, lang string, l *dictionary.Lookup) error {
+	if _, err := r.db.ExecContext(ctx, `
+		INSERT INTO word_translations (word, lang, translations, decoys)
+		VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+		word, lang, strings.Join(l.Translations, "\n"), strings.Join(l.Decoys, "\n")); err != nil {
+		return fmt.Errorf("DictionaryRepository.SaveLookup: %w", err)
+	}
+	return nil
 }

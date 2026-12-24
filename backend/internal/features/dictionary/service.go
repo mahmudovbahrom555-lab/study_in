@@ -26,6 +26,9 @@ type Repository interface {
 	Summaries(ctx context.Context, studentIDs []uuid.UUID, since time.Time) (map[uuid.UUID]Summary, error)
 	// Weeks — сколько слов группа добавила и выучила по неделям с from.
 	Weeks(ctx context.Context, studentIDs []uuid.UUID, from time.Time) ([]Week, error)
+	// CachedLookup — перевод из общей базы (nil — слова там нет).
+	CachedLookup(ctx context.Context, word, lang string) (*Lookup, error)
+	SaveLookup(ctx context.Context, word, lang string, l *Lookup) error
 }
 
 // GroupChecker — группы: чья, кто в ней.
@@ -135,13 +138,25 @@ func (s *Service) Lookup(ctx context.Context, studentID uuid.UUID, role domain.R
 	if word == "" || len([]rune(word)) > 100 {
 		return nil, errWord
 	}
-	if s.tr == nil {
-		return nil, domain.ErrForbidden
-	}
 	if lang != "uz" {
 		lang = "ru"
 	}
-	return s.tr.Lookup(ctx, studentID, role, word, lang)
+	// Общая база: слово уже переводили — сразу и без ИИ (и без лимита).
+	key := strings.ToLower(strings.Join(strings.Fields(word), " "))
+	if l, err := s.repo.CachedLookup(ctx, key, lang); err != nil || l != nil {
+		return l, err
+	}
+	if s.tr == nil {
+		return nil, domain.ErrForbidden
+	}
+	l, err := s.tr.Lookup(ctx, studentID, role, word, lang)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.repo.SaveLookup(ctx, key, lang, l); err != nil {
+		return nil, err
+	}
+	return l, nil
 }
 
 // clean — непустые строки без переносов, без повторов и без самого перевода.

@@ -12,7 +12,23 @@ import (
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
 )
 
-type fakeRepo struct{ words []*domain.StudentWord }
+type fakeRepo struct {
+	words []*domain.StudentWord
+	cache map[string]*Lookup
+}
+
+func (f *fakeRepo) CachedLookup(_ context.Context, word, lang string) (*Lookup, error) {
+	return f.cache[word+"|"+lang], nil
+}
+func (f *fakeRepo) SaveLookup(_ context.Context, word, lang string, l *Lookup) error {
+	if f.cache == nil {
+		f.cache = map[string]*Lookup{}
+	}
+	if f.cache[word+"|"+lang] == nil {
+		f.cache[word+"|"+lang] = l
+	}
+	return nil
+}
 
 func (f *fakeRepo) Add(_ context.Context, w *domain.StudentWord) error {
 	for _, o := range f.words {
@@ -238,5 +254,44 @@ func TestReport_OnlyTheGroupTutor(t *testing.T) {
 	}
 	if _, err := e.svc.StudentWords(context.Background(), uuid.New(), teacher, uuid.New()); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("a student outside the group: %v", err)
+	}
+}
+
+type fakeTranslator struct {
+	calls int
+	err   error
+}
+
+func (f *fakeTranslator) Lookup(_ context.Context, _ uuid.UUID, _ domain.Role, word, lang string) (*Lookup, error) {
+	f.calls++
+	if f.err != nil {
+		return nil, f.err
+	}
+	return &Lookup{Translations: []string{"достигать"}, Decoys: []string{"получать"}}, nil
+}
+
+func TestLookup_SharedBaseAsksAIOncePerWord(t *testing.T) {
+	e := newEnv()
+	tr := &fakeTranslator{}
+	e.svc.WithTranslator(tr)
+	ctx := context.Background()
+	if _, err := e.svc.Lookup(ctx, e.student, domain.RoleStudent, "achieve", "ru"); err != nil {
+		t.Fatal(err)
+	}
+	// Другой ученик, другое написание — из базы, без ИИ.
+	l, err := e.svc.Lookup(ctx, uuid.New(), domain.RoleStudent, "  Achieve ", "ru")
+	if err != nil || tr.calls != 1 || l.Translations[0] != "достигать" {
+		t.Fatalf("calls %d, %+v, %v", tr.calls, l, err)
+	}
+	// Другой язык — отдельный перевод.
+	if _, err := e.svc.Lookup(ctx, e.student, domain.RoleStudent, "achieve", "uz"); err != nil || tr.calls != 2 {
+		t.Fatalf("uz: calls %d, %v", tr.calls, err)
+	}
+	// Ошибка ИИ не попадает в базу.
+	bad := &fakeTranslator{err: errors.New("down")}
+	e.svc.WithTranslator(bad)
+	_, _ = e.svc.Lookup(ctx, e.student, domain.RoleStudent, "run", "ru")
+	if _, ok := e.repo.cache["run|ru"]; ok {
+		t.Error("a failed lookup was cached")
 	}
 }
