@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/router/routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/groups_provider.dart';
+import '../../../home/presentation/widgets/student_todo.dart';
 import '../widgets/group_card.dart';
 import '../widgets/group_form_sheet.dart';
 import '../widgets/join_group_sheet.dart';
@@ -69,6 +70,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
           : Column(
               children: [
                 const PendingRequestsBanner(),
+                const StudentTodoCard(),
                 Expanded(child: _buildBody(state, isTeacher)),
               ],
             ),

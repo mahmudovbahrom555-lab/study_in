@@ -712,5 +712,8 @@
   "sendToStudents": "O‘quvchilarga yuborish",
   "onlineLessonSent": "Havola {count} ta o‘quvchiga yuborildi",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q."
+  "onlineNoStudents": "Guruhda hali o‘quvchilar yo‘q — yuboradigan odam yo‘q.",
+  "todoTitle": "Bajarish kerak",
+  "todoMore": "Guruhlarda yana {n} ta",
+  "@todoMore": {"placeholders": {"n": {"type": "int"}}}
 }

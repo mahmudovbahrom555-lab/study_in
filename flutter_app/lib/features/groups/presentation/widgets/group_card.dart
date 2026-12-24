@@ -39,38 +39,43 @@ class GroupCard extends StatelessWidget {
       if (group.subject != null) group.subject!,
       if (next != null) l10n.nextLessonAt(_when(l10n, next)),
     ];
-    return Card(
-      child: ListTile(
-        onTap: onTap,
-        title: Text(group.name, style: theme.textTheme.titleMedium),
-        subtitle: lines.isEmpty && todo.isEmpty
-            ? null
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final l in lines) Text(l),
-                  if (todo.isNotEmpty)
-                    Text(
-                      todo.join(' · '),
-                      style: TextStyle(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w600,
+    // id для сквозных тестов: название группы есть и в «Нужно сделать».
+    return Semantics(
+      container: true,
+      identifier: 'group.card',
+      child: Card(
+        child: ListTile(
+          onTap: onTap,
+          title: Text(group.name, style: theme.textTheme.titleMedium),
+          subtitle: lines.isEmpty && todo.isEmpty
+              ? null
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final l in lines) Text(l),
+                    if (todo.isNotEmpty)
+                      Text(
+                        todo.join(' · '),
+                        style: TextStyle(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                ],
-              ),
-        trailing: group.isArchived
-            ? Chip(
-                label: Text(l10n.archivedChip),
-                visualDensity: VisualDensity.compact,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              )
-            : null,
-        leading: CircleAvatar(
-          backgroundColor: theme.colorScheme.primaryContainer,
-          child: Text(
-            group.name.substring(0, 1).toUpperCase(),
-            style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
+                  ],
+                ),
+          trailing: group.isArchived
+              ? Chip(
+                  label: Text(l10n.archivedChip),
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                )
+              : null,
+          leading: CircleAvatar(
+            backgroundColor: theme.colorScheme.primaryContainer,
+            child: Text(
+              group.name.substring(0, 1).toUpperCase(),
+              style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
+            ),
           ),
         ),
       ),

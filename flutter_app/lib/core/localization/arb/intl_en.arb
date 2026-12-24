@@ -819,5 +819,8 @@
   "sendToStudents": "Send to students",
   "onlineLessonSent": "{count, plural, one{Link sent to {count} student} other{Link sent to {count} students}}",
   "@onlineLessonSent": {"placeholders": {"count": {"type": "int"}}},
-  "onlineNoStudents": "The group has no students yet — there is no one to send it to."
+  "onlineNoStudents": "The group has no students yet — there is no one to send it to.",
+  "todoTitle": "To do",
+  "todoMore": "And {n} more in your groups",
+  "@todoMore": {"placeholders": {"n": {"type": "int"}}}
 }
