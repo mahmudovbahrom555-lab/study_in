@@ -3,6 +3,7 @@ package notifications
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -93,7 +94,14 @@ func (h *Handler) registerDevice(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) unregisterDevice(w http.ResponseWriter, r *http.Request) {
-	token := chi.URLParam(r, "token")
+	// В токене FCM есть «:» — приложение шлёт его закодированным (%3A), а chi
+	// отдаёт параметр как есть: без раскодирования токен не находился и после
+	// выхода push продолжали приходить.
+	token, err := url.PathUnescape(chi.URLParam(r, "token"))
+	if err != nil {
+		response.Error(w, errBadDevice)
+		return
+	}
 	if err := h.svc.UnregisterDevice(r.Context(), apimw.UserIDFromCtx(r.Context()), token); err != nil {
 		response.Error(w, err)
 		return
