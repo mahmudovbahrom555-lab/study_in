@@ -547,6 +547,7 @@
   "quizMyAttempts": "Your attempts: {used} of {max}",
   "@quizMyAttempts": {"placeholders": {"used": {"type": "int"}, "max": {"type": "int"}}},
   "quizAttemptUnfinished": "Not finished",
+  "quizContinue": "Continue the quiz",
   "quizTryAgain": "Try again ({left} left)",
   "@quizTryAgain": {"placeholders": {"left": {"type": "int"}}},
   "quizNoAttemptsLeft": "No attempts left. Your best result goes to the gradebook.",

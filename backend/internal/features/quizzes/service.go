@@ -427,11 +427,18 @@ func (s *Service) StartAttempt(ctx context.Context, quizID, studentID uuid.UUID)
 		return nil, domain.ErrForbidden
 	}
 
-	count, err := s.repo.CountAttempts(ctx, quizID, studentID)
+	attempts, err := s.repo.ListAttempts(ctx, quizID, &studentID)
 	if err != nil {
-		return nil, fmt.Errorf("quizzes.StartAttempt count: %w", err)
+		return nil, fmt.Errorf("quizzes.StartAttempt attempts: %w", err)
 	}
-	if int16(count) >= q.MaxAttempts {
+	// Начатая и не сданная попытка продолжается: закрыл приложение или
+	// пропала сеть — вернулся к тому же тесту. Время идёт от её начала.
+	for _, a := range attempts {
+		if a.FinishedAt == nil {
+			return a, nil
+		}
+	}
+	if int16(len(attempts)) >= q.MaxAttempts {
 		return nil, domain.ErrConflict // attempts exhausted
 	}
 

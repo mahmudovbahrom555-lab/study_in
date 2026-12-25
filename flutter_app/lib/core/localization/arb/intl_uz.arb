@@ -470,6 +470,7 @@
   "errAiEmptyDraft": "AI test tuza olmadi. Mavzuni aniqlashtiring yoki o‘quv matnini qo‘ying.",
   "errAiDisabled": "AI bilan test yaratish hozircha mavjud emas.",
   "quizMyAttempts": "Urinishlaringiz: {max} tadan {used} tasi",
+  "quizContinue": "Testni davom ettirish",
   "quizAttemptUnfinished": "Tugallanmagan",
   "quizTryAgain": "Qayta topshirish (qoldi: {left})",
   "quizNoAttemptsLeft": "Urinishlar tugadi. Jurnalga eng yaxshi natija yoziladi.",
