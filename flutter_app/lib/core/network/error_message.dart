@@ -53,6 +53,10 @@ String? _byCode(AppLocalizations l10n, String? code) => switch (code) {
   'GRADE_ABOVE_MAX' => l10n.errGradeAboveMax,
   'GRADE_MAX_TOO_LARGE' => l10n.errGradeMaxTooLarge,
   'ACCOUNT_BLOCKED' => l10n.errAccountBlocked,
+  // Код из SMS/Telegram при входе и код ребёнка для привязки родителя.
+  'INVALID_CODE' => l10n.errSmsCodeWrong,
+  'CODE_EXPIRED' => l10n.errSmsCodeExpired,
+  'CODE_INVALID' => l10n.errLinkCodeInvalid,
   'BAD_ONLINE_URL' => l10n.onlineUrlInvalid,
   'YOUTUBE_LINK' => l10n.errYoutubeLink,
   'NOT_A_CHILD' => l10n.errNotAChild,
