@@ -35,6 +35,29 @@ class GroupDetailPage extends ConsumerStatefulWidget {
 }
 
 class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
+  /// Список групп проверен после открытия: группы в нём нет — удалили из
+  /// неё или её больше нет, а не «ещё грузится».
+  bool _checked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // По уведомлению или ссылке — группы может не быть в загруженном списке
+    // (вступил с другого устройства, удалили из группы): был вечный индикатор.
+    final known = ref
+        .read(groupsProvider)
+        .groups
+        .any((g) => g.id == widget.groupId);
+    if (known) {
+      _checked = true;
+    } else {
+      Future.microtask(() async {
+        await ref.read(groupsProvider.notifier).load();
+        if (mounted) setState(() => _checked = true);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final groupsState = ref.watch(groupsProvider);
@@ -48,7 +71,17 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
     if (group == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
+        body: Center(
+          child: _checked && !groupsState.isLoading
+              ? Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    groupsState.error ?? context.l10n.errNotFound,
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              : const CircularProgressIndicator(),
+        ),
       );
     }
 
