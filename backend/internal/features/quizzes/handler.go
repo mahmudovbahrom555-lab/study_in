@@ -12,6 +12,7 @@ import (
 
 	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/domain"
 	apimw "github.com/mahmudovbahrom555-lab/study_in/backend/internal/middleware"
+	"github.com/mahmudovbahrom555-lab/study_in/backend/internal/pkg/response"
 )
 
 type Handler struct {
@@ -334,6 +335,13 @@ func writeValidationError(w http.ResponseWriter, err error) {
 }
 
 func writeServiceError(w http.ResponseWriter, err error) {
+	// Ошибка с точным кодом (QUIZ_EMPTY, TIME_UP…) — как есть: иначе приложение
+	// получало 500 или общую ошибку вместо причины (найдено 2026-12-25).
+	var de *domain.Error
+	if errors.As(err, &de) && de.Code != "" {
+		response.Error(w, err)
+		return
+	}
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
 		writeError(w, http.StatusNotFound, "NOT_FOUND", "not found")
