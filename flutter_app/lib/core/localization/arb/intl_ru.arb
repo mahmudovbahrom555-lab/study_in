@@ -730,7 +730,7 @@
   "@dictionaryReportRow": {"placeholders": {"words": {"type": "int"}, "added": {"type": "int"}, "checked": {"type": "int"}}},
   "dictionaryByWeek": "По неделям: добавлено и выучено",
   "privacyUpdateTitle": "Мы обновили политику конфиденциальности",
-  "privacyUpdateWhat": "Новое: в «Моём словаре» английское слово, которое добавляет ученик, отправляется ИИ (OpenAI) для перевода — без имени и других данных.",
+  "privacyUpdateWhat": "Новое: push-уведомления на Android через Google Firebase — только если вы их разрешили. В push только вид события («Работа проверена»), без оценок и имён.",
   "privacyUpdateRead": "Читать полностью",
   "privacyUpdateAccept": "Принимаю",
   "dictionaryWordLabel": "Слово",

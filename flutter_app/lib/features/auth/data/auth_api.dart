@@ -175,11 +175,4 @@ class AuthApi {
 
   /// Безвозвратно удаляет аккаунт со всеми данными.
   Future<void> deleteMe() => _dio.delete<void>('/me');
-
-  Future<void> addDeviceToken(String token, String platform) async {
-    await _dio.post<void>(
-      '/me/device-token',
-      data: {'token': token, 'platform': platform},
-    );
-  }
 }

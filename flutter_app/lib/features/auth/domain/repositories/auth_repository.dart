@@ -51,6 +51,4 @@ abstract class AuthRepository {
 
   /// Удаляет аккаунт со всеми данными и стирает вход на устройстве.
   Future<void> deleteAccount();
-
-  Future<void> addDeviceToken(String token, String platform);
 }

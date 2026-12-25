@@ -82,6 +82,14 @@ func (r *NotificationRepository) DeleteDeviceToken(ctx context.Context, token st
 	return nil
 }
 
+func (r *NotificationRepository) DeleteUserDeviceToken(ctx context.Context, userID uuid.UUID, token string) error {
+	q := `DELETE FROM device_tokens WHERE user_id = $1 AND token = $2`
+	if _, err := r.db.ExecContext(ctx, q, userID, token); err != nil {
+		return fmt.Errorf("postgres DeleteUserDeviceToken: %w", err)
+	}
+	return nil
+}
+
 func (r *NotificationRepository) ListDeviceTokens(ctx context.Context, userID uuid.UUID) ([]string, error) {
 	var tokens []string
 	q := `SELECT token FROM device_tokens WHERE user_id = $1`

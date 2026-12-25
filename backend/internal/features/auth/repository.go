@@ -42,7 +42,6 @@ type Repository interface {
 	RevokeRefreshToken(ctx context.Context, tokenHash string) error
 
 	// Device tokens
-	UpsertDeviceToken(ctx context.Context, userID uuid.UUID, token, platform string) error
 }
 
 // GoogleIdentity — проверенные данные из Google ID-токена.

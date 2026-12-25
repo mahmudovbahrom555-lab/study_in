@@ -100,6 +100,32 @@ func StatusWord(status, lang string) string {
 }
 
 // render подставляет параметры {name}; неизвестный язык — русский.
+// pushGeneric — текст push, где подробностей быть не должно.
+var pushGeneric = map[string]text{
+	"ru": {"MaMu Learn", "Новое уведомление — откройте MaMu."},
+	"uz": {"MaMu Learn", "Yangi bildirishnoma — MaMuʼni oching."},
+	"en": {"MaMu Learn", "New notification — open MaMu."},
+}
+
+// pushText — что видно в push: только вид события («Работа проверена»,
+// «Новая заявка в группу»), без оценок, имён и названий. Push проходит через
+// Google и виден на заблокированном экране; подробности — в приложении и
+// Telegram. Заголовок с именем ученика заменяется общим.
+func pushText(kind Kind, lang string) (string, string) {
+	g, ok := pushGeneric[lang]
+	if !ok {
+		g = pushGeneric["ru"]
+	}
+	t, ok := messages[kind][lang]
+	if !ok {
+		t, ok = messages[kind]["ru"]
+	}
+	if !ok || strings.Contains(t.title, "{") {
+		return g.title, g.body
+	}
+	return t.title, g.body
+}
+
 func render(kind Kind, lang string, p map[string]string) (string, string, bool) {
 	byLang, ok := messages[kind]
 	if !ok {

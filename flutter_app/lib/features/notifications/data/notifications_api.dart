@@ -19,4 +19,14 @@ class NotificationsApi {
       _dio.post<void>('/notifications/$id/read');
 
   Future<void> markAllRead() => _dio.post<void>('/notifications/read-all');
+
+  /// Телефон получает push этого пользователя.
+  Future<void> registerDevice(String token) => _dio.post<void>(
+    '/devices',
+    data: {'token': token, 'platform': 'android'},
+  );
+
+  /// Выход из аккаунта: push этого пользователя на телефон больше не приходят.
+  Future<void> unregisterDevice(String token) =>
+      _dio.delete<void>('/devices/${Uri.encodeComponent(token)}');
 }

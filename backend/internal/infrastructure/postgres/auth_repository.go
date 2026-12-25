@@ -168,20 +168,6 @@ func (r *AuthRepository) RevokeRefreshToken(ctx context.Context, tokenHash strin
 	return nil
 }
 
-// --- Device tokens ---
-
-func (r *AuthRepository) UpsertDeviceToken(ctx context.Context, userID uuid.UUID, token, platform string) error {
-	_, err := r.db.ExecContext(ctx, `
-		INSERT INTO device_tokens (id, user_id, token, platform, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, NOW(), NOW())
-		ON CONFLICT (token) DO UPDATE SET user_id = $2, platform = $4, updated_at = NOW()`,
-		uuid.New(), userID, token, platform)
-	if err != nil {
-		return fmt.Errorf("upsert device token: %w", err)
-	}
-	return nil
-}
-
 func (r *AuthRepository) CreateChild(ctx context.Context, child *domain.User, parentID uuid.UUID) error {
 	tx, err := r.db.BeginTxx(ctx, nil)
 	if err != nil {

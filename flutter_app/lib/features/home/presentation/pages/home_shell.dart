@@ -1,3 +1,4 @@
+import '../../../../core/push/push_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -84,8 +85,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   void initState() {
     super.initState();
     Future.microtask(() => ref.read(notificationsProvider.notifier).load());
-    Future.microtask(() {
-      if (mounted) askPrivacyUpdate(context, ref);
+    Future.microtask(() async {
+      if (mounted) await askPrivacyUpdate(context, ref);
+      // Разрешение на push — после окна о политике, не поверх него.
+      if (mounted) await ref.read(pushServiceProvider).start();
     });
     final birthYear = ref.read(birthYearProvider);
     if (birthYear != null && isChildBirthYear(birthYear)) {

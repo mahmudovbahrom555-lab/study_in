@@ -21,7 +21,8 @@ type Repository interface {
 
 	// Device tokens
 	UpsertDeviceToken(ctx context.Context, userID uuid.UUID, token, platform string) error
-	DeleteDeviceToken(ctx context.Context, token string) error
+	// DeleteUserDeviceToken — только свой токен: чужой по одному значению не удалить.
+	DeleteUserDeviceToken(ctx context.Context, userID uuid.UUID, token string) error
 	ListDeviceTokens(ctx context.Context, userID uuid.UUID) ([]string, error)
 }
 

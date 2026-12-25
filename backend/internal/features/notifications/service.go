@@ -14,6 +14,8 @@ import (
 
 const timeFormat = "2006-01-02T15:04:05Z07:00"
 
+var errBadDevice = domain.NewError("INVALID_REQUEST", "token and platform (android or ios) are required", domain.ErrValidation)
+
 // Service handles in-app notifications and push delivery.
 type Service struct {
 	repo     Repository
@@ -41,15 +43,19 @@ func NewService(repo Repository, enqueue TaskEnqueuer) *Service {
 
 // RegisterDevice saves or updates a device FCM token for the user.
 func (s *Service) RegisterDevice(ctx context.Context, userID uuid.UUID, token, platform string) error {
+	if token == "" || (platform != "android" && platform != "ios") {
+		return errBadDevice
+	}
 	if err := s.repo.UpsertDeviceToken(ctx, userID, token, platform); err != nil {
 		return fmt.Errorf("register device: %w", err)
 	}
 	return nil
 }
 
-// UnregisterDevice removes a device token (e.g. on logout).
-func (s *Service) UnregisterDevice(ctx context.Context, token string) error {
-	if err := s.repo.DeleteDeviceToken(ctx, token); err != nil {
+// UnregisterDevice — выход из аккаунта: телефон больше не получает push
+// этого пользователя (важно для общего семейного телефона).
+func (s *Service) UnregisterDevice(ctx context.Context, userID uuid.UUID, token string) error {
+	if err := s.repo.DeleteUserDeviceToken(ctx, userID, token); err != nil {
 		return fmt.Errorf("unregister device: %w", err)
 	}
 	return nil
@@ -57,13 +63,20 @@ func (s *Service) UnregisterDevice(ctx context.Context, token string) error {
 
 // Send creates an in-app notification and enqueues a push to all user devices.
 func (s *Service) Send(ctx context.Context, userID uuid.UUID, title, body string, data any) error {
-	return s.send(ctx, userID, title, body, data, data)
+	// Текст пишет вызывающий — в push только общий, без подробностей.
+	g := pushGeneric["ru"]
+	if lang, _, err := s.repo.Contact(ctx, userID); err == nil {
+		if t, ok := pushGeneric[string(lang)]; ok {
+			g = t
+		}
+	}
+	return s.send(ctx, userID, title, body, data, data, g)
 }
 
 // send: stored — что сохраняется в базе (у Notify там ещё вид события и его
 // данные, чтобы при показе собрать текст на текущем языке); push — что уходит
 // в push: только ссылки для перехода.
-func (s *Service) send(ctx context.Context, userID uuid.UUID, title, body string, stored, push any) error {
+func (s *Service) send(ctx context.Context, userID uuid.UUID, title, body string, stored, push any, pushed text) error {
 	n := &domain.Notification{
 		UserID: userID,
 		Title:  title,
@@ -82,7 +95,7 @@ func (s *Service) send(ctx context.Context, userID uuid.UUID, title, body string
 		return fmt.Errorf("list device tokens: %w", err)
 	}
 	for _, tok := range tokens {
-		_ = s.enqueue.EnqueuePush(ctx, tok, title, body, push)
+		_ = s.enqueue.EnqueuePush(ctx, tok, pushed.title, pushed.body, push)
 	}
 	s.toTelegram(ctx, userID, title, body)
 	return nil
@@ -112,7 +125,8 @@ func (s *Service) Notify(ctx context.Context, userID uuid.UUID, kind string, par
 	for k, v := range data {
 		stored[k] = v
 	}
-	return s.send(ctx, userID, title, body, stored, data)
+	pt, pb := pushText(Kind(kind), string(lang))
+	return s.send(ctx, userID, title, body, stored, data, text{pt, pb})
 }
 
 // paramsKey — данные события в data уведомления: по ним при показе текст

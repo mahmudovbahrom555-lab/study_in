@@ -106,9 +106,10 @@ func run() error {
 
 	// FCM pusher (optional)
 	var pusher queue.Pusher
-	fcmPusher, err := fcm.New(cfg.FCM.CredentialsPath, cfg.FCM.ProjectID, log)
+	fcmPusher, err := fcm.New(cfg.FCM.CredentialsPath, cfg.FCM.ProjectID,
+		postgres.NewNotificationRepository(db).DeleteDeviceToken, log)
 	if err != nil {
-		log.Warn("FCM not configured, push notifications disabled")
+		log.Warn("push notifications disabled", slog.Any("reason", err))
 	} else {
 		pusher = fcmPusher
 	}

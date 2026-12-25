@@ -3,6 +3,7 @@ package notifications
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -81,8 +82,8 @@ func (h *Handler) registerDevice(w http.ResponseWriter, r *http.Request) {
 		Token    string `json:"token"`
 		Platform string `json:"platform"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Token == "" {
-		response.Error(w, domain.NewError("INVALID_REQUEST", "token is required", domain.ErrValidation))
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.Error(w, errBadDevice)
 		return
 	}
 	if err := h.svc.RegisterDevice(r.Context(), userID, req.Token, req.Platform); err != nil {
@@ -93,8 +94,15 @@ func (h *Handler) registerDevice(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) unregisterDevice(w http.ResponseWriter, r *http.Request) {
-	token := chi.URLParam(r, "token")
-	if err := h.svc.UnregisterDevice(r.Context(), token); err != nil {
+	// В токене FCM есть «:» — приложение шлёт его закодированным (%3A), а chi
+	// отдаёт параметр как есть: без раскодирования токен не находился и после
+	// выхода push продолжали приходить.
+	token, err := url.PathUnescape(chi.URLParam(r, "token"))
+	if err != nil {
+		response.Error(w, errBadDevice)
+		return
+	}
+	if err := h.svc.UnregisterDevice(r.Context(), apimw.UserIDFromCtx(r.Context()), token); err != nil {
 		response.Error(w, err)
 		return
 	}
