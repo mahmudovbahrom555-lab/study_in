@@ -32,6 +32,16 @@ jobs:
           cache: true
       - run: flutter pub get
 
+      # Push (Firebase): google-services.json — из секрета, в публичном
+      # репозитории его нет. Без секрета сборка идёт без push.
+      - name: Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          fi
+
       - name: Build web
         run: flutter build web --dart-define=API_URL=${{ inputs.api_url }} --dart-define=ENV=production --dart-define=GOOGLE_CLIENT_ID=${{ inputs.google_client_id }}
       - uses: actions/upload-artifact@v4
