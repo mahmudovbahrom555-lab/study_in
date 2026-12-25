@@ -684,6 +684,7 @@
   "dictionaryNewWord": "Yangi inglizcha so‘z",
   "dictionaryAdd": "Qo‘shish",
   "dictionaryPickTranslation": "Kerakli tarjimani bosing",
+  "errNoTranslation": "Tarjima topilmadi — o‘zingiz yozing",
   "dictionaryExists": "Bu so‘z lug‘atda bor",
   "dictionaryEmpty": "Bu yerga yangi so‘zlarni yozing — darsdan, kitobdan, qo‘shiqdan. Tarjimasi o‘zi chiqadi.",
   "dictionarySummary": "So‘zlar: {words} · yodlangan: {learned}",

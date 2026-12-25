@@ -9,7 +9,9 @@ import 'package:mamu_learn/features/dictionary/presentation/dictionary_providers
 import 'package:mamu_learn/features/dictionary/presentation/pages/dictionary_page.dart';
 
 class _FakeApi extends DictionaryApi {
-  _FakeApi() : super(Dio());
+  _FakeApi({this.found = true}) : super(Dio());
+
+  final bool found;
 
   final saved = <String>[];
 
@@ -17,10 +19,12 @@ class _FakeApi extends DictionaryApi {
   Future<List<DictWord>> list() async => const [];
 
   @override
-  Future<WordLookup> lookup(String word, String lang) async => const WordLookup(
-    translations: ['достигать', 'добиваться'],
-    decoys: ['получать'],
-  );
+  Future<WordLookup> lookup(String word, String lang) async => found
+      ? const WordLookup(
+          translations: ['достигать', 'добиваться'],
+          decoys: ['получать'],
+        )
+      : const WordLookup(translations: [], decoys: []);
 
   @override
   Future<DictWord> add(
@@ -39,8 +43,8 @@ class _FakeApi extends DictionaryApi {
   }
 }
 
-Future<_FakeApi> _open(WidgetTester tester) async {
-  final api = _FakeApi();
+Future<_FakeApi> _open(WidgetTester tester, {bool found = true}) async {
+  final api = _FakeApi(found: found);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [dictionaryApiProvider.overrideWithValue(api)],
@@ -102,5 +106,13 @@ void main() {
     await tester.tap(find.text('добиваться'));
     await tester.pumpAndSettle();
     expect(api.saved, ['achieve=добиваться|получать']);
+  });
+
+  // «Подсказать», а подсказать нечего — раньше ничего не происходило.
+  testWidgets('a hint with nothing found says so', (tester) async {
+    await _open(tester, found: false);
+    await tester.tap(find.text('Не знаю — подсказать'));
+    await tester.pumpAndSettle();
+    expect(find.text('Перевод не нашёлся — напишите его сами'), findsOneWidget);
   });
 }

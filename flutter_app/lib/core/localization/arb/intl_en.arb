@@ -791,6 +791,7 @@
   "dictionaryNewWord": "New English word",
   "dictionaryAdd": "Add",
   "dictionaryPickTranslation": "Tap the right translation",
+  "errNoTranslation": "No translation found — type it yourself",
   "dictionaryExists": "This word is already in your dictionary",
   "dictionaryEmpty": "Write new words here — from a lesson, a book, a song. The translation appears by itself.",
   "dictionarySummary": "Words: {words} · learned: {learned}",

@@ -350,6 +350,7 @@ class _TranslationSheetState extends ConsumerState<_TranslationSheet> {
 
   /// Переводы из базы/ИИ; null — ещё не спрашивали или недоступны.
   WordLookup? _known;
+  Object? _lookupError;
   bool _asked = false;
 
   /// Что показать под полем: подсказка, «возможно…» или «обычно…».
@@ -366,8 +367,9 @@ class _TranslationSheetState extends ConsumerState<_TranslationSheet> {
     final lang = Localizations.localeOf(context).languageCode;
     try {
       _known = await ref.read(dictionaryApiProvider).lookup(widget.word, lang);
-    } catch (_) {
+    } catch (e) {
       _known = null; // ИИ выключен, лимит, нет сети — сохраняем как есть
+      _lookupError = e;
     }
     _asked = true;
     return _known;
@@ -377,9 +379,21 @@ class _TranslationSheetState extends ConsumerState<_TranslationSheet> {
     setState(() => _busy = true);
     final known = await _lookup();
     if (!mounted) return;
+    // Подсказать нечего — сказать почему, а не молчать.
+    if (known == null || known.translations.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _lookupError == null
+                ? context.l10n.errNoTranslation
+                : userErrorMessage(_lookupError!),
+          ),
+        ),
+      );
+    }
     setState(() {
       _busy = false;
-      if (known != null) {
+      if (known != null && known.translations.isNotEmpty) {
         _offer = (
           title: context.l10n.dictionaryPickTranslation,
           options: known.translations,
