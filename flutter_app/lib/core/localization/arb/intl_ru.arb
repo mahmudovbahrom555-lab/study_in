@@ -707,6 +707,7 @@
   "dictionaryNewWord": "Новое английское слово",
   "dictionaryAdd": "Добавить",
   "dictionaryPickTranslation": "Нажмите на нужный перевод",
+  "errNoTranslation": "Перевод не нашёлся — напишите его сами",
   "dictionaryExists": "Это слово уже есть в словаре",
   "dictionaryEmpty": "Пишите сюда новые слова — с урока, из книги, из песни. Перевод подставится сам.",
   "dictionarySummary": "Слов: {words} · выучено: {learned}",
