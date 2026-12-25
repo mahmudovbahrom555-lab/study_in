@@ -113,10 +113,11 @@ func (m *mockRepo) ListDeviceTokens(_ context.Context, userID uuid.UUID) ([]stri
 	return m.tokens[userID.String()], nil
 }
 
-type mockEnqueuer struct{ sent []string }
+type mockEnqueuer struct{ sent, texts []string }
 
-func (e *mockEnqueuer) EnqueuePush(_ context.Context, token, _, _ string, _ any) error {
+func (e *mockEnqueuer) EnqueuePush(_ context.Context, token, title, body string, _ any) error {
 	e.sent = append(e.sent, token)
+	e.texts = append(e.texts, title+" | "+body)
 	return nil
 }
 
@@ -311,5 +312,38 @@ func TestNotify_LessonStartedLinkInTextAndData(t *testing.T) {
 	_ = json.Unmarshal([]byte(listed[0].Data), &got)
 	if got["url"] != url {
 		t.Errorf("data = %v", got)
+	}
+}
+
+// Push проходит через Google и виден на заблокированном экране: только вид
+// события, без оценки и имени ученика. Подробности — в приложении.
+func TestNotify_PushHasNoGradesOrNames(t *testing.T) {
+	repo := newMockRepo()
+	enq := &mockEnqueuer{}
+	svc := notifications.NewService(repo, enq)
+	u := uuid.New()
+	_ = svc.RegisterDevice(context.Background(), u, "tok", "android")
+
+	_ = svc.Notify(context.Background(), u, "homework_graded", map[string]string{"title": "Essay", "score": "87/100"})
+	_ = svc.Notify(context.Background(), u, "student_late", map[string]string{"student": "Ali Valiyev", "group": "IELTS", "date": "26.12"})
+	if len(enq.texts) != 2 {
+		t.Fatalf("pushes: %v", enq.texts)
+	}
+	if enq.texts[0] != "Работа проверена | Новое уведомление — откройте MaMu." {
+		t.Fatalf("graded push: %q", enq.texts[0])
+	}
+	if enq.texts[1] != "MaMu Learn | Новое уведомление — откройте MaMu." {
+		t.Fatalf("late push: %q", enq.texts[1])
+	}
+	// В приложении — полный текст, как раньше.
+	ns, _ := svc.List(context.Background(), u)
+	full := false
+	for _, n := range ns {
+		if strings.Contains(n.Body, "87/100") {
+			full = true
+		}
+	}
+	if !full {
+		t.Fatal("in-app notification lost its details")
 	}
 }

@@ -814,7 +814,7 @@
   "@dictionaryReportRow": {"placeholders": {"words": {"type": "int"}, "added": {"type": "int"}, "checked": {"type": "int"}}},
   "dictionaryByWeek": "By week: added and learned",
   "privacyUpdateTitle": "We updated the privacy policy",
-  "privacyUpdateWhat": "New: in “My dictionary” the English word a student adds is sent to AI (OpenAI) for translation — without the name or any other data.",
+  "privacyUpdateWhat": "New: push notifications on Android via Google Firebase — only if you allow them. A push shows only the kind of event (“Work checked”), no grades or names.",
   "privacyUpdateRead": "Read in full",
   "privacyUpdateAccept": "I accept",
   "dictionaryWordLabel": "Word",

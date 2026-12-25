@@ -707,7 +707,7 @@
   "@dictionaryReportRow": {"placeholders": {"words": {"type": "int"}, "added": {"type": "int"}, "checked": {"type": "int"}}},
   "dictionaryByWeek": "Haftalar bo‘yicha: qo‘shilgan va yodlangan",
   "privacyUpdateTitle": "Maxfiylik siyosatini yangiladik",
-  "privacyUpdateWhat": "Yangilik: «Mening lug‘atim»da o‘quvchi qo‘shgan inglizcha so‘z tarjima uchun sun’iy intellektga (OpenAI) yuboriladi — ismi va boshqa ma’lumotlarisiz.",
+  "privacyUpdateWhat": "Yangilik: Androidda Google Firebase orqali push-bildirishnomalar — faqat ruxsat bergan bo‘lsangiz. Pushda faqat voqea turi («Ish tekshirildi»), baho va ismlarsiz.",
   "privacyUpdateRead": "To‘liq o‘qish",
   "privacyUpdateAccept": "Qabul qilaman",
   "dictionaryWordLabel": "So‘z",
