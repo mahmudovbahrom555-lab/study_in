@@ -365,10 +365,10 @@ func (s *Service) joinableGroup(ctx context.Context, code string, studentID uuid
 		return nil, fmt.Errorf("groups.joinableGroup lookup: %w", err)
 	}
 	if g == nil {
-		return nil, domain.ErrNotFound
+		return nil, errInviteNotFound
 	}
 	if g.IsArchived {
-		return nil, domain.ErrForbidden
+		return nil, errGroupArchived
 	}
 
 	existing, err := s.repo.GetMember(ctx, g.ID, studentID)
@@ -789,6 +789,12 @@ func (s *Service) signAvatar(ctx context.Context, key *string) *string {
 	}
 	return &url
 }
+
+// Коды для приложения: сказать, что делать, а не «не найдено» / «нет доступа».
+var (
+	errInviteNotFound = domain.NewError("INVITE_NOT_FOUND", "no group with this code", domain.ErrNotFound)
+	errGroupArchived  = domain.NewError("GROUP_ARCHIVED", "the group is archived", domain.ErrForbidden)
+)
 
 var errBadOnlineURL = domain.NewError("BAD_ONLINE_URL", "the lesson link must start with https://", domain.ErrValidation)
 
