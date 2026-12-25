@@ -358,6 +358,8 @@
   "usernameRules": "4–32 ta lotin harfi, raqam yoki _, birinchisi — harf",
   "errUsernameTaken": "Bu foydalanuvchi nomi band",
   "errAlreadyMember": "Siz allaqachon bu guruhdasiz",
+  "errInviteNotFound": "Bu kod bilan guruh topilmadi. Kodni repetitordan tekshiring.",
+  "errGroupArchived": "Guruh arxivda — unga endi qo‘shilib bo‘lmaydi.",
   "errBannedFromGroup": "Repetitor sizni bu guruhdan chiqargan",
   "errRequestDecided": "Bu arizaga allaqachon javob berilgan",
   "groupQr": "QR-kod",

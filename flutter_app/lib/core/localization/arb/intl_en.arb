@@ -418,6 +418,8 @@
   "usernameRules": "4–32 latin letters, digits or _, starting with a letter",
   "errUsernameTaken": "This username is already taken",
   "errAlreadyMember": "You are already in this group",
+  "errInviteNotFound": "No group with this code. Check the code with your tutor.",
+  "errGroupArchived": "This group is archived — you can’t join it anymore.",
   "errBannedFromGroup": "The tutor has removed you from this group",
   "errRequestDecided": "This request has already been answered",
   "groupQr": "QR code",

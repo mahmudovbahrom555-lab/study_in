@@ -886,3 +886,21 @@ func TestStartOnlineLesson_LinkGoesToEveryStudent(t *testing.T) {
 	_, err = svc.StartOnlineLesson(ctx, g.ID, teacherID, "http://zoom.us/j/1")
 	assert.ErrorIs(t, err, domain.ErrValidation, "только https")
 }
+
+// Неверный код и архивная группа — свои коды: приложение говорит, что делать.
+func TestJoinGroup_ClearReasons(t *testing.T) {
+	svc := buildSvc()
+	ctx := context.Background()
+	_, err := svc.JoinGroup(ctx, studentID, groups.JoinGroupRequest{InviteCode: "ZZZZZZZZ"})
+	var de *domain.Error
+	require.ErrorAs(t, err, &de)
+	assert.Equal(t, "INVITE_NOT_FOUND", de.Code)
+	assert.ErrorIs(t, err, domain.ErrNotFound)
+
+	g, _ := svc.CreateGroup(ctx, teacherID, groups.CreateGroupRequest{Name: "Old"})
+	_, err = svc.ArchiveGroup(ctx, g.ID, teacherID)
+	require.NoError(t, err)
+	_, err = svc.JoinGroup(ctx, studentID, groups.JoinGroupRequest{InviteCode: " " + strings.ToLower(g.InviteCode)})
+	require.ErrorAs(t, err, &de)
+	assert.Equal(t, "GROUP_ARCHIVED", de.Code)
+}

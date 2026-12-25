@@ -116,6 +116,8 @@ func (h *Handler) joinGroup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "BAD_REQUEST", "invalid JSON")
 		return
 	}
+	// Код копируют из сообщений — с пробелами по краям; длину проверяем без них.
+	req.InviteCode = normalizeCode(req.InviteCode)
 	if err := h.validate.Struct(req); err != nil {
 		writeValidationError(w, err)
 		return
@@ -140,6 +142,7 @@ func (h *Handler) enrollChild(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "BAD_REQUEST", "invalid JSON")
 		return
 	}
+	req.InviteCode = normalizeCode(req.InviteCode)
 	if err := h.validate.Struct(req); err != nil {
 		writeValidationError(w, err)
 		return
