@@ -14,6 +14,8 @@ import (
 
 const timeFormat = "2006-01-02T15:04:05Z07:00"
 
+var errBadDevice = domain.NewError("INVALID_REQUEST", "token and platform (android or ios) are required", domain.ErrValidation)
+
 // Service handles in-app notifications and push delivery.
 type Service struct {
 	repo     Repository
@@ -41,15 +43,19 @@ func NewService(repo Repository, enqueue TaskEnqueuer) *Service {
 
 // RegisterDevice saves or updates a device FCM token for the user.
 func (s *Service) RegisterDevice(ctx context.Context, userID uuid.UUID, token, platform string) error {
+	if token == "" || (platform != "android" && platform != "ios") {
+		return errBadDevice
+	}
 	if err := s.repo.UpsertDeviceToken(ctx, userID, token, platform); err != nil {
 		return fmt.Errorf("register device: %w", err)
 	}
 	return nil
 }
 
-// UnregisterDevice removes a device token (e.g. on logout).
-func (s *Service) UnregisterDevice(ctx context.Context, token string) error {
-	if err := s.repo.DeleteDeviceToken(ctx, token); err != nil {
+// UnregisterDevice — выход из аккаунта: телефон больше не получает push
+// этого пользователя (важно для общего семейного телефона).
+func (s *Service) UnregisterDevice(ctx context.Context, userID uuid.UUID, token string) error {
+	if err := s.repo.DeleteUserDeviceToken(ctx, userID, token); err != nil {
 		return fmt.Errorf("unregister device: %w", err)
 	}
 	return nil

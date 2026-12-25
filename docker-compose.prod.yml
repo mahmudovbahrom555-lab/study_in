@@ -133,6 +133,13 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       LOG_FORMAT: json
       AUTO_MIGRATE: "true"
+      # Push (Firebase): ключ сервисного аккаунта лежит в ./secrets на сервере
+      # (не в git). Нет файла или проекта — push выключен, остаются уведомления
+      # в приложении и Telegram.
+      FCM_CREDENTIALS_PATH: ${FCM_CREDENTIALS_PATH:-}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+    volumes:
+      - ./secrets:/secrets:ro
     # Только с самого сервера: снаружи API доступен через Caddy (HTTPS).
     # Открытый наружу 8080 отдавал API по http в обход TLS, его сканировали боты.
     ports:

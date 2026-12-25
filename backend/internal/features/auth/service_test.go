@@ -142,9 +142,6 @@ func (m *mockRepo) RevokeRefreshToken(_ context.Context, hash string) error {
 	}
 	return nil
 }
-func (m *mockRepo) UpsertDeviceToken(_ context.Context, _ uuid.UUID, _, _ string) error {
-	return nil
-}
 
 type mockSMS struct{ sent []string }
 

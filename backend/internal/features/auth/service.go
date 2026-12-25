@@ -477,11 +477,6 @@ func setUsername(user *domain.User, raw string) error {
 	return nil
 }
 
-// AddDeviceToken сохраняет FCM-токен устройства.
-func (s *Service) AddDeviceToken(ctx context.Context, userID uuid.UUID, req *AddDeviceTokenRequest) error {
-	return s.repo.UpsertDeviceToken(ctx, userID, req.Token, req.Platform)
-}
-
 // --- helpers ---
 
 func (s *Service) issueTokenPair(ctx context.Context, user *domain.User, deviceInfo string) (string, string, error) {

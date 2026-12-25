@@ -1,3 +1,4 @@
+import '../../../../core/push/push_service.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -261,6 +262,9 @@ class AccountPage extends ConsumerWidget {
     );
     if (ok != true || !context.mounted) return;
 
+    // Пока вход ещё действует: телефон перестаёт получать push этого
+    // аккаунта (общий семейный телефон).
+    await ref.read(pushServiceProvider).stop();
     await ref.read(authProvider.notifier).logout();
     if (!context.mounted) return;
     // Полный перезапуск: следующий аккаунт не увидит закэшированные

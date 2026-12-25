@@ -9,6 +9,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// google-services.json — в CI из секрета (репозиторий публичный, в git его
+// нет). Без файла сборка идёт без push: e2e, локальные сборки.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val releaseSigningFile = rootProject.file("key.properties")
 val releaseSigning = Properties().apply {
     if (releaseSigningFile.isFile) {

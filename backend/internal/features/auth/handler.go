@@ -55,7 +55,6 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Post("/me/avatar", h.uploadAvatar)
 		r.Put("/me/avatar/preset", h.setAvatarPreset)
 		r.Delete("/me/avatar", h.deleteAvatar)
-		r.Post("/me/device-token", h.addDeviceToken)
 	})
 }
 
@@ -268,24 +267,6 @@ func (h *Handler) deleteAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.OK(w, user)
-}
-
-func (h *Handler) addDeviceToken(w http.ResponseWriter, r *http.Request) {
-	userID := apimw.UserIDFromCtx(r.Context())
-	var req AddDeviceTokenRequest
-	if err := decode(r, &req); err != nil {
-		response.ErrorWithDetails(w, domain.ErrValidation, map[string]any{"parse": err.Error()})
-		return
-	}
-	if err := h.validate.Struct(&req); err != nil {
-		response.ErrorWithDetails(w, domain.ErrValidation, validationDetails(err))
-		return
-	}
-	if err := h.service.AddDeviceToken(r.Context(), userID, &req); err != nil {
-		response.Error(w, err)
-		return
-	}
-	response.OK(w, map[string]string{"message": "Device token saved"})
 }
 
 // --- helpers ---

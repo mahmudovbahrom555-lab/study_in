@@ -3,6 +3,7 @@ package notifications_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -92,8 +93,11 @@ func (m *mockRepo) UpsertDeviceToken(_ context.Context, userID uuid.UUID, token,
 	return nil
 }
 
-func (m *mockRepo) DeleteDeviceToken(_ context.Context, token string) error {
+func (m *mockRepo) DeleteUserDeviceToken(_ context.Context, userID uuid.UUID, token string) error {
 	for uid, ts := range m.tokens {
+		if uid != userID.String() {
+			continue
+		}
 		filtered := ts[:0]
 		for _, t := range ts {
 			if t != token {
@@ -231,11 +235,26 @@ func TestUnregisterDevice(t *testing.T) {
 
 	userID := uuid.New()
 	_ = svc.RegisterDevice(context.Background(), userID, "tok-del", "android")
-	_ = svc.UnregisterDevice(context.Background(), "tok-del")
+	// чужой не удаляет
+	_ = svc.UnregisterDevice(context.Background(), uuid.New(), "tok-del")
+	if tokens, _ := repo.ListDeviceTokens(context.Background(), userID); len(tokens) != 1 {
+		t.Fatalf("someone else removed my token: %v", tokens)
+	}
+	_ = svc.UnregisterDevice(context.Background(), userID, "tok-del")
 
 	tokens, _ := repo.ListDeviceTokens(context.Background(), userID)
 	if len(tokens) != 0 {
 		t.Fatalf("expected 0 tokens after unregister, got %d", len(tokens))
+	}
+}
+
+// Веб — не телефон: в базе только android/ios, иначе было 500.
+func TestRegisterDevice_PlatformChecked(t *testing.T) {
+	svc := notifications.NewService(newMockRepo(), &mockEnqueuer{})
+	err := svc.RegisterDevice(context.Background(), uuid.New(), "tok", "web")
+	var de *domain.Error
+	if !errors.As(err, &de) || de.Code != "INVALID_REQUEST" {
+		t.Fatalf("want INVALID_REQUEST, got %v", err)
 	}
 }
 

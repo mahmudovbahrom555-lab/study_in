@@ -76,11 +76,6 @@ type AvatarPresetRequest struct {
 	Preset string `json:"preset" validate:"required"`
 }
 
-type AddDeviceTokenRequest struct {
-	Token    string `json:"token"    validate:"required"`
-	Platform string `json:"platform" validate:"required,oneof=ios android"`
-}
-
 // --- Response DTOs ---
 
 type UserResponse struct {
