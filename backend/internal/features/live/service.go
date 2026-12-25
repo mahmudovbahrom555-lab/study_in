@@ -149,9 +149,28 @@ func (s *Service) Create(ctx context.Context, teacherID, groupID, quizID uuid.UU
 	if err := s.repo.CreateSession(ctx, &sess.meta); err != nil {
 		return nil, err
 	}
+	// Начал заново, не закончив прежнюю (вышел, передумал) — прежняя
+	// заканчивается: иначе в группе две игры и ученик попадает в брошенную.
 	s.mu.Lock()
+	var open []*session
+	for _, old := range s.sessions {
+		if old.meta.GroupID == groupID && old.meta.EndedAt == nil {
+			open = append(open, old)
+		}
+	}
 	s.sessions[sess.meta.ID] = sess
 	s.mu.Unlock()
+	for _, old := range open {
+		old.mu.Lock()
+		if old.game.Phase != PhaseEnded {
+			if old.timer != nil {
+				old.timer.Stop()
+			}
+			old.game.End()
+			s.finish(ctx, old)
+		}
+		old.mu.Unlock()
+	}
 	s.pub.PublishGroup(ctx, groupID, realtime.Event{Type: "live.started", GroupID: groupID.String(),
 		Data: map[string]any{"session_id": sess.meta.ID, "title": q.Title}})
 	return &sess.meta, nil

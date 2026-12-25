@@ -214,3 +214,32 @@ func TestService_RankingOffAndStrangers(t *testing.T) {
 		t.Fatal("only 10/20/30/60 seconds")
 	}
 }
+
+// Репетитор начал, вышел и начал снова: прежняя игра заканчивается, ученики
+// попадают в новую (раньше «активной» была любая из двух — наугад).
+func TestService_StartAgainEndsTheOpenGame(t *testing.T) {
+	ctx := context.Background()
+	svc, f, teacher, ali, _ := setup(t)
+	first, err := svc.Create(ctx, teacher, f.group.ID, f.quiz.ID, 20, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = svc.Join(ctx, first.ID, ali)
+	second, err := svc.Create(ctx, teacher, f.group.ID, f.quiz.ID, 20, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 20; i++ {
+		a, err := svc.Active(ctx, f.group.ID, ali)
+		if err != nil || a == nil || a.ID != second.ID {
+			t.Fatalf("active must be the new game: %+v %v", a, err)
+		}
+	}
+	st, err := svc.State(ctx, first.ID, ali)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Phase != PhaseEnded {
+		t.Fatalf("the old game is still open: %s", st.Phase)
+	}
+}
