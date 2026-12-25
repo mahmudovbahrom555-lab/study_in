@@ -616,6 +616,7 @@
   "liveSave": "Сохранить в журнал",
   "liveSaved": "Сохранено в журнале",
   "liveStartLive": "Начать вживую",
+  "errLiveNoQuestions": "В живом тесте только вопросы с вариантами ответа — добавьте хотя бы один",
   "liveSecondsPerQuestion": "Секунд на вопрос",
   "liveShowRanking": "Показывать тройку лидеров",
   "coursesTitle": "Курсы",

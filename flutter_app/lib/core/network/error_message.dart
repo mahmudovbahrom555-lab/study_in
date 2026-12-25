@@ -57,6 +57,7 @@ String? _byCode(AppLocalizations l10n, String? code) => switch (code) {
   'INVALID_CODE' => l10n.errSmsCodeWrong,
   'CODE_EXPIRED' => l10n.errSmsCodeExpired,
   'CODE_INVALID' => l10n.errLinkCodeInvalid,
+  'LIVE_NO_QUESTIONS' => l10n.errLiveNoQuestions,
   'BAD_ONLINE_URL' => l10n.onlineUrlInvalid,
   'YOUTUBE_LINK' => l10n.errYoutubeLink,
   'NOT_A_CHILD' => l10n.errNotAChild,

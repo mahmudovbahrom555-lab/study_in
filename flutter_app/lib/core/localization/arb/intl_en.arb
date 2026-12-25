@@ -700,6 +700,7 @@
   "liveSave": "Save to gradebook",
   "liveSaved": "Saved to gradebook",
   "liveStartLive": "Play live",
+  "errLiveNoQuestions": "A live quiz uses only questions with answer options — add at least one",
   "liveSecondsPerQuestion": "Seconds per question",
   "liveShowRanking": "Show top 3",
   "coursesTitle": "Courses",

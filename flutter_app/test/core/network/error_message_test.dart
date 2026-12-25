@@ -40,4 +40,18 @@ void main() {
       contains('farzandingizdan'),
     );
   });
+
+  // Тест из одних пропусков/пар нельзя вести вживую — было «проверьте данные».
+  test('a live quiz without choice questions says why', () {
+    currentAppLocale = const Locale('ru');
+    expect(
+      userErrorMessage(
+        _serverError(
+          'LIVE_NO_QUESTIONS',
+          'no choice questions for a live quiz',
+        ),
+      ),
+      contains('вариантами ответа'),
+    );
+  });
 }

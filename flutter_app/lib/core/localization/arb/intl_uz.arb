@@ -593,6 +593,7 @@
   "liveSave": "Jurnalga saqlash",
   "liveSaved": "Jurnalga saqlandi",
   "liveStartLive": "Jonli boshlash",
+  "errLiveNoQuestions": "Jonli testda faqat javob variantli savollar bo‘ladi — kamida bittasini qo‘shing",
   "liveSecondsPerQuestion": "Savolga soniya",
   "liveShowRanking": "Eng yaxshi uchtalikni ko‘rsatish",
   "coursesTitle": "Kurslar",
