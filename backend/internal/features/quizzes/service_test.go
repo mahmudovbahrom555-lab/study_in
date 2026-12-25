@@ -152,15 +152,6 @@ func (r *memRepo) GetAttempt(_ context.Context, id uuid.UUID) (*domain.QuizAttem
 	cp := *a
 	return &cp, nil
 }
-func (r *memRepo) CountAttempts(_ context.Context, quizID, studentID uuid.UUID) (int, error) {
-	count := 0
-	for _, a := range r.attempts {
-		if a.QuizID == quizID && a.StudentID == studentID {
-			count++
-		}
-	}
-	return count, nil
-}
 func (r *memRepo) ListAttempts(_ context.Context, quizID uuid.UUID, studentID *uuid.UUID) ([]*domain.QuizAttempt, error) {
 	var out []*domain.QuizAttempt
 	for _, a := range r.attempts {
@@ -412,9 +403,28 @@ func TestStartAttempt_AttemptsExhausted(t *testing.T) {
 	addQuestionWithCorrectOption(t, svc, q.ID)
 	_, _ = svc.Publish(context.Background(), q.ID, teacherID, true)
 
-	_, _ = svc.StartAttempt(context.Background(), q.ID, studentID)
-	_, err := svc.StartAttempt(context.Background(), q.ID, studentID)
+	a, _ := svc.StartAttempt(context.Background(), q.ID, studentID)
+	_, err := svc.SubmitAttempt(context.Background(), a.ID, studentID, quizzes.SubmitAnswersRequest{})
+	require.NoError(t, err)
+	_, err = svc.StartAttempt(context.Background(), q.ID, studentID)
 	assert.ErrorIs(t, err, domain.ErrConflict)
+}
+
+// Закрыл приложение посреди теста — вернувшись, продолжает ту же попытку,
+// а не упирается в «попытки закончились».
+func TestStartAttempt_ResumesUnfinished(t *testing.T) {
+	svc, gid := buildSvc()
+	q, _ := svc.CreateQuiz(context.Background(), teacherID, gid,
+		quizzes.CreateQuizRequest{Title: "Q", MaxAttempts: 1})
+	addQuestionWithCorrectOption(t, svc, q.ID)
+	_, _ = svc.Publish(context.Background(), q.ID, teacherID, true)
+
+	first, err := svc.StartAttempt(context.Background(), q.ID, studentID)
+	require.NoError(t, err)
+	again, err := svc.StartAttempt(context.Background(), q.ID, studentID)
+	require.NoError(t, err)
+	assert.Equal(t, first.ID, again.ID)
+	assert.Equal(t, first.StartedAt, again.StartedAt)
 }
 
 func TestSubmitAttempt_CorrectAnswer(t *testing.T) {

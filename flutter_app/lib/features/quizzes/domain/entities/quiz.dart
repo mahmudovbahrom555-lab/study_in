@@ -49,6 +49,9 @@ class Quiz {
   int get attemptsLeft =>
       (maxAttempts - myAttempts.length).clamp(0, maxAttempts);
 
+  /// Начатая и не сданная попытка: сервер продолжит её, а не начнёт новую.
+  bool get hasOpenAttempt => myAttempts.any((a) => !a.isFinished);
+
   bool get isClosed => closeAt != null && closeAt!.isBefore(DateTime.now());
 
   bool get isNotYetOpen => openAt != null && openAt!.isAfter(DateTime.now());

@@ -292,14 +292,16 @@ class _QuizBody extends ConsumerWidget {
               ),
             const SizedBox(height: 12),
           ],
-          if (quiz.attemptsLeft > 0)
+          if (quiz.hasOpenAttempt || quiz.attemptsLeft > 0)
             Semantics(
               container: true,
               identifier: 'quiz.start',
               child: FilledButton.icon(
                 icon: const Icon(LucideIcons.play),
                 label: Text(
-                  quiz.myAttempts.isEmpty
+                  quiz.hasOpenAttempt
+                      ? context.l10n.quizContinue
+                      : quiz.myAttempts.isEmpty
                       ? context.l10n.startQuiz
                       : context.l10n.quizTryAgain(quiz.attemptsLeft),
                 ),

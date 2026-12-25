@@ -484,6 +484,7 @@
   "errAiEmptyDraft": "ИИ не смог составить тест. Уточните тему или вставьте учебный текст.",
   "errAiDisabled": "Создание тестов с ИИ сейчас недоступно.",
   "quizMyAttempts": "Ваши попытки: {used} из {max}",
+  "quizContinue": "Продолжить тест",
   "quizAttemptUnfinished": "Не завершена",
   "quizTryAgain": "Пройти ещё раз (осталось: {left})",
   "quizNoAttemptsLeft": "Попытки закончились. В журнал идёт лучший результат.",

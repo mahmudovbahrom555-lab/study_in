@@ -186,16 +186,6 @@ func (r *QuizRepository) ListAttempts(ctx context.Context, quizID uuid.UUID, stu
 	return out, nil
 }
 
-func (r *QuizRepository) CountAttempts(ctx context.Context, quizID, studentID uuid.UUID) (int, error) {
-	var count int
-	err := r.db.GetContext(ctx, &count,
-		`SELECT COUNT(*) FROM quiz_attempts WHERE quiz_id=$1 AND student_id=$2`, quizID, studentID)
-	if err != nil {
-		return 0, fmt.Errorf("QuizRepository.CountAttempts: %w", err)
-	}
-	return count, nil
-}
-
 // FinishAttempt завершает попытку и ставит результат в журнал оценок одной
 // транзакцией. В журнале — лучшая попытка ученика по этому тесту.
 func (r *QuizRepository) FinishAttempt(ctx context.Context, id uuid.UUID, score, maxScore int16) error {
