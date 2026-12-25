@@ -44,7 +44,7 @@ func New(credentialsPath, projectID string, forget func(ctx context.Context, tok
 	if err != nil {
 		return nil, fmt.Errorf("fcm credentials: %w", err)
 	}
-	creds, err := google.CredentialsFromJSON(context.Background(), raw, scope)
+	creds, err := google.CredentialsFromJSONWithType(context.Background(), raw, google.ServiceAccount, scope)
 	if err != nil {
 		return nil, fmt.Errorf("fcm credentials: %w", err)
 	}
