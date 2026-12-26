@@ -48,14 +48,20 @@ android {
     }
 
     signingConfigs {
-        // Постоянный ключ тестовых (debug) сборок: его SHA-1 зарегистрирован в
-        // Google Cloud для входа через Google. Иначе CI каждый раз создаёт новый
-        // ключ и вход ломается. Не секрет (пароль android), в Play не попадает.
+        // Постоянный ключ тестовых (debug) сборок — только в CI, из секрета
+        // (flutter-build.yml): его SHA-1 зарегистрирован в Google Cloud для входа
+        // через Google, SHA-256 — в assetlinks.json. Раньше ключ лежал в
+        // публичном репозитории, и любой мог подписать им подделку, которой
+        // Android доверил бы наши ссылки. Без секрета — стандартный ключ Android
+        // (локальные сборки, e2e; вход через Google в них не работает).
         getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            val ciKey = System.getenv("DEBUG_KEYSTORE_PATH")
+            if (ciKey != null && file(ciKey).isFile) {
+                storeFile = file(ciKey)
+                storePassword = System.getenv("DEBUG_KEYSTORE_PASSWORD")
+                keyAlias = "mamudebug"
+                keyPassword = System.getenv("DEBUG_KEYSTORE_PASSWORD")
+            }
         }
         if (releaseSigningFile.isFile) {
             create("release") {
