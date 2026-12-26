@@ -16,8 +16,24 @@
 	}
 }
 
+# Заголовки безопасности (2026-12-26). HSTS — браузер ходит только по HTTPS;
+# frame-ancestors/X-Frame-Options — сайт нельзя встроить в чужую страницу
+# (фишинг поверх настоящего MaMu). Полной CSP пока нет: веб-версия Flutter
+# грузит движок и шрифты с серверов Google — её нужно проверять отдельно.
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Content-Security-Policy "frame-ancestors 'none'"
+		-Server
+	}
+}
+
 {$API_DOMAIN} {
 	import access_log
+	import security_headers
 
 	# Файлы по подписанным ссылкам (S3_PUBLIC_ENDPOINT = API-домен). Корзина
 	# приватная: без действующей подписи хранилище отказывает.
@@ -37,6 +53,7 @@
 
 {$WEB_DOMAIN} {
 	import access_log
+	import security_headers
 
 	encode gzip
 
