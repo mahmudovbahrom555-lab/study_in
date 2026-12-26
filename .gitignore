@@ -3,6 +3,12 @@
 .env.local
 .env.*.local
 *.env
+# .env.prod на сервере лежит в папке проекта (рядом его копии .env.prod.bak-…):
+# любой .env.* — секреты, кроме примеров.
+.env.*
+!.env*.example
+*.bak
+*.bak-*
 
 # Go
 backend/bin/
@@ -54,4 +60,11 @@ logs/
 secrets/
 *.pem
 *.key
+# Ключи подписи и сервисных аккаунтов. debug.keystore уже в репозитории
+# (общая подпись тестовых сборок) — исключение.
+*.jks
+*.keystore
+*.p12
+!flutter_app/android/app/debug.keystore
+*firebase-adminsdk*.json
 firebase-credentials.json
