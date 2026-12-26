@@ -1,3 +1,4 @@
+import '../../config/client_info.dart';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -99,7 +100,8 @@ class AuthInterceptor extends Interceptor {
     try {
       final resp = await _refreshDio.post<Map<String, dynamic>>(
         '/auth/refresh',
-        data: {'refresh_token': refreshToken},
+        // Свежая версия и источник установки — сервер запишет их в сессию.
+        data: {'refresh_token': refreshToken, 'device_info': appClientInfo},
       );
       final data = resp.data?['data'] as Map<String, dynamic>?;
       if (data == null) return null;

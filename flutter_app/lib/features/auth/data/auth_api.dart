@@ -1,3 +1,4 @@
+import '../../../core/config/client_info.dart';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -38,7 +39,7 @@ class AuthApi {
       data: {
         'phone': phone,
         'code': code,
-        'device_info': deviceInfo,
+        'device_info': deviceInfo.isEmpty ? appClientInfo : deviceInfo,
         // Экран входа показывает согласие с этой версией политики.
         'privacy_version': AppConfig.privacyVersion,
       },
@@ -54,7 +55,7 @@ class AuthApi {
       '/auth/google',
       data: {
         'id_token': idToken,
-        'device_info': deviceInfo,
+        'device_info': deviceInfo.isEmpty ? appClientInfo : deviceInfo,
         'privacy_version': AppConfig.privacyVersion,
       },
     );
@@ -102,7 +103,10 @@ class AuthApi {
   }) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/auth/child-login',
-      data: {'code': code, 'device_info': deviceInfo},
+      data: {
+        'code': code,
+        'device_info': deviceInfo.isEmpty ? appClientInfo : deviceInfo,
+      },
     );
     return AuthResponseDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
   }

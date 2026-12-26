@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'core/config/client_info.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -17,6 +19,11 @@ Future<void> main() async {
   await Hive.initFlutter();
   await Hive.openBox<dynamic>(settingsBoxName);
   final appInfo = await PackageInfo.fromPlatform();
+  appClientInfo = clientInfoFrom(
+    appInfo,
+    isWeb: kIsWeb,
+    platform: defaultTargetPlatform,
+  );
   await readLaunchScreen();
 
   // На последующих этапах здесь будет:

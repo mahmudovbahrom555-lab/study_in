@@ -324,8 +324,9 @@ func (s *Service) Refresh(ctx context.Context, req *RefreshRequest) (*Response, 
 		return nil, fmt.Errorf("revoke token: %w", err)
 	}
 
-	deviceInfo := ""
-	if rt.DeviceInfo != nil {
+	// Свежая версия приложения — если прислана (обновилось с прошлого входа).
+	deviceInfo := req.DeviceInfo
+	if deviceInfo == "" && rt.DeviceInfo != nil {
 		deviceInfo = *rt.DeviceInfo
 	}
 	accessToken, refreshToken, err := s.issueTokenPair(ctx, user, deviceInfo)
