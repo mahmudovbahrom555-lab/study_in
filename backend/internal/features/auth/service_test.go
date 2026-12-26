@@ -533,6 +533,33 @@ func TestRefresh_TokenRotation(t *testing.T) {
 	assert.NotEqual(t, first.RefreshToken, second.RefreshToken, "refresh token must rotate")
 }
 
+// Версия приложения и источник установки: при обновлении сессии — свежие,
+// без них — прежние (люди не выходят из аккаунта неделями, а приложение
+// обновляется).
+func TestRefresh_KeepsOrUpdatesDeviceInfo(t *testing.T) {
+	repo, smsMock := newMockRepo(), &mockSMS{}
+	svc := buildService(repo, smsMock, allowLimiter{})
+	phone := "+998901234568"
+	_, _ = svc.SendCode(context.Background(), &auth.SendCodeRequest{Phone: phone})
+	code := repo.codes[phone].Code
+	first, err := svc.Verify(context.Background(), &auth.VerifyRequest{Phone: phone, Code: code, DeviceInfo: "MaMuLearn/1.0.8+12 android site"})
+	require.NoError(t, err)
+
+	info := func(refresh string) string {
+		rt := repo.tokens[auth.HashTokenForTest(refresh)]
+		require.NotNil(t, rt)
+		require.NotNil(t, rt.DeviceInfo)
+		return *rt.DeviceInfo
+	}
+	second, err := svc.Refresh(context.Background(), &auth.RefreshRequest{RefreshToken: first.RefreshToken, DeviceInfo: "MaMuLearn/1.0.9+13 android play"})
+	require.NoError(t, err)
+	assert.Equal(t, "MaMuLearn/1.0.9+13 android play", info(second.RefreshToken))
+
+	third, err := svc.Refresh(context.Background(), &auth.RefreshRequest{RefreshToken: second.RefreshToken})
+	require.NoError(t, err)
+	assert.Equal(t, "MaMuLearn/1.0.9+13 android play", info(third.RefreshToken))
+}
+
 func TestRefresh_RevokedToken(t *testing.T) {
 	repo, smsMock := newMockRepo(), &mockSMS{}
 	svc := buildService(repo, smsMock, allowLimiter{})

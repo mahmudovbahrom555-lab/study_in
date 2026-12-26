@@ -30,7 +30,7 @@ type SendCodeResponse struct {
 type VerifyRequest struct {
 	Phone      string `json:"phone"      validate:"required"`
 	Code       string `json:"code"       validate:"required,len=6"`
-	DeviceInfo string `json:"device_info"`
+	DeviceInfo string `json:"device_info" validate:"max=120"`
 	// PrivacyVersion — версия политики конфиденциальности, с которой человек
 	// согласился на экране входа. Сохраняется при создании аккаунта.
 	PrivacyVersion string `json:"privacy_version" validate:"max=20"`
@@ -43,7 +43,7 @@ type VerifyRequest struct {
 // GoogleSignInRequest — вход через Google: ID-токен, выданный Google клиенту.
 type GoogleSignInRequest struct {
 	IDToken        string `json:"id_token"        validate:"required"`
-	DeviceInfo     string `json:"device_info"`
+	DeviceInfo     string `json:"device_info"     validate:"max=120"`
 	PrivacyVersion string `json:"privacy_version" validate:"max=20"`
 
 	IP        string `json:"-"`
@@ -52,6 +52,9 @@ type GoogleSignInRequest struct {
 
 type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token" validate:"required"`
+	// DeviceInfo — версия приложения и откуда оно установлено («MaMuLearn/1.0.9+13
+	// android play»); при обновлении сессии записывается свежая.
+	DeviceInfo string `json:"device_info" validate:"max=120"`
 }
 
 type LogoutRequest struct {
