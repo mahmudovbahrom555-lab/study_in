@@ -94,7 +94,7 @@ func (s *Server) setupRouter() {
 	r := chi.NewRouter()
 
 	r.Use(chimw.RequestID)
-	r.Use(chimw.RealIP)
+	r.Use(middleware.RealIP)
 	r.Use(middleware.Recovery(s.log))
 	r.Use(middleware.Logging(s.log))
 	r.Use(chimw.Timeout(60 * time.Second))
@@ -409,7 +409,7 @@ func (s *Server) setupRouter() {
 	// /api/v1/ws — мимо тайм-аута 60 с и учёта запросов: соединение живёт часами.
 	root := chi.NewRouter()
 	root.Use(chimw.RequestID)
-	root.Use(chimw.RealIP)
+	root.Use(middleware.RealIP)
 	root.Use(middleware.Recovery(s.log))
 	root.Get("/api/v1/ws", wsHandler.Connect)
 	root.Mount("/", r)
