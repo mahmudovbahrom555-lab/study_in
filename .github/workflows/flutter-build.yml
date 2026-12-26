@@ -71,6 +71,20 @@ jobs:
           retention-days: 3
           path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
 
+      # APK для сайта (телефоны без Google Play): release, не отладочная —
+      # отладочную может разобрать любой, у кого телефон в руках. Подпись — ключ
+      # сайта, как у прежней APK: установленные обновляются поверх.
+      - name: Build APK (site release, for phones without Google Play)
+        env:
+          MAMU_SITE_APK: '1'
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+        run: flutter build apk --release --dart-define=API_URL=${{ inputs.api_url }} --dart-define=ENV=production --dart-define=GOOGLE_CLIENT_ID=${{ inputs.google_client_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-site-apk
+          retention-days: 3
+          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
+
       # Скорость (запуск, прокрутка) меряем только на скомпилированной сборке:
       # debug в разы медленнее. Profile подписан тем же debug-ключом.
       - name: Build APK (profile, for speed measurements)
