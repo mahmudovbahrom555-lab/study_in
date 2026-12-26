@@ -15,6 +15,9 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+// MAMU_SITE_APK=1 и ключ сайта из CI (flutter-build.yml) — APK для mamu.education.
+val siteApk = System.getenv("MAMU_SITE_APK") == "1" &&
+    System.getenv("DEBUG_KEYSTORE_PATH")?.let { file(it).isFile } == true
 val releaseSigningFile = rootProject.file("key.properties")
 val releaseSigning = Properties().apply {
     if (releaseSigningFile.isFile) {
@@ -80,7 +83,10 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("release")
+            // APK для сайта (телефоны без Google Play): сборка release — не
+            // отладочная, — но подпись ключом сайта, а не ключом загрузки Play.
+            signingConfig = if (siteApk) signingConfigs.getByName("debug")
+                else signingConfigs.findByName("release")
         }
     }
 }
@@ -106,7 +112,7 @@ val validateReleaseConfiguration by tasks.registering {
                 apiUri.userInfo == null && apiUri.query == null && apiUri.fragment == null) {
             "Set --dart-define=API_URL to the production HTTPS API URL once for the Android release."
         }
-        check(releaseSigningFile.isFile) {
+        check(releaseSigningFile.isFile || siteApk) {
             "Create android/key.properties with the Google Play upload key before building release."
         }
     }
