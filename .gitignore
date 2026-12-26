@@ -60,11 +60,9 @@ logs/
 secrets/
 *.pem
 *.key
-# Ключи подписи и сервисных аккаунтов. debug.keystore уже в репозитории
-# (общая подпись тестовых сборок) — исключение.
+# Ключи подписи и сервисных аккаунтов — только в секретах CI.
 *.jks
 *.keystore
 *.p12
-!flutter_app/android/app/debug.keystore
 *firebase-adminsdk*.json
 firebase-credentials.json
