@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../pages/join_group_page.dart';
 import '../providers/groups_provider.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/error_message.dart';
+import '../../../../core/router/routes.dart';
 
 class JoinGroupSheet extends ConsumerStatefulWidget {
   const JoinGroupSheet({super.key});
@@ -78,12 +80,20 @@ class _JoinGroupSheetState extends ConsumerState<JoinGroupSheet> {
     final code = _codeCtrl.text.trim().toUpperCase();
     setState(() => _sending = true);
     try {
-      final sent = await ref.read(groupsRepositoryProvider).joinGroup(code);
+      // Код дал репетитор — это то же, что ссылка: сразу в группу.
+      final sent = await ref
+          .read(groupsRepositoryProvider)
+          .joinGroup(code, viaLink: true);
       ref.invalidate(myJoinRequestsProvider);
       if (!mounted) return;
       final text = joinRequestSentText(context, sent);
       messenger.showSnackBar(SnackBar(content: Text(text)));
+      final router = GoRouter.of(context);
       Navigator.of(context).pop();
+      if (sent.joined) {
+        await ref.read(groupsProvider.notifier).load();
+        await router.push(Routes.group(sent.groupId));
+      }
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
       if (mounted) setState(() => _sending = false);

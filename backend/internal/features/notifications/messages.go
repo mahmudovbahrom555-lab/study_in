@@ -9,6 +9,7 @@ type Kind string
 
 const (
 	KindJoinRequest       Kind = "join_request"       // репетитору: заявка в группу
+	KindStudentJoined     Kind = "student_joined"     // репетитору: ученик вступил по его ссылке
 	KindHomeworkSubmitted Kind = "homework_submitted" // репетитору: ученик сдал ДЗ
 	KindNewAssignment     Kind = "new_assignment"     // ученику: новое задание
 	KindHomeworkGraded    Kind = "homework_graded"    // ученику: работа проверена
@@ -28,6 +29,11 @@ var messages = map[Kind]map[string]text{
 		"ru": {"Новая заявка в группу", "{student} хочет вступить в группу «{group}». Откройте группу, чтобы принять или отклонить."},
 		"uz": {"Guruhga yangi ariza", "{student} «{group}» guruhiga qo‘shilmoqchi. Qabul qilish yoki rad etish uchun guruhni oching."},
 		"en": {"New request to join", "{student} wants to join “{group}”. Open the group to accept or decline."},
+	},
+	KindStudentJoined: {
+		"ru": {"Новый ученик в группе", "{student} вступил(а) в группу «{group}» по вашей ссылке — пробный период. Изменить статус или удалить ученика можно в группе."},
+		"uz": {"Guruhda yangi o‘quvchi", "{student} sizning havolangiz orqali «{group}» guruhiga qo‘shildi — sinov davri. Holatni o‘zgartirish yoki o‘quvchini o‘chirish guruh ichida."},
+		"en": {"New student in your group", "{student} joined “{group}” with your link — trial period. Change the status or remove the student in the group."},
 	},
 	KindHomeworkSubmitted: {
 		"ru": {"Сдано домашнее задание", "{student} сдал(а) «{title}» в группе «{group}»."},

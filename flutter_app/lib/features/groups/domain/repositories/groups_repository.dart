@@ -31,8 +31,12 @@ abstract class GroupsRepository {
   );
   Future<void> deleteGroup(String id);
   Future<Group> archiveGroup(String id);
-  Future<JoinRequest> joinGroup(String inviteCode);
-  Future<JoinRequest> enrollChild(String inviteCode, String studentId);
+  Future<JoinRequest> joinGroup(String inviteCode, {required bool viaLink});
+  Future<JoinRequest> enrollChild(
+    String inviteCode,
+    String studentId, {
+    required bool viaLink,
+  });
   Future<GroupPreview> previewGroup(String inviteCode);
   Future<List<GroupPreview>> searchGroups(String query);
   Future<List<JoinRequest>> myJoinRequests();

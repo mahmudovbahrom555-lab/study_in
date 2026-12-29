@@ -115,20 +115,33 @@ class GroupsApi {
     return GroupDto.fromJson(resp.data!['data'] as Map<String, dynamic>);
   }
 
-  /// Заявка в группу; в группу ученик попадёт, когда репетитор её примет.
-  Future<JoinRequest> joinGroup(String inviteCode) async {
+  /// Вступление в группу. viaLink — код из ссылки, кода или QR репетитора:
+  /// сразу в группу (пробный период); из поиска — заявка репетитору.
+  Future<JoinRequest> joinGroup(
+    String inviteCode, {
+    required bool viaLink,
+  }) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/groups/join',
-      data: {'invite_code': inviteCode},
+      data: {'invite_code': inviteCode, 'via': viaLink ? 'link' : 'search'},
     );
     return joinRequestFromJson(resp.data!['data'] as Map<String, dynamic>);
   }
 
-  /// Родитель записывает своего ребёнка: заявка сразу у репетитора.
-  Future<JoinRequest> enrollChild(String inviteCode, String studentId) async {
+  /// Родитель записывает своего ребёнка: по ссылке репетитора — сразу в
+  /// группу, иначе заявка репетитору.
+  Future<JoinRequest> enrollChild(
+    String inviteCode,
+    String studentId, {
+    required bool viaLink,
+  }) async {
     final resp = await _dio.post<Map<String, dynamic>>(
       '/groups/enroll',
-      data: {'invite_code': inviteCode, 'student_id': studentId},
+      data: {
+        'invite_code': inviteCode,
+        'student_id': studentId,
+        'via': viaLink ? 'link' : 'search',
+      },
     );
     return joinRequestFromJson(resp.data!['data'] as Map<String, dynamic>);
   }

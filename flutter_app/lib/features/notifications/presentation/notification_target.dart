@@ -8,6 +8,7 @@ const _assignmentKinds = {
 };
 const _groupKinds = {
   'join_request',
+  'student_joined',
   'package_low',
   'lesson_soon',
   'lesson_started',

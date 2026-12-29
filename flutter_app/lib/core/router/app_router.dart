@@ -109,8 +109,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/parent/:code', builder: (_, __) => const SplashPage()),
       GoRoute(
         path: '/join-group/:code',
-        builder: (_, state) =>
-            JoinGroupPage(code: state.pathParameters['code']!),
+        builder: (_, state) => JoinGroupPage(
+          code: state.pathParameters['code']!,
+          fromSearch: state.uri.queryParameters['from'] == 'search',
+        ),
       ),
       GoRoute(
         path: Routes.groupSearch,

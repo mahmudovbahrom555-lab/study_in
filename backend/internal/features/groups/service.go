@@ -338,7 +338,8 @@ func (s *Service) JoinGroup(ctx context.Context, studentID uuid.UUID, req JoinGr
 		}
 	}
 
-	jr, err := s.repo.UpsertJoinRequest(ctx, g.ID, studentID, status, nil)
+	viaLink := req.Via == viaLinkSource
+	jr, err := s.repo.UpsertJoinRequest(ctx, g.ID, studentID, status, nil, viaLink)
 	if err != nil {
 		return nil, fmt.Errorf("groups.JoinGroup request: %w", err)
 	}
@@ -347,9 +348,9 @@ func (s *Service) JoinGroup(ctx context.Context, studentID uuid.UUID, req JoinGr
 	}
 	// Ребёнок ждёт родителя — репетитору сообщим, когда родитель разрешит.
 	if jr.Status == domain.JoinRequestPending {
-		s.notify(ctx, g.TeacherID, "join_request", map[string]string{
-			"student": applicant.Name, "group": g.Name, "group_id": g.ID.String(),
-		})
+		if jr, err = s.admitOrAsk(ctx, jr, g, applicant.Name); err != nil {
+			return nil, err
+		}
 	}
 	return &JoinRequestResponse{
 		ID: jr.ID, GroupID: g.ID, GroupName: g.Name, Status: jr.Status,
@@ -403,9 +404,16 @@ func (s *Service) EnrollChild(ctx context.Context, parentID uuid.UUID, req Enrol
 	if err != nil {
 		return nil, err
 	}
-	jr, err := s.repo.UpsertJoinRequest(ctx, g.ID, req.StudentID, domain.JoinRequestPending, &parentID)
+	jr, err := s.repo.UpsertJoinRequest(ctx, g.ID, req.StudentID, domain.JoinRequestPending, &parentID, req.Via == viaLinkSource)
 	if err != nil {
 		return nil, fmt.Errorf("groups.EnrollChild request: %w", err)
+	}
+	child, err := s.repo.GetApplicant(ctx, req.StudentID)
+	if err != nil {
+		return nil, fmt.Errorf("groups.EnrollChild applicant: %w", err)
+	}
+	if jr, err = s.admitOrAsk(ctx, jr, g, child.Name); err != nil {
+		return nil, err
 	}
 	return &JoinRequestResponse{ID: jr.ID, GroupID: g.ID, GroupName: g.Name, Status: jr.Status, HasParent: true}, nil
 }
@@ -472,7 +480,47 @@ func (s *Service) DecideParentConsent(ctx context.Context, requestID, parentID u
 	if !ok {
 		return errRequestDecided // второй родитель успел ответить раньше
 	}
-	return nil
+	if !approve {
+		return nil
+	}
+	// Родитель разрешил: по ссылке репетитора — сразу в группу, иначе заявка
+	// репетитору. Раньше репетитору здесь не приходило ничего.
+	jr.Status = domain.JoinRequestPending
+	g, err := s.repo.GetGroupByID(ctx, jr.GroupID)
+	if err != nil {
+		return fmt.Errorf("groups.DecideParentConsent group: %w", err)
+	}
+	if g == nil {
+		return domain.ErrNotFound
+	}
+	child, err := s.repo.GetApplicant(ctx, jr.StudentID)
+	if err != nil {
+		return fmt.Errorf("groups.DecideParentConsent applicant: %w", err)
+	}
+	_, err = s.admitOrAsk(ctx, jr, g, child.Name)
+	return err
+}
+
+// viaLinkSource — код пришёл из ссылки, кода или QR репетитора (JoinGroupRequest.Via).
+const viaLinkSource = "link"
+
+// admitOrAsk — ожидающая заявка: пришёл по ссылке репетитора — сразу в группу
+// с пробным периодом (репетитор ссылку дал сам; ждали в среднем 15 ч, ни одной
+// не отклонили — данные 2026-12-29), иначе заявка репетитору.
+func (s *Service) admitOrAsk(ctx context.Context, jr *domain.GroupJoinRequest, g *domain.Group, student string) (*domain.GroupJoinRequest, error) {
+	params := map[string]string{"student": student, "group": g.Name, "group_id": g.ID.String()}
+	if !jr.ViaLink {
+		s.notify(ctx, g.TeacherID, "join_request", params)
+		return jr, nil
+	}
+	m := &domain.GroupMember{GroupID: g.ID, StudentID: jr.StudentID, JoinedAt: time.Now(), PaymentStatus: domain.PaymentStatusTrial}
+	if err := s.repo.AcceptJoinRequest(ctx, jr.ID, m); err != nil {
+		return nil, fmt.Errorf("groups.admit: %w", err)
+	}
+	s.notify(ctx, g.TeacherID, "student_joined", params)
+	admitted := *jr
+	admitted.Status = domain.JoinRequestAccepted
+	return &admitted, nil
 }
 
 // PreviewGroup — карточка группы по коду: показывается ученику до заявки.

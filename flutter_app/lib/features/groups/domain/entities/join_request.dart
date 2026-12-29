@@ -23,6 +23,9 @@ class JoinRequest {
   final bool hasParent;
 
   bool get waitsForParent => status == 'parent_pending';
+
+  /// Вступил сразу — по ссылке репетитора.
+  bool get joined => status == 'accepted';
 }
 
 /// Заявка в списке репетитора.

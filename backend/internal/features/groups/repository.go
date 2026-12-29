@@ -46,7 +46,7 @@ type Repository interface {
 	// UpsertJoinRequest создаёт заявку или снова делает прежнюю ожидающей
 	// (status — pending или parent_pending у ребёнка младше 13; approvedBy —
 	// родитель, если заявку подал или уже разрешил он).
-	UpsertJoinRequest(ctx context.Context, groupID, studentID uuid.UUID, status domain.JoinRequestStatus, approvedBy *uuid.UUID) (*domain.GroupJoinRequest, error)
+	UpsertJoinRequest(ctx context.Context, groupID, studentID uuid.UUID, status domain.JoinRequestStatus, approvedBy *uuid.UUID, viaLink bool) (*domain.GroupJoinRequest, error)
 	GetJoinRequest(ctx context.Context, id uuid.UUID) (*domain.GroupJoinRequest, error)
 	ListPendingJoinRequests(ctx context.Context, groupID uuid.UUID) ([]*domain.JoinRequestDetail, error)
 	ListMyPendingJoinRequests(ctx context.Context, studentID uuid.UUID) ([]*domain.MyJoinRequest, error)

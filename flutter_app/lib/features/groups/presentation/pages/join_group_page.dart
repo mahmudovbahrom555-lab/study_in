@@ -18,9 +18,12 @@ import '../../../complaints/report_sheet.dart';
 /// Карточка группы по ссылке-приглашению: ученик отправляет заявку,
 /// в группу он попадёт, когда репетитор её примет.
 class JoinGroupPage extends ConsumerStatefulWidget {
-  const JoinGroupPage({super.key, required this.code});
+  const JoinGroupPage({super.key, required this.code, this.fromSearch = false});
 
   final String code;
+
+  /// Нашли поиском — заявка репетитору; иначе код от репетитора — сразу в группу.
+  final bool fromSearch;
 
   @override
   ConsumerState<JoinGroupPage> createState() => _JoinGroupPageState();
@@ -47,7 +50,7 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
             _PreviewCard(group: g),
             const SizedBox(height: 24),
             if (role == 'parent')
-              _ParentEnroll(code: code)
+              _ParentEnroll(code: code, viaLink: !widget.fromSearch)
             else if (role != 'student')
               Text(context.l10n.joinOnlyStudents, textAlign: TextAlign.center)
             else if (_sent case final sent?) ...[
@@ -69,7 +72,11 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
             ] else
               FilledButton(
                 onPressed: _sending ? null : () => _send(code),
-                child: Text(context.l10n.sendJoinRequest),
+                child: Text(
+                  widget.fromSearch
+                      ? context.l10n.sendJoinRequest
+                      : context.l10n.joinGroupNow,
+                ),
               ),
             const SizedBox(height: 12),
             TextButton(
@@ -96,9 +103,22 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _sending = true);
     try {
-      final sent = await ref.read(groupsRepositoryProvider).joinGroup(code);
+      final sent = await ref
+          .read(groupsRepositoryProvider)
+          .joinGroup(code, viaLink: !widget.fromSearch);
       ref.invalidate(myJoinRequestsProvider);
-      if (mounted) setState(() => _sent = sent);
+      if (!mounted) return;
+      if (sent.joined) {
+        // Вступил сразу (ссылка репетитора) — в группу, без ожидания.
+        await ref.read(groupsProvider.notifier).load();
+        if (!mounted) return;
+        messenger.showSnackBar(
+          SnackBar(content: Text(joinRequestSentText(context, sent))),
+        );
+        context.pushReplacement(Routes.group(sent.groupId));
+        return;
+      }
+      setState(() => _sent = sent);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
     } finally {
@@ -110,9 +130,10 @@ class _JoinGroupPageState extends ConsumerState<JoinGroupPage> {
 /// Родитель записывает своих привязанных детей: заявка сразу у репетитора,
 /// согласие родителя уже есть.
 class _ParentEnroll extends ConsumerStatefulWidget {
-  const _ParentEnroll({required this.code});
+  const _ParentEnroll({required this.code, required this.viaLink});
 
   final String code;
+  final bool viaLink;
 
   @override
   ConsumerState<_ParentEnroll> createState() => _ParentEnrollState();
@@ -120,6 +141,7 @@ class _ParentEnroll extends ConsumerStatefulWidget {
 
 class _ParentEnrollState extends ConsumerState<_ParentEnroll> {
   final _sent = <String>{};
+  final _joined = <String>{};
   String? _sending;
 
   @override
@@ -133,8 +155,14 @@ class _ParentEnrollState extends ConsumerState<_ParentEnroll> {
     setState(() => _sending = studentId);
     try {
       final repo = ref.read(groupsRepositoryProvider);
-      await repo.enrollChild(widget.code, studentId);
-      if (mounted) setState(() => _sent.add(studentId));
+      final r = await repo.enrollChild(
+        widget.code,
+        studentId,
+        viaLink: widget.viaLink,
+      );
+      if (mounted) {
+        setState(() => (r.joined ? _joined : _sent).add(studentId));
+      }
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(userErrorMessage(e))));
     } finally {
@@ -169,7 +197,12 @@ class _ParentEnrollState extends ConsumerState<_ParentEnroll> {
         for (final c in state.children)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: _sent.contains(c.studentId)
+            child: _joined.contains(c.studentId)
+                ? Text(
+                    context.l10n.enrollJoined(c.studentName),
+                    textAlign: TextAlign.center,
+                  )
+                : _sent.contains(c.studentId)
                 ? Text(
                     context.l10n.enrollSent(c.studentName),
                     textAlign: TextAlign.center,
@@ -255,6 +288,7 @@ class _Message extends StatelessWidget {
 /// а если родитель не привязан — как его позвать.
 String joinRequestSentText(BuildContext context, JoinRequest r) {
   final l10n = context.l10n;
+  if (r.joined) return l10n.joinedGroup(r.groupName);
   if (!r.waitsForParent) return l10n.joinRequestSent;
   return r.hasParent ? l10n.joinWaitsParent : l10n.joinNeedsParent;
 }
