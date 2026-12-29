@@ -385,7 +385,7 @@
   "errGradeMaxTooLarge": "Maksimal baho 1000 dan kichik bo‘lishi kerak",
   "inviteCopyCode": "Kodni nusxalash",
   "inviteCopyLink": "Havolani nusxalash",
-  "inviteSendTelegram": "Telegramga yuborish",
+  "inviteShareLink": "Havolani ulashish",
   "inviteShareText": "MaMu Learn’da «{group}» guruhiga qo‘shiling",
   "@inviteShareText": {"placeholders": {"group": {"type": "String"}}},
   "groupVisibleInSearch": "Qidiruvda ko‘rinadi — o‘quvchilar ariza yuboradi",

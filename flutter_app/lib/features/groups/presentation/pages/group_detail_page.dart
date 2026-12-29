@@ -1,9 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../live/presentation/live_banner.dart';
 import '../../../../core/config/app_config.dart';
@@ -531,7 +532,10 @@ class _GroupInfoCard extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => Padding(
+      // На маленьком телефоне (360×640) окно не помещалось на 124 px и низ
+      // обрезался: высота по содержимому, при нехватке — прокрутка.
+      isScrollControlled: true,
+      builder: (context) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -542,21 +546,24 @@ class _GroupInfoCard extends ConsumerWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
-            // Главное — переслать ссылку в Telegram-группу учеников: одна
-            // кнопка открывает выбор чата (t.me/share), без копирования.
+            // Главное — переслать ссылку туда, где репетитор общается с
+            // учениками: системный выбор (Telegram, WhatsApp, Instagram,
+            // WeChat…). Кнопка «в Telegram» не работала у тех, у кого его нет.
+            // В браузере выбора обычно нет (компьютер) — ссылка копируется.
             Semantics(
               container: true,
-              identifier: 'invite.telegram',
+              identifier: 'invite.share',
               child: FilledButton.icon(
-                icon: const Icon(LucideIcons.send, size: 18),
-                label: Text(context.l10n.inviteSendTelegram),
-                onPressed: () => launchUrl(
-                  Uri.https('t.me', '/share/url', {
-                    'url': AppConfig.joinLink(group.inviteCode),
-                    'text': context.l10n.inviteShareText(group.name),
-                  }),
-                  mode: LaunchMode.externalApplication,
+                icon: const Icon(
+                  kIsWeb ? LucideIcons.link : LucideIcons.share2,
+                  size: 18,
                 ),
+                label: Text(
+                  kIsWeb
+                      ? context.l10n.inviteCopyLink
+                      : context.l10n.inviteShareLink,
+                ),
+                onPressed: () => kIsWeb ? _copyLink(context) : _share(context),
               ),
             ),
             const SizedBox(height: 8),
@@ -583,11 +590,12 @@ class _GroupInfoCard extends ConsumerWidget {
                     );
                   },
                 ),
-                TextButton.icon(
-                  icon: const Icon(LucideIcons.link, size: 18),
-                  label: Text(context.l10n.inviteCopyLink),
-                  onPressed: () => _copyLink(context),
-                ),
+                if (!kIsWeb)
+                  TextButton.icon(
+                    icon: const Icon(LucideIcons.link, size: 18),
+                    label: Text(context.l10n.inviteCopyLink),
+                    onPressed: () => _copyLink(context),
+                  ),
                 TextButton.icon(
                   icon: const Icon(LucideIcons.qrCode, size: 18),
                   label: Text(context.l10n.groupQr),
@@ -621,6 +629,15 @@ class _GroupInfoCard extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _share(BuildContext context) => SharePlus.instance.share(
+    ShareParams(
+      text:
+          '${context.l10n.inviteShareText(group.name)}\n'
+          '${AppConfig.joinLink(group.inviteCode)}',
+      subject: context.l10n.inviteShareText(group.name),
+    ),
+  );
 
   Future<void> _copyLink(BuildContext context) async {
     final link = AppConfig.joinLink(group.inviteCode);

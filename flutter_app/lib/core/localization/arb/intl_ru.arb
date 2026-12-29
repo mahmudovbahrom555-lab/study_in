@@ -399,7 +399,7 @@
   "errGradeMaxTooLarge": "Максимальная оценка должна быть меньше 1000",
   "inviteCopyCode": "Скопировать код",
   "inviteCopyLink": "Скопировать ссылку",
-  "inviteSendTelegram": "Отправить в Telegram",
+  "inviteShareLink": "Поделиться ссылкой",
   "inviteShareText": "Вступайте в группу «{group}» в MaMu Learn",
   "@inviteShareText": {"placeholders": {"group": {"type": "String"}}},
   "groupVisibleInSearch": "Видна в поиске — ученики отправляют заявку",

@@ -451,7 +451,7 @@
   "errGradeMaxTooLarge": "The maximum grade must be below 1000",
   "inviteCopyCode": "Copy code",
   "inviteCopyLink": "Copy link",
-  "inviteSendTelegram": "Send to Telegram",
+  "inviteShareLink": "Share the link",
   "inviteShareText": "Join “{group}” on MaMu Learn",
   "@inviteShareText": {"placeholders": {"group": {"type": "String"}}},
   "groupVisibleInSearch": "Visible in search — students send a join request",
