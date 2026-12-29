@@ -9,7 +9,10 @@ abstract class Routes {
   static const home = '/home';
   static const groups = '/groups';
   static String group(String id) => '/groups/$id';
-  static String joinGroup(String code) => '/join-group/$code';
+
+  /// fromSearch — группу нашли поиском: заявка репетитору, а не сразу в группу.
+  static String joinGroup(String code, {bool fromSearch = false}) =>
+      '/join-group/$code${fromSearch ? '?from=search' : ''}';
   static const groupSearch = '/group-search';
   static String groupFeed(String id) => '/groups/$id/feed';
 

@@ -119,16 +119,17 @@ func (r *memRepo) GetGroupPreviewByCode(_ context.Context, code string) (*domain
 	return nil, nil
 }
 
-func (r *memRepo) UpsertJoinRequest(_ context.Context, groupID, studentID uuid.UUID, status domain.JoinRequestStatus, approvedBy *uuid.UUID) (*domain.GroupJoinRequest, error) {
+func (r *memRepo) UpsertJoinRequest(_ context.Context, groupID, studentID uuid.UUID, status domain.JoinRequestStatus, approvedBy *uuid.UUID, viaLink bool) (*domain.GroupJoinRequest, error) {
 	for _, jr := range r.requests {
 		if jr.GroupID == groupID && jr.StudentID == studentID {
 			jr.Status = status
 			jr.ApprovedByParent = approvedBy
+			jr.ViaLink = viaLink
 			cp := *jr
 			return &cp, nil
 		}
 	}
-	jr := &domain.GroupJoinRequest{ID: uuid.New(), GroupID: groupID, StudentID: studentID, Status: status, ApprovedByParent: approvedBy}
+	jr := &domain.GroupJoinRequest{ID: uuid.New(), GroupID: groupID, StudentID: studentID, Status: status, ApprovedByParent: approvedBy, ViaLink: viaLink}
 	r.requests[jr.ID] = jr
 	cp := *jr
 	return &cp, nil
@@ -903,4 +904,103 @@ func TestJoinGroup_ClearReasons(t *testing.T) {
 	_, err = svc.JoinGroup(ctx, studentID, groups.JoinGroupRequest{InviteCode: " " + strings.ToLower(g.InviteCode)})
 	require.ErrorAs(t, err, &de)
 	assert.Equal(t, "GROUP_ARCHIVED", de.Code)
+}
+
+func kinds(ev *recEvents) []string {
+	var out []string
+	for _, e := range ev.sent {
+		out = append(out, e["kind"])
+	}
+	return out
+}
+
+// По ссылке репетитора ученик вступает сразу, пробный период; из поиска и из
+// старых версий приложения (via пустой) — заявка, как раньше. Данные
+// 2026-12-29: заявки ждали в среднем 15 ч, ни одну не отклонили.
+func TestJoinGroup_ByTutorLinkJoinsAtOnce(t *testing.T) {
+	ctx := context.Background()
+	for _, c := range []struct {
+		via      string
+		member   bool
+		wantKind string
+	}{
+		{"link", true, "student_joined"},
+		{"search", false, "join_request"},
+		{"", false, "join_request"},
+	} {
+		ev := &recEvents{}
+		svc := buildSvc().WithEvents(ev)
+		g, _ := svc.CreateGroup(ctx, teacherID, groups.CreateGroupRequest{Name: "IELTS"})
+		resp, err := svc.JoinGroup(ctx, studentID, groups.JoinGroupRequest{InviteCode: g.InviteCode, Via: c.via})
+		require.NoError(t, err, c.via)
+		members, _ := svc.ListMembers(ctx, g.ID, teacherID, domain.RoleTeacher)
+		if c.member {
+			assert.Equal(t, domain.JoinRequestAccepted, resp.Status)
+			require.Len(t, members, 1)
+			assert.Equal(t, domain.PaymentStatusTrial, members[0].PaymentStatus)
+			reqs, _ := svc.ListJoinRequests(ctx, g.ID, teacherID)
+			assert.Empty(t, reqs, "no request left to accept")
+		} else {
+			assert.Equal(t, domain.JoinRequestPending, resp.Status, c.via)
+			assert.Empty(t, members, c.via)
+		}
+		assert.Equal(t, []string{c.wantKind}, kinds(ev), c.via)
+	}
+}
+
+// Ребёнок по ссылке: сначала согласие родителя (закон), после него — сразу в
+// группу. Без ссылки — заявка репетитору, и он теперь об этом узнаёт.
+func TestChildByLink_JoinsAfterParentConsent(t *testing.T) {
+	ctx := context.Background()
+	for _, via := range []string{"link", "search"} {
+		repo := newMemRepo()
+		ev := &recEvents{}
+		svc := groups.NewService(repo).WithEvents(ev)
+		parentID := uuid.New()
+		repo.children[studentID] = true
+		repo.parents[studentID] = []domain.ParentRef{{ID: parentID, Language: domain.LanguageRu}}
+		g, _ := svc.CreateGroup(ctx, teacherID, groups.CreateGroupRequest{Name: "Math"})
+
+		jr, err := svc.JoinGroup(ctx, studentID, groups.JoinGroupRequest{InviteCode: g.InviteCode, Via: via})
+		require.NoError(t, err)
+		assert.Equal(t, domain.JoinRequestParentPending, jr.Status, "parent first, always")
+		assert.Empty(t, kinds(ev), "tutor waits for the parent")
+
+		require.NoError(t, svc.DecideParentConsent(ctx, jr.ID, parentID, true))
+		members, _ := svc.ListMembers(ctx, g.ID, teacherID, domain.RoleTeacher)
+		if via == "link" {
+			assert.Len(t, members, 1)
+			assert.Equal(t, []string{"student_joined"}, kinds(ev))
+		} else {
+			assert.Empty(t, members)
+			assert.Equal(t, []string{"join_request"}, kinds(ev), "was silent before")
+		}
+	}
+}
+
+// Родитель записывает ребёнка по ссылке репетитора — сразу в группу; без
+// ссылки — заявка, и репетитор об этом узнаёт (раньше — молча).
+func TestEnrollChild_ByLink(t *testing.T) {
+	ctx := context.Background()
+	for _, via := range []string{"link", ""} {
+		repo := newMemRepo()
+		ev := &recEvents{}
+		svc := groups.NewService(repo).WithEvents(ev)
+		parentID := uuid.New()
+		repo.children[studentID] = true
+		repo.parents[studentID] = []domain.ParentRef{{ID: parentID}}
+		g, _ := svc.CreateGroup(ctx, teacherID, groups.CreateGroupRequest{Name: "Math"})
+		jr, err := svc.EnrollChild(ctx, parentID, groups.EnrollChildRequest{InviteCode: g.InviteCode, StudentID: studentID, Via: via})
+		require.NoError(t, err)
+		members, _ := svc.ListMembers(ctx, g.ID, teacherID, domain.RoleTeacher)
+		if via == "link" {
+			assert.Equal(t, domain.JoinRequestAccepted, jr.Status)
+			assert.Len(t, members, 1)
+			assert.Equal(t, []string{"student_joined"}, kinds(ev))
+		} else {
+			assert.Equal(t, domain.JoinRequestPending, jr.Status)
+			assert.Empty(t, members)
+			assert.Equal(t, []string{"join_request"}, kinds(ev))
+		}
+	}
 }

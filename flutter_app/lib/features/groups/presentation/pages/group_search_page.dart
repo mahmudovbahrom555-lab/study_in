@@ -116,7 +116,9 @@ class _ResultTile extends StatelessWidget {
         [if (group.subject != null) group.subject!, tutor].join('\n'),
       ),
       isThreeLine: group.subject != null,
-      onTap: code == null ? null : () => context.push(Routes.joinGroup(code)),
+      onTap: code == null
+          ? null
+          : () => context.push(Routes.joinGroup(code, fromSearch: true)),
     );
   }
 }

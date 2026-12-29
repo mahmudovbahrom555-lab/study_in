@@ -42,12 +42,16 @@ type SetScheduleRequest struct {
 
 type JoinGroupRequest struct {
 	InviteCode string `json:"invite_code" validate:"required,min=4,max=10"`
+	// Via — откуда код: link (ссылка, код или QR репетитора) — вступает сразу;
+	// search или пусто (поиск, старые версии приложения) — заявка репетитору.
+	Via string `json:"via" validate:"omitempty,oneof=link search"`
 }
 
 // EnrollChildRequest — родитель записывает своего ребёнка в группу.
 type EnrollChildRequest struct {
 	InviteCode string    `json:"invite_code" validate:"required,min=4,max=10"`
 	StudentID  uuid.UUID `json:"student_id"  validate:"required"`
+	Via        string    `json:"via"          validate:"omitempty,oneof=link search"`
 }
 
 type UpdatePaymentRequest struct {

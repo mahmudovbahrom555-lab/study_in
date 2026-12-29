@@ -80,6 +80,8 @@ type GroupJoinRequest struct {
 	DecidedAt *time.Time        `db:"decided_at"`
 	// Родитель, разрешивший заявку ребёнка (миграция 000032).
 	ApprovedByParent *uuid.UUID `db:"approved_by_parent"`
+	// ViaLink — по ссылке или коду репетитора (миграция 000056): вступает сразу.
+	ViaLink bool `db:"via_link"`
 }
 
 // JoinRequestDetail — заявка с данными ученика (для репетитора).

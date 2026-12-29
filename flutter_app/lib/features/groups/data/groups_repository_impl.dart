@@ -95,12 +95,15 @@ class GroupsRepositoryImpl implements GroupsRepository {
   }
 
   @override
-  Future<JoinRequest> joinGroup(String inviteCode) =>
-      _api.joinGroup(inviteCode);
+  Future<JoinRequest> joinGroup(String inviteCode, {required bool viaLink}) =>
+      _api.joinGroup(inviteCode, viaLink: viaLink);
 
   @override
-  Future<JoinRequest> enrollChild(String inviteCode, String studentId) =>
-      _api.enrollChild(inviteCode, studentId);
+  Future<JoinRequest> enrollChild(
+    String inviteCode,
+    String studentId, {
+    required bool viaLink,
+  }) => _api.enrollChild(inviteCode, studentId, viaLink: viaLink);
 
   @override
   Future<GroupPreview> previewGroup(String inviteCode) =>
