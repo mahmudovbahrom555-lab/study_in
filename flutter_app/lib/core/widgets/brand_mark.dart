@@ -171,21 +171,28 @@ class BrandTitle extends StatelessWidget {
         children: [
           const BrandMark(size: 28),
           const SizedBox(width: 8),
-          Text.rich(
-            TextSpan(
-              children: [
+          // На узком экране шапку делят серия ученика и кнопки — надпись
+          // уменьшается, а не обрезается до «MaMu Lear».
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text.rich(
                 TextSpan(
-                  text: 'MaMu ',
-                  style: base?.copyWith(fontWeight: FontWeight.w700),
+                  children: [
+                    TextSpan(
+                      text: 'MaMu ',
+                      style: base?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    TextSpan(
+                      text: 'Learn',
+                      style: base?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ],
                 ),
-                TextSpan(
-                  text: 'Learn',
-                  style: base?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],

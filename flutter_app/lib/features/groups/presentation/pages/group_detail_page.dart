@@ -496,6 +496,11 @@ class _GroupInfoCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Ученику без предмета и описания показывать нечего — иначе пустая
+    // полоса над разделами.
+    if (!isOwner && group.subject == null && group.description == null) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
