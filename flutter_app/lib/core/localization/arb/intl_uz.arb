@@ -398,6 +398,7 @@
   "findTutorEmpty": "{tutor} da ochiq guruhlar yo‘q yoki bunday repetitor yo‘q. Repetitordan havola yoki kod so‘rang.",
   "loginConsentAnd": " va ",
   "termsLink": "foydalanish qoidalarini",
+  "loginConsentEnd": " qabul qilasiz",
   "termsOfUse": "Foydalanish qoidalari",
   "reportAction": "Shikoyat qilish",
   "reportGroup": "Guruh ustidan shikoyat",

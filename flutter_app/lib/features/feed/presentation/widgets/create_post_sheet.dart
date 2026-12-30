@@ -27,7 +27,7 @@ class _CreatePostSheetState extends ConsumerState<CreatePostSheet> {
   Widget build(BuildContext context) {
     final isLoading = ref.watch(feedProvider(widget.groupId)).isLoading;
 
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.only(
         left: 16,
         right: 16,

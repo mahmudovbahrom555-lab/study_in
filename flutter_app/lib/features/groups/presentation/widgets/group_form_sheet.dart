@@ -39,7 +39,7 @@ class _GroupFormSheetState extends ConsumerState<GroupFormSheet> {
   Widget build(BuildContext context) {
     final isLoading = ref.watch(groupsProvider).isLoading;
 
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.only(
         left: 16,
         right: 16,

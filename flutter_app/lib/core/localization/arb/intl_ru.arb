@@ -412,6 +412,7 @@
   "findTutorEmpty": "У {tutor} нет открытых групп или такого репетитора нет. Попросите у репетитора ссылку или код.",
   "loginConsentAnd": " и ",
   "termsLink": "правила пользования",
+  "loginConsentEnd": "",
   "termsOfUse": "Правила пользования",
   "reportAction": "Пожаловаться",
   "reportGroup": "Пожаловаться на группу",
