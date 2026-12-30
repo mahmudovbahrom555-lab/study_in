@@ -176,6 +176,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => CreateQuizSheet(
         aiEnabled: ref.read(remoteConfigProvider).isEnabled(Feature.aiQuizzes),
         onSubmit:
@@ -214,6 +215,7 @@ class _AssignmentsPageState extends ConsumerState<AssignmentsPage> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => _CreateAssignmentSheet(
         onSubmit: ({required title, description, dueDate}) {
           ref
@@ -384,7 +386,7 @@ class _CreateAssignmentSheetState extends State<_CreateAssignmentSheet> {
   @override
   Widget build(BuildContext context) {
     final fmt = DateFormat('dd.MM.yyyy HH:mm');
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.only(
         left: 16,
         right: 16,

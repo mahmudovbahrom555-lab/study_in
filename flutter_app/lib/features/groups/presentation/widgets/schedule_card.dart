@@ -51,6 +51,7 @@ class ScheduleCard extends ConsumerWidget {
                 ? () => showModalBottomSheet<void>(
                     context: context,
                     isScrollControlled: true,
+                    useSafeArea: true,
                     builder: (_) =>
                         ScheduleEditor(groupId: group.id, initial: slots ?? []),
                   )

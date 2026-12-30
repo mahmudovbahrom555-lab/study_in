@@ -111,6 +111,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => const GroupFormSheet(),
     );
   }
@@ -119,6 +120,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => const JoinGroupSheet(),
     );
   }
@@ -163,6 +165,7 @@ class _TeacherEmptyState extends StatelessWidget {
               onPressed: () => showModalBottomSheet<void>(
                 context: context,
                 isScrollControlled: true,
+                useSafeArea: true,
                 builder: (_) => const GroupFormSheet(),
               ),
             ),

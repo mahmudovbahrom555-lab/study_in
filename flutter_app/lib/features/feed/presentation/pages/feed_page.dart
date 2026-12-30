@@ -135,6 +135,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => CreatePostSheet(groupId: widget.groupId),
     );
   }

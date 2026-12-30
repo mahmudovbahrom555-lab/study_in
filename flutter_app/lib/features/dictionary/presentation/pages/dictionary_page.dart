@@ -40,6 +40,7 @@ class _DictionaryPageState extends ConsumerState<DictionaryPage> {
     final message = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => _TranslationSheet(word: word),
     );
     if (message == null) return;
