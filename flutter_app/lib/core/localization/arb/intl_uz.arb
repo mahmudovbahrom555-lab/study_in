@@ -90,7 +90,7 @@
   "notificationsUnread": "Bildirishnomalar: {count} ta o‘qilmagan",
   "navGroups": "Guruhlar",
   "navChildren": "Farzandlar",
-  "readAll": "Barchasini o‘qildi deb belgilash",
+  "readAll": "Hammasini o‘qish",
   "noNotifications": "Bildirishnomalar yo‘q",
   "justNow": "hozirgina",
   "minutesAgo": "{n} daqiqa oldin",
