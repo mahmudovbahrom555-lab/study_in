@@ -465,6 +465,7 @@
   "@findTutorEmpty": {"placeholders": {"tutor": {"type": "String"}}},
   "loginConsentAnd": " and the ",
   "termsLink": "terms of use",
+  "loginConsentEnd": "",
   "termsOfUse": "Terms of use",
   "reportAction": "Report",
   "reportGroup": "Report the group",

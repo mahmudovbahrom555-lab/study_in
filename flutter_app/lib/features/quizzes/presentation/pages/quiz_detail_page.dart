@@ -58,6 +58,7 @@ class _QuizDetailPageState extends ConsumerState<QuizDetailPage> {
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
+        useSafeArea: true,
         builder: (_) => QuizImportSheet(
           groupId: groupId,
           quizId: quiz.id,
@@ -220,6 +221,7 @@ class _QuizBody extends ConsumerWidget {
                 onPressed: () => showModalBottomSheet<void>(
                   context: context,
                   isScrollControlled: true,
+                  useSafeArea: true,
                   builder: (_) =>
                       QuizImportSheet(groupId: groupId, quizId: quiz.id),
                 ),

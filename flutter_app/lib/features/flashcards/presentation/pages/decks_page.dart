@@ -33,6 +33,7 @@ class DecksPage extends ConsumerWidget {
                 onPressed: () => showModalBottomSheet<void>(
                   context: context,
                   isScrollControlled: true,
+                  useSafeArea: true,
                   builder: (_) => _CreateDeckSheet(groupId: groupId),
                 ),
                 child: const Icon(LucideIcons.plus),

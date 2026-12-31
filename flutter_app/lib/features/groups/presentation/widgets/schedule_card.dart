@@ -51,6 +51,7 @@ class ScheduleCard extends ConsumerWidget {
                 ? () => showModalBottomSheet<void>(
                     context: context,
                     isScrollControlled: true,
+                    useSafeArea: true,
                     builder: (_) =>
                         ScheduleEditor(groupId: group.id, initial: slots ?? []),
                   )
@@ -212,7 +213,7 @@ class _ScheduleEditorState extends ConsumerState<ScheduleEditor> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final locale = l10n.localeName;
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.only(
         left: 16,
         right: 16,

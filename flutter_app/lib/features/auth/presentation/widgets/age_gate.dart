@@ -35,78 +35,91 @@ class _AgeGateState extends State<AgeGate> {
       for (var d = thisYear - thisYear % 10; d >= _oldestDecade; d -= 10) d,
     ];
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Align(
-            alignment: Alignment.centerRight,
-            child: LanguageSwitcher(),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            l10n.ageGateTitle,
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.ageGateHint,
-            style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey),
-          ),
-          const SizedBox(height: 32),
-          Text(l10n.ageGateYear, style: theme.textTheme.titleSmall),
-          const SizedBox(height: 8),
-          // Два касания — десятилетие, потом год — вместо списка на 100 лет:
-          // взрослому не листать от текущего года вниз. Ничего не выбрано
-          // заранее (правила Play для семей).
-          // identifier — метка для сквозных тестов (docs/testing/e2e-plan.md).
-          Semantics(
-            container: true,
-            identifier: 'auth.year',
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+    // Кнопка закреплена внизу: на маленьком экране список лет уводил её
+    // за край, и после выбора года казалось, что ничего не произошло.
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final d in [...decades, _earlier])
-                  Semantics(
-                    container: true,
-                    identifier: 'auth.decade.${d == _earlier ? 'earlier' : d}',
-                    child: ChoiceChip(
-                      label: Text(
-                        d == _earlier
-                            ? l10n.ageGateEarlier
-                            : l10n.ageGateDecade(d),
-                      ),
-                      selected: _decade == d,
-                      onSelected: (_) => setState(() {
-                        _decade = d;
-                        _year = null;
-                      }),
-                    ),
+                const Align(
+                  alignment: Alignment.centerRight,
+                  child: LanguageSwitcher(),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  l10n.ageGateTitle,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.ageGateHint,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: Colors.grey,
+                  ),
+                ),
+                const SizedBox(height: 32),
+                Text(l10n.ageGateYear, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 8),
+                // Два касания — десятилетие, потом год — вместо списка на 100 лет:
+                // взрослому не листать от текущего года вниз. Ничего не выбрано
+                // заранее (правила Play для семей).
+                // identifier — метка для сквозных тестов (docs/testing/e2e-plan.md).
+                Semantics(
+                  container: true,
+                  identifier: 'auth.year',
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final d in [...decades, _earlier])
+                        Semantics(
+                          container: true,
+                          identifier:
+                              'auth.decade.${d == _earlier ? 'earlier' : d}',
+                          child: ChoiceChip(
+                            label: Text(
+                              d == _earlier
+                                  ? l10n.ageGateEarlier
+                                  : l10n.ageGateDecade(d),
+                            ),
+                            selected: _decade == d,
+                            onSelected: (_) => setState(() {
+                              _decade = d;
+                              _year = null;
+                            }),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (_decade != null) ...[
+                  const SizedBox(height: 20),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final y in _years(thisYear))
+                        ChoiceChip(
+                          label: Text('$y'),
+                          selected: _year == y,
+                          onSelected: (_) => setState(() => _year = y),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
-          if (_decade != null) ...[
-            const SizedBox(height: 20),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final y in _years(thisYear))
-                  ChoiceChip(
-                    label: Text('$y'),
-                    selected: _year == y,
-                    onSelected: (_) => setState(() => _year = y),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 24),
-          SizedBox(
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          child: SizedBox(
             width: double.infinity,
             height: 52,
             child: Semantics(
@@ -120,8 +133,8 @@ class _AgeGateState extends State<AgeGate> {
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

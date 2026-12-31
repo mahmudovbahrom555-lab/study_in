@@ -109,7 +109,7 @@ class _AddGradeSheetState extends State<AddGradeSheet> {
     final insets = MediaQuery.viewInsetsOf(context);
     final theme = Theme.of(context);
 
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + insets.bottom),
       child: Form(
         key: _formKey,

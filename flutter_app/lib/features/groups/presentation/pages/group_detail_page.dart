@@ -236,6 +236,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
         showModalBottomSheet<void>(
           context: context,
           isScrollControlled: true,
+          useSafeArea: true,
           builder: (_) => GroupFormSheet(group: group),
         );
       case 'archive':
@@ -496,6 +497,11 @@ class _GroupInfoCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Ученику без предмета и описания показывать нечего — иначе пустая
+    // полоса над разделами.
+    if (!isOwner && group.subject == null && group.description == null) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -535,6 +541,7 @@ class _GroupInfoCard extends ConsumerWidget {
       // На маленьком телефоне (360×640) окно не помещалось на 124 px и низ
       // обрезался: высота по содержимому, при нехватке — прокрутка.
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         child: Column(

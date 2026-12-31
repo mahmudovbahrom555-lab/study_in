@@ -74,6 +74,8 @@ class _ConsentNoteState extends State<_ConsentNote> {
             style: link,
             recognizer: _termsTap,
           ),
+          // В узбекском глагол стоит в конце: «… qoidalarini qabul qilasiz».
+          TextSpan(text: context.l10n.loginConsentEnd),
         ],
       ),
       textAlign: TextAlign.center,

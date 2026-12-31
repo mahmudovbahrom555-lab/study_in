@@ -138,6 +138,7 @@ class _TeacherView extends ConsumerWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => AddGradeSheet(
         students: members,
         onSubmit: ref.read(groupGradesProvider(groupId).notifier).createGrade,

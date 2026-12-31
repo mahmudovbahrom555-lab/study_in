@@ -187,6 +187,7 @@ class _LessonPageState extends ConsumerState<LessonPage> {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => QuestionSheet(
         groupId: widget.groupId,
         courseId: widget.courseId,
