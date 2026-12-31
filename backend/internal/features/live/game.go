@@ -1,4 +1,5 @@
-// Package live — живой тест на уроке, как Kahoot (docs/design/LIVE-QUIZ.md).
+// Package live — живой тест на уроке: вопрос на общем экране, ученики
+// отвечают с телефонов (docs/design/LIVE-QUIZ.md).
 // game.go — ход игры без сети и базы: лобби → вопрос → итог вопроса → …
 // → конец. Часы подаются снаружи, поэтому всё проверяется в тестах.
 package live
@@ -101,7 +102,7 @@ func (g *Game) Next(now time.Time) error {
 // Deadline — когда кончается время текущего вопроса.
 func (g *Game) Deadline() time.Time { return g.StartedAt.Add(g.Limit) }
 
-// Points — очки за верный ответ, как у Kahoot: 1000 сразу, 500 в последний
+// Points — очки за верный ответ: 1000 сразу, 500 в последний
 // миг, между ними — по прямой.
 func Points(after, limit time.Duration) int {
 	f := float64(after) / float64(limit)

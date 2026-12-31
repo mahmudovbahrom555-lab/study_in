@@ -123,7 +123,7 @@ type QuizResponse struct {
 	OpenAt      *time.Time `json:"open_at"`
 	CloseAt     *time.Time `json:"close_at"`
 	IsPublished bool       `json:"is_published"`
-	// InstantFeedback — проверять каждый вопрос по ходу (как в Duolingo).
+	// InstantFeedback — проверять каждый вопрос по ходу.
 	InstantFeedback bool `json:"instant_feedback"`
 	Shuffle         bool `json:"shuffle"`
 	// AudioURL — временная ссылка на запись к тесту (аудирование).
