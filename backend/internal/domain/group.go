@@ -15,18 +15,20 @@ const (
 )
 
 type Group struct {
-	ID          uuid.UUID  `db:"id"`
-	TeacherID   uuid.UUID  `db:"teacher_id"`
-	Name        string     `db:"name"`
-	Subject     *string    `db:"subject"`
-	Description *string    `db:"description"`
-	InviteCode  string     `db:"invite_code"`
-	IsArchived  bool       `db:"is_archived"`
-	IsPublic    bool       `db:"is_public"`  // открытая группа видна в поиске
-	OnlineURL   *string    `db:"online_url"` // ссылка на онлайн-урок (миграция 000035)
-	CreatedAt   time.Time  `db:"created_at"`
-	UpdatedAt   time.Time  `db:"updated_at"`
-	DeletedAt   *time.Time `db:"deleted_at"`
+	ID          uuid.UUID `db:"id"`
+	TeacherID   uuid.UUID `db:"teacher_id"`
+	Name        string    `db:"name"`
+	Subject     *string   `db:"subject"`
+	Description *string   `db:"description"`
+	InviteCode  string    `db:"invite_code"`
+	// SearchCode — код для поиска (миграция 000057): по нему только заявка.
+	SearchCode string     `db:"search_code"`
+	IsArchived bool       `db:"is_archived"`
+	IsPublic   bool       `db:"is_public"`  // открытая группа видна в поиске
+	OnlineURL  *string    `db:"online_url"` // ссылка на онлайн-урок (миграция 000035)
+	CreatedAt  time.Time  `db:"created_at"`
+	UpdatedAt  time.Time  `db:"updated_at"`
+	DeletedAt  *time.Time `db:"deleted_at"`
 	// Добавлена миграцией 000016. Нужна здесь, т.к. репозиторий делает SELECT *,
 	// а sqlx падает на колонках без соответствующего поля.
 	CEFRLevel *string `db:"cefr_level"`

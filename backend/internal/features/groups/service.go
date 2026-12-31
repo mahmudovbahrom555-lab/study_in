@@ -22,6 +22,10 @@ const safeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 const inviteCodeLen = 8
 
+// searchCodeLen — длина кода из поиска: длиннее кода приглашения, поэтому
+// коды двух видов не совпадают.
+const searchCodeLen = 10
+
 type Service struct {
 	events   EventNotifier
 	repo     Repository
@@ -77,9 +81,13 @@ func (s *Service) CreateGroup(ctx context.Context, teacherID uuid.UUID, req Crea
 	if err != nil {
 		return nil, err
 	}
-	code, err := generateInviteCode()
+	code, err := generateCode(inviteCodeLen)
 	if err != nil {
 		return nil, fmt.Errorf("groups.CreateGroup generate invite: %w", err)
+	}
+	searchCode, err := generateCode(searchCodeLen)
+	if err != nil {
+		return nil, fmt.Errorf("groups.CreateGroup generate search code: %w", err)
 	}
 
 	now := time.Now()
@@ -90,6 +98,7 @@ func (s *Service) CreateGroup(ctx context.Context, teacherID uuid.UUID, req Crea
 		Subject:     req.Subject,
 		Description: req.Description,
 		InviteCode:  code,
+		SearchCode:  searchCode,
 		IsArchived:  false,
 		IsPublic:    req.IsPublic,
 		OnlineURL:   onlineURL,
@@ -338,7 +347,7 @@ func (s *Service) JoinGroup(ctx context.Context, studentID uuid.UUID, req JoinGr
 		}
 	}
 
-	viaLink := req.Via == viaLinkSource
+	viaLink := req.Via == viaLinkSource && !fromSearch(g, req.InviteCode)
 	jr, err := s.repo.UpsertJoinRequest(ctx, g.ID, studentID, status, nil, viaLink)
 	if err != nil {
 		return nil, fmt.Errorf("groups.JoinGroup request: %w", err)
@@ -404,7 +413,8 @@ func (s *Service) EnrollChild(ctx context.Context, parentID uuid.UUID, req Enrol
 	if err != nil {
 		return nil, err
 	}
-	jr, err := s.repo.UpsertJoinRequest(ctx, g.ID, req.StudentID, domain.JoinRequestPending, &parentID, req.Via == viaLinkSource)
+	viaLink := req.Via == viaLinkSource && !fromSearch(g, req.InviteCode)
+	jr, err := s.repo.UpsertJoinRequest(ctx, g.ID, req.StudentID, domain.JoinRequestPending, &parentID, viaLink)
 	if err != nil {
 		return nil, fmt.Errorf("groups.EnrollChild request: %w", err)
 	}
@@ -503,6 +513,14 @@ func (s *Service) DecideParentConsent(ctx context.Context, requestID, parentID u
 
 // viaLinkSource — код пришёл из ссылки, кода или QR репетитора (JoinGroupRequest.Via).
 const viaLinkSource = "link"
+
+// fromSearch — ученик пришёл с кодом из поиска. Поиск показывает не код
+// приглашения, а свой (search_code): via присылает приложение, и без этого
+// любой нашедший открытую группу мог назваться «по ссылке» и войти без
+// одобрения репетитора.
+func fromSearch(g *domain.Group, code string) bool {
+	return g.SearchCode != "" && g.SearchCode == normalizeCode(code)
+}
 
 // admitOrAsk — ожидающая заявка: пришёл по ссылке репетитора — сразу в группу
 // с пробным периодом (репетитор ссылку дал сам; ждали в среднем 15 ч, ни одной
@@ -804,9 +822,9 @@ func (s *Service) assertVisible(ctx context.Context, g *domain.Group, callerID u
 	return nil
 }
 
-// generateInviteCode returns a cryptographically random invite code from safeAlphabet.
-func generateInviteCode() (string, error) {
-	b := make([]byte, inviteCodeLen)
+// generateCode returns a cryptographically random code from safeAlphabet.
+func generateCode(n int) (string, error) {
+	b := make([]byte, n)
 	alphabetLen := big.NewInt(int64(len(safeAlphabet)))
 	for i := range b {
 		n, err := rand.Int(rand.Reader, alphabetLen)

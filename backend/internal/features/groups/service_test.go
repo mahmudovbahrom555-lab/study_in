@@ -104,7 +104,7 @@ func (r *memRepo) SearchPublicGroups(_ context.Context, pattern, username string
 	var out []*domain.GroupPreview
 	for _, g := range r.groups {
 		if g.IsPublic && !g.IsArchived && g.DeletedAt == nil {
-			out = append(out, &domain.GroupPreview{ID: g.ID, Name: g.Name, InviteCode: g.InviteCode})
+			out = append(out, &domain.GroupPreview{ID: g.ID, Name: g.Name, InviteCode: g.SearchCode})
 		}
 	}
 	return out, nil
@@ -112,7 +112,7 @@ func (r *memRepo) SearchPublicGroups(_ context.Context, pattern, username string
 
 func (r *memRepo) GetGroupPreviewByCode(_ context.Context, code string) (*domain.GroupPreview, error) {
 	for _, g := range r.groups {
-		if g.InviteCode == code && g.DeletedAt == nil {
+		if (g.InviteCode == code || g.SearchCode == code) && g.DeletedAt == nil {
 			return &domain.GroupPreview{ID: g.ID, Name: g.Name, IsArchived: g.IsArchived, TeacherName: "Teacher"}, nil
 		}
 	}
@@ -197,7 +197,7 @@ func (r *memRepo) GetGroupByID(_ context.Context, id uuid.UUID) (*domain.Group, 
 
 func (r *memRepo) GetGroupByInviteCode(_ context.Context, code string) (*domain.Group, error) {
 	for _, g := range r.groups {
-		if g.InviteCode == code && g.DeletedAt == nil {
+		if (g.InviteCode == code || g.SearchCode == code) && g.DeletedAt == nil {
 			cp := *g
 			return &cp, nil
 		}
@@ -597,7 +597,12 @@ func TestSearchGroups_OnlyPublicWithCode(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, found, 1)
 	assert.Equal(t, open.ID, found[0].ID)
-	assert.Equal(t, open.InviteCode, found[0].InviteCode)
+	// Код из поиска ведёт в ту же группу, но это не код приглашения.
+	assert.NotEmpty(t, found[0].InviteCode)
+	assert.NotEqual(t, open.InviteCode, found[0].InviteCode)
+	p, err := svc.PreviewGroup(ctx, found[0].InviteCode)
+	require.NoError(t, err)
+	assert.Equal(t, open.ID, p.ID)
 }
 
 func TestSearchGroups_ClosingHidesGroup(t *testing.T) {
@@ -1003,4 +1008,28 @@ func TestEnrollChild_ByLink(t *testing.T) {
 			assert.Equal(t, []string{"join_request"}, kinds(ev))
 		}
 	}
+}
+
+// Код из поиска — только заявка, даже если приложение пришлёт via=link:
+// иначе нашедший открытую группу входил бы без одобрения репетитора и видел
+// учеников. Поиск не показывает код приглашения.
+func TestJoinGroup_SearchCodeNeverJoinsAtOnce(t *testing.T) {
+	ctx := context.Background()
+	ev := &recEvents{}
+	svc := buildSvc().WithEvents(ev)
+	g, err := svc.CreateGroup(ctx, teacherID, groups.CreateGroupRequest{Name: "IELTS", IsPublic: true})
+	require.NoError(t, err)
+
+	found, err := svc.SearchGroups(ctx, "IELTS")
+	require.NoError(t, err)
+	require.Len(t, found, 1)
+	code := found[0].InviteCode
+	assert.NotEqual(t, g.InviteCode, code, "search must not reveal the invite code")
+
+	resp, err := svc.JoinGroup(ctx, studentID, groups.JoinGroupRequest{InviteCode: code, Via: "link"})
+	require.NoError(t, err)
+	assert.Equal(t, domain.JoinRequestPending, resp.Status)
+	members, _ := svc.ListMembers(ctx, g.ID, teacherID, domain.RoleTeacher)
+	assert.Empty(t, members)
+	assert.Equal(t, []string{"join_request"}, kinds(ev))
 }
