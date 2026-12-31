@@ -21,7 +21,7 @@ abstract final class Feature {
   /// Волна 1: пропуски в тексте, соберите предложение, пары.
   static const quizKindsV2 = 'quiz_kinds_v2';
 
-  /// Карточки слов с повторением по дням (как DuoCards).
+  /// Карточки слов с повторением по дням.
   static const flashcards = 'flashcards';
 
   /// Узбекский язык в меню языков — пока перевод вычитывает носитель.

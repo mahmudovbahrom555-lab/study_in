@@ -1,4 +1,4 @@
-// Package spaced_repetition implements the SM-2 algorithm used by Anki/Duolingo.
+// Package spaced_repetition implements the SM-2 spaced-repetition algorithm (P. Woźniak, 1987).
 // After each quiz answer the caller updates TopicMastery via Update().
 package spaced_repetition
 

@@ -58,5 +58,5 @@ class FlashCard {
   final String back;
 }
 
-/// Самооценка после показа ответа — как в Anki и DuoCards.
+/// Самооценка после показа ответа: четыре оценки, от «не помню» до «легко».
 enum CardGrade { again, hard, good, easy }

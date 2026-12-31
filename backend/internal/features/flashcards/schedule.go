@@ -35,7 +35,7 @@ func newReview(cardID, studentID uuid.UUID) domain.CardReview {
 	return domain.CardReview{CardID: cardID, StudentID: studentID, Ease: startEase}
 }
 
-// next — SM-2 с шагами как у Anki: «не помню» возвращает слово через 10 минут
+// next — SM-2 с короткими шагами: «не помню» возвращает слово через 10 минут
 // и обнуляет серию; новые слова — 1 день («помню») или 4 дня («легко»),
 // дальше интервал растёт в «лёгкость» раз.
 func next(r domain.CardReview, g Grade, now time.Time) domain.CardReview {

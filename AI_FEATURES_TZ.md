@@ -12,7 +12,7 @@ RepetApp сейчас — электронный журнал. С AI он ста
 
 Конкурентная формула:
 ```
-Репетитор + RepetApp AI  ≈  Duolingo + живой учитель + CEFR-тренажёр
+Репетитор + RepetApp AI  ≈  игровое повторение + живой учитель + CEFR-тренажёр
 ```
 
 Монетизационная ставка: преподаватель платит за экономию времени, ученик/родитель — за результат (CEFR, IELTS, олимпиада).
@@ -25,7 +25,7 @@ RepetApp сейчас — электронный журнал. С AI он ста
 Фаза 1 (MVP AI)     → Генерация тестов по PDF           ← НАЧИНАЕМ ЗДЕСЬ
 Фаза 2              → AI Mentor + Writing Checker
 Фаза 3              → Speaking Assessment (Whisper)
-Фаза 4              → Duolingo-механика + XP + Streak
+Фаза 4              → игровая механика: XP + Streak
 Фаза 5              → Progress Coach + уведомления родителям
 ```
 
@@ -132,7 +132,7 @@ CREATE TABLE question_topics (
 );
 ```
 
-### `topic_mastery` — прогресс студента по темам (основа для Duolingo-механики)
+### `topic_mastery` — прогресс студента по темам (основа для игровой механики)
 ```sql
 CREATE TABLE topic_mastery (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -151,7 +151,7 @@ CREATE INDEX idx_mastery_student ON topic_mastery(student_id);
 CREATE INDEX idx_mastery_review ON topic_mastery(student_id, next_review);
 ```
 
-### `student_gamification` — XP, стрики, уровни (Duolingo)
+### `student_gamification` — XP, стрики, уровни
 ```sql
 CREATE TABLE student_gamification (
     student_id        UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -396,7 +396,7 @@ func updateSM2(mastery *TopicMastery, correct bool, quality int) {
 
 ---
 
-## XP и Gamification (Duolingo-механика)
+## XP и Gamification (игровая механика)
 
 | Действие | XP |
 |----------|-----|
@@ -590,7 +590,7 @@ STUDENT LEARNER — 50,000 сум/мес
 ├── AI Mentor (100 сообщений/мес)
 ├── Writing (20 проверок/мес)
 ├── Reading comprehension (неограниченно)
-├── XP + Streak + Review Queue (Duolingo)
+├── XP + Streak + Review Queue
 └── Skill history (reading/writing уровень)
 
 STUDENT INTENSIVE — 100,000 сум/мес
