@@ -182,8 +182,8 @@ type GroupPreviewResponse struct {
 	MemberCount         int       `json:"member_count"`
 }
 
-// GroupSearchItem — открытая группа в поиске: карточка + код, по которому
-// ученик отправляет заявку (сама группа всё равно ждёт одобрения репетитора).
+// GroupSearchItem — открытая группа в поиске: карточка + код поиска
+// (search_code, не код приглашения): по нему — только заявка репетитору.
 type GroupSearchItem struct {
 	GroupPreviewResponse
 	InviteCode      string  `json:"invite_code"`
