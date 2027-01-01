@@ -1,132 +1,73 @@
-# RepetApp — учебная платформа для репетиторов
+# MaMu Learn — приложение для репетиторов и учебных центров
 
-Go backend + Flutter мобильное приложение: домашние задания, тесты, оценки, посещаемость, родительский модуль.
+Репетитор ведёт группы, а ученик с его помощью идёт к своей цели (экзамен,
+уровень языка); родитель видит результаты ребёнка. Android (Google Play,
+закрытое тестирование), веб-версия на [mamu.education](https://mamu.education).
+Интерфейс на русском, узбекском и английском.
+
+## Что умеет
+
+| Кто | Что |
+|---|---|
+| Репетитор | группы и приглашение ссылкой, кодом или QR (ученик по ссылке входит сразу, с пробным периодом); расписание и онлайн-урок; посещаемость; домашние задания с проверкой; тесты (несколько видов вопросов, черновик от ИИ); живой тест на уроке; карточки слов; видеокурсы; оценки; новости группы |
+| Ученик | задания и тесты, карточки с интервальным повторением, свой словарь, курсы, серия дней, оценки |
+| Родитель | аккаунт для ребёнка младше 13 (без своего телефона), согласие на вступление ребёнка в группу, оценки и посещаемость |
+
+Уведомления — в приложении, push (Firebase) и в Telegram.
+
+Часть функций включается флагами на сервере (`APP_FEATURES` →
+`GET /api/v1/app-config`), чтобы новое не ломало старые версии приложения из
+Play. Список флагов и что они включают — в [CLAUDE.md](CLAUDE.md#флаги-функций).
+Сейчас на проде выключены отчёты (`reports`).
 
 ## Стек
 
 | Слой | Технологии |
-|------|-----------|
-| Backend | Go 1.25, Chi v5, sqlx + pgx/v5, golang-migrate |
-| Хранилища | PostgreSQL 16, Redis 7, MinIO (private bucket, signed URLs) |
-| Async | **Asynq** (SMS + push через очередь, retry ×3) |
-| Push | Firebase Cloud Messaging (FCM) |
-| Мониторинг | Prometheus `/metrics`, Grafana, Loki, Sentry |
-| Mobile | Flutter 3.38+, Riverpod (StateNotifier), go_router, Dio |
-| Инфраструктура | Docker Compose, GitHub Actions CI |
+|---|---|
+| Сервер | Go 1.26, chi, sqlx + pgx, golang-migrate (на проде миграции применяются при старте API) |
+| Хранилища | PostgreSQL 16 (pgvector), Redis 7, S3-хранилище файлов (локально MinIO, на проде SeaweedFS), подписанные ссылки |
+| Очередь | Asynq: SMS, push, повторы |
+| Приложение | Flutter 3.38, Riverpod, go_router, Dio |
+| Вход | SMS-код (Eskiz), Google |
+| Прод | Docker Compose на VPS, Caddy (HTTPS, сайт, APK), резервные копии базы |
 
-## Быстрый старт (dev)
-
-```bash
-git clone https://github.com/mahmudovbahrom555-lab/study_in.git
-cd study_in
-
-# Поднять зависимости
-docker compose up -d
-
-# Применить миграции
-cd backend && make migrate-up
-
-# Запустить сервер
-make dev
-```
-
-## Переменные окружения
-
-Скопируй и заполни:
-```bash
-cp backend/.env.example backend/.env
-```
-
-Обязательные:
-- `DATABASE_URL` — postgres connection string
-- `REDIS_ADDR` — e.g. `localhost:6379`
-- `JWT_ACCESS_SECRET` — минимум 32 символа
-- `JWT_REFRESH_SECRET` — минимум 32 символа
-
-## Production deploy
+## Запуск для разработки
 
 ```bash
-# Полный стек (API + Postgres + Redis + MinIO)
-docker compose -f docker-compose.prod.yml up -d
-
-# + Мониторинг (Prometheus + Grafana + Loki)
-docker compose -f docker-compose.prod.yml -f docker-compose.monitoring.yml up -d
+docker compose up -d                  # Postgres, Redis, MinIO
+cp backend/.env.example backend/.env  # заполнить
+cd backend && make migrate-up && make dev
 ```
 
-Grafana доступна на `:3000`, Prometheus на `:9090`.
+Приложение: `cd flutter_app && flutter run --dart-define=API_URL=http://localhost:8080/api/v1`.
 
-## API — эндпоинты (62 шт.)
+Сквозные тесты на своём компьютере (прод не трогается, вход кодом 111111):
+`e2e/stack.sh up`, затем `e2e/run.sh` — см. [docs/testing/e2e-plan.md](docs/testing/e2e-plan.md).
 
-| Группа | Эндпоинты |
-|--------|-----------|
-| Auth | `/auth/send-code`, `/auth/verify`, `/auth/refresh`, `/auth/logout`, `/auth/me`, `/auth/profile` + device |
-| Groups | CRUD + archive + join + members |
-| Feed | CRUD posts + attachments |
-| Assignments | CRUD + file upload + submit + grade submissions |
-| Quizzes | CRUD quiz/questions/options + attempt + submit (авто-оценка) |
-| Grades | CRUD + list by student |
-| Attendance | Upsert + list by group/student |
-| Parents | link/unlink children + read child grades/attendance/groups |
-| Notifications | list + mark read + device registration |
-| System | `/health`, `/version`, `/metrics` |
-
-## Архитектура backend
-
-```
-cmd/api/main.go          ← точка входа, Sentry, Asynq worker, HTTP server
-internal/
-  config/                ← Viper, валидация при старте
-  domain/                ← чистые сущности (User, Group, Grade, …)
-  features/
-    auth/                ← SMS OTP, JWT access+refresh
-    groups/              ← invite code (crypto/rand), payment_status
-    feed/                ← посты с вложениями
-    assignments/         ← ДЗ + сабмиты + оценка
-    quizzes/             ← тесты, авто-оценка, MaxAttempts
-    grades/              ← журнал оценок
-    attendance/          ← upsert, ENUM статусы
-    parents/             ← parent_links, drill-in к данным ребёнка
-    notifications/       ← in-app + FCM push через Asynq
-  infrastructure/
-    postgres/            ← sqlx репозитории
-    redis/               ← rate limiter
-    minio/               ← S3-совместимое хранилище
-    queue/               ← Asynq client + worker (SMS, push)
-    fcm/                 ← Firebase Cloud Messaging pusher
-    monitoring/          ← Sentry init + SentryRecovery middleware
-    sms/                 ← Eskiz.uz + MockSender
-  middleware/            ← Auth (JWT), Recovery, Logging, Metrics (Prometheus)
-  server/                ← Chi router, wiring всех зависимостей
-  pkg/
-    jwt/                 ← access + refresh токены
-    response/            ← стандартные JSON-ответы
-    logger/              ← slog JSON/text
-migrations/              ← 000001…000010, up + down
-```
-
-## Тесты
+## Проверки (как в CI)
 
 ```bash
-cd backend && go test -race ./...
-# 9 пакетов: auth, groups, feed, assignments, quizzes, grades, attendance, parents, notifications
+cd backend     && gofmt -l internal && go vet ./... && go test ./...
+cd flutter_app && dart format lib/ && flutter analyze && flutter test
 ```
 
-## Структура Flutter
+## Где что
 
 ```
+backend/
+  cmd/api/               точка входа
+  internal/features/     модули: auth, groups, assignments, quizzes, live, flashcards,
+                         courses, dictionary, grades, attendance, lessons, parents,
+                         notifications, ai, feed, files, complaints, account, …
+  internal/infrastructure/  postgres, redis, S3, queue, fcm, sms, telegram, openai, …
+  migrations/            up + down
 flutter_app/lib/
-  core/
-    network/    ← Dio + AuthInterceptor (auto-refresh JWT)
-    router/     ← go_router, role-aware redirect
-    theme/      ← Material 3
-  features/
-    auth/       ← SMS OTP flow
-    groups/     ← список + detail + QuickAction chips
-    feed/
-    assignments/ ← список ДЗ, сдача, оценка
-    quizzes/    ← прохождение теста, результат
-    grades/     ← журнал, SummaryBar
-    attendance/ ← teacher + student view, DatePicker
-    parents/    ← список детей, drill-in к данным
-    home/       ← HomeShell с role-aware NavigationBar
+  core/                  сеть, роутер, тема, переводы, флаги, push
+  features/              экраны по тем же модулям
+deploy/                  Caddyfile, страницы политики и удаления аккаунта
+docs/                    очередь задач, дизайн функций, выпуск в Play, исследования
+e2e/                     сквозные тесты (Maestro) и локальный сервер
 ```
+
+Правила работы с кодом, выкладка и выпуск в Play — в [CLAUDE.md](CLAUDE.md);
+очередь задач — [docs/QUEUE.md](docs/QUEUE.md).
